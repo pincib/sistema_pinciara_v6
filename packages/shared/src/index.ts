@@ -1,0 +1,1 @@
+export const VERSAO_NUCLEO_COMPARTILHADO = 1;

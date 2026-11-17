@@ -1,0 +1,15 @@
+{
+  "name": "plataforma-pinciara-v6",
+  "private": true,
+  "packageManager": "pnpm@12.4.2",
+  "scripts": {
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.8",
+    "typescript": "^7.0.2"
+  }
+}

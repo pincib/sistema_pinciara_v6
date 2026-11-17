@@ -1,0 +1,25 @@
+# Variáveis e segredos locais
+.env
+.env.*
+!.env.example
+
+# Dependências e builds
+node_modules/
+dist/
+build/
+coverage/
+.vercel/
+*.tsbuildinfo
+
+# Dados locais, backups e logs gerados em execução
+var/
+*.log
+
+# Testes e artefatos temporários
+playwright-report/
+test-results/
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+
