@@ -34,6 +34,16 @@ export function mascararCpfCnpj(valor: string): string {
   return "***";
 }
 
+/**
+ * Oculta eventuais padrões de CPF (11 dígitos) ou CNPJ (14 dígitos) em textos livres.
+ */
+export function mascararCpfsCnpjsEmTexto(texto: string): string {
+  return texto
+    .replace(/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/g, (match) => mascararCpfCnpj(match))
+    .replace(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, (match) => mascararCpfCnpj(match))
+    .replace(/(?<!\d)(\d{14}|\d{11})(?!\d)/g, (match) => mascararCpfCnpj(match));
+}
+
 function normalizarChave(chave: string): string {
   return chave.toLowerCase().replace(/[^a-z0-9_]/g, "");
 }

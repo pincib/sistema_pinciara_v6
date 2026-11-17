@@ -91,6 +91,24 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
       modulo: "nucleo",
       acao: "gerenciar",
     },
+    { metodo: "GET", caminho: "/api/v1/modulos", modulo: "nucleo", acao: "ler" },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/modulos/:nome/ativar",
+      modulo: "nucleo",
+      acao: "gerenciar",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/modulos/:nome/desativar",
+      modulo: "nucleo",
+      acao: "gerenciar",
+    },
+    { metodo: "GET", caminho: "/api/v1/lixeira", somenteSessao: true },
+    { metodo: "POST", caminho: "/api/v1/lixeira/esvaziar", modulo: "nucleo", acao: "gerenciar" },
+    { metodo: "POST", caminho: "/api/v1/lixeira/:entidade/:id/restaurar", somenteSessao: true },
+    { metodo: "DELETE", caminho: "/api/v1/lixeira/:entidade/:id", somenteSessao: true },
+    { metodo: "GET", caminho: "/api/v1/busca", somenteSessao: true },
   ],
 };
 
