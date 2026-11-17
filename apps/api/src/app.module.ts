@@ -6,6 +6,8 @@ import {
   type OnModuleInit,
 } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
+import { MANIFESTO_CADASTROS } from "./cadastros/cadastros.manifesto.js";
+import { CadastrosModule } from "./cadastros/cadastros.module.js";
 import { HealthController } from "./health/health.controller.js";
 import { SessaoGuard } from "./nucleo/auth/sessao.guard.js";
 import {
@@ -113,14 +115,14 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
 };
 
 @Module({
-  imports: [RelogioModule, BancoModule, NucleoModule],
+  imports: [RelogioModule, BancoModule, NucleoModule, CadastrosModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_GUARD, useClass: SessaoGuard },
     { provide: APP_GUARD, useClass: ModuloAtivoGuard },
     { provide: APP_GUARD, useClass: PermissoesGuard },
   ],
-  exports: [NucleoModule],
+  exports: [NucleoModule, CadastrosModule],
 })
 export class AppModule implements NestModule, OnModuleInit {
   constructor(
@@ -128,7 +130,7 @@ export class AppModule implements NestModule, OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.modulosRegistry.registrarManifestos([MANIFESTO_NUCLEO]);
+    this.modulosRegistry.registrarManifestos([MANIFESTO_NUCLEO, MANIFESTO_CADASTROS]);
   }
 
   configure(consumer: MiddlewareConsumer): void {

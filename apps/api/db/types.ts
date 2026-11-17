@@ -1,6 +1,8 @@
 import type {
   NomeListaSistema,
+  PapelPessoa,
   TipoCampoPersonalizado,
+  TipoPessoa,
   TipoRegistroCampo,
   TipoRegistroConfigCadastro,
 } from "@pinciara/shared";
@@ -117,6 +119,85 @@ export interface ConfiguracoesCadastrosTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface PessoasTabela {
+  id: Generated<number>;
+  codigo: string;
+  tipo_pessoa: TipoPessoa;
+  nome: string;
+  cpf_cnpj: string | null;
+  telefone: string | null;
+  email: string | null;
+  emails_extras: unknown;
+  nascimento: string | null;
+  rg: string | null;
+  profissao: string | null;
+  endereco: unknown | null;
+  observacoes: string | null;
+  papel_principal: PapelPessoa;
+  pendente: boolean;
+  campos: unknown;
+  versao: Generated<number>;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+  deletado_em: Date | null;
+}
+
+export interface PessoaPapeisTabela {
+  pessoa_id: number;
+  papel: PapelPessoa;
+  criado_em: Generated<Date>;
+}
+
+export interface PessoaProprietarioTabela {
+  pessoa_id: number;
+  pix_chave: string | null;
+  banco: string | null;
+  agencia: string | null;
+  conta: string | null;
+  dia_repasse: number | null;
+}
+
+export interface PessoaInquilinoTabela {
+  pessoa_id: number;
+  imovel_referencia_id: number;
+  portal_origem_id: number;
+  renda_centavos: bigint | null;
+  garantia_observacao: string | null;
+}
+
+export interface PessoaCorretorTabela {
+  pessoa_id: number;
+  creci: string | null;
+}
+
+export interface PessoaFornecedorTabela {
+  pessoa_id: number;
+  ramo: string | null;
+}
+
+export interface PessoaFiadorTabela {
+  pessoa_id: number;
+  renda_centavos: bigint | null;
+  patrimonio_centavos: bigint | null;
+}
+
+export interface PessoaPrestadorTabela {
+  pessoa_id: number;
+  servico_prestado: string | null;
+  observacoes_internas: string | null;
+}
+
+export interface PrestadorAvaliacoesTabela {
+  id: Generated<number>;
+  pessoa_id: number;
+  papel: "prestador";
+  nota: number;
+  comentario: string | null;
+  autor_id: number | null;
+  criado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -127,4 +208,13 @@ export interface BancoDados {
   campos_personalizados: CamposPersonalizadosTabela;
   listas_sistema: ListasSistemaTabela;
   configuracoes_cadastros: ConfiguracoesCadastrosTabela;
+  pessoas: PessoasTabela;
+  pessoa_papeis: PessoaPapeisTabela;
+  pessoa_proprietario: PessoaProprietarioTabela;
+  pessoa_inquilino: PessoaInquilinoTabela;
+  pessoa_corretor: PessoaCorretorTabela;
+  pessoa_fornecedor: PessoaFornecedorTabela;
+  pessoa_fiador: PessoaFiadorTabela;
+  pessoa_prestador: PessoaPrestadorTabela;
+  prestador_avaliacoes: PrestadorAvaliacoesTabela;
 }
