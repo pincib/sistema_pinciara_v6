@@ -1,5 +1,20 @@
-import { Body, Controller, Header, Inject, Param, ParseIntPipe, Post, Req } from "@nestjs/common";
-import { type BaixarCobrancaInput, BaixarCobrancaSchema } from "@pinciara/shared";
+import {
+  Body,
+  Controller,
+  Header,
+  HttpCode,
+  Inject,
+  Param,
+  ParseIntPipe,
+  Post,
+  Req,
+} from "@nestjs/common";
+import {
+  type BaixarCobrancaInput,
+  BaixarCobrancaSchema,
+  type EstornarBaixaInput,
+  EstornarBaixaSchema,
+} from "@pinciara/shared";
 import type { RequisicaoAutenticada } from "../../nucleo/auth/sessao.guard.js";
 import { Modulo, Permite } from "../../nucleo/modulos.registry.js";
 import { ZodValidationPipe } from "../../shared-kernel/zod-validacao.pipe.js";
@@ -19,6 +34,21 @@ export class BaixasController {
     @Req() req: RequisicaoAutenticada,
   ): Promise<BaixaDto> {
     return this.baixas.registrarBaixa(id, corpo, {
+      usuarioId: req.usuario?.id ?? null,
+      ip: req.ip ?? null,
+    });
+  }
+
+  @Post("baixas/:id/estorno")
+  @HttpCode(200)
+  @Permite("financeiro", "gerenciar")
+  @Header("Cache-Control", "no-store")
+  async estornarBaixa(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(EstornarBaixaSchema)) corpo: EstornarBaixaInput,
+    @Req() req: RequisicaoAutenticada,
+  ): Promise<BaixaDto> {
+    return this.baixas.estornarBaixa(id, corpo.motivo, {
       usuarioId: req.usuario?.id ?? null,
       ip: req.ip ?? null,
     });

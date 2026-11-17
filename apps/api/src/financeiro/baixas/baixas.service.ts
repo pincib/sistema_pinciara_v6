@@ -1,9 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { type BaixarCobrancaInput, DominioErro } from "@pinciara/shared";
-import { type Kysely, sql } from "kysely";
-import type { BancoDados } from "../../../db/types.js";
+import { type BaixarCobrancaInput, DominioErro, dataHojeSaoPaulo } from "@pinciara/shared";
+import { type Kysely, type Selectable, sql } from "kysely";
+import type { BaixasTabela, BancoDados } from "../../../db/types.js";
 import { type AtorAuditoria, AuditoriaService } from "../../nucleo/auditoria/auditoria.service.js";
 import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
+import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import { calcularEncargos } from "../encargos.js";
 import { RazaoService } from "../razao/razao.service.js";
 
@@ -28,10 +29,34 @@ export interface BaixaDto {
   criado_em: string;
 }
 
+function mapearBaixa(baixa: Selectable<BaixasTabela>): BaixaDto {
+  return {
+    id: baixa.id,
+    cobranca_id: baixa.cobranca_id,
+    data_pagamento: baixa.data_pagamento,
+    forma: baixa.forma,
+    valor_nominal_centavos: baixa.valor_nominal_centavos.toString(),
+    multa_centavos: baixa.multa_centavos.toString(),
+    juros_centavos: baixa.juros_centavos.toString(),
+    total_devido_centavos: baixa.total_devido_centavos.toString(),
+    valor_pago_centavos: baixa.valor_pago_centavos.toString(),
+    excedente_centavos: baixa.excedente_centavos.toString(),
+    status: baixa.status,
+    origem: baixa.origem,
+    motivo_estorno: baixa.motivo_estorno,
+    estornado_em: baixa.estornado_em ? baixa.estornado_em.toISOString() : null,
+    estornado_por: baixa.estornado_por,
+    observacoes: baixa.observacoes,
+    registrado_por: baixa.registrado_por,
+    criado_em: baixa.criado_em.toISOString(),
+  };
+}
+
 @Injectable()
 export class BaixasService {
   constructor(
     @Inject(BANCO_KYSELY) private readonly db: Kysely<BancoDados>,
+    @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
     @Inject(RazaoService) private readonly razaoService: RazaoService,
     @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
   ) {}
@@ -161,26 +186,130 @@ export class BaixasService {
         },
       });
 
-      return {
-        id: baixa.id,
-        cobranca_id: baixa.cobranca_id,
-        data_pagamento: baixa.data_pagamento,
-        forma: baixa.forma,
-        valor_nominal_centavos: baixa.valor_nominal_centavos.toString(),
-        multa_centavos: baixa.multa_centavos.toString(),
-        juros_centavos: baixa.juros_centavos.toString(),
-        total_devido_centavos: baixa.total_devido_centavos.toString(),
-        valor_pago_centavos: baixa.valor_pago_centavos.toString(),
-        excedente_centavos: baixa.excedente_centavos.toString(),
-        status: baixa.status,
-        origem: baixa.origem,
-        motivo_estorno: baixa.motivo_estorno,
-        estornado_em: baixa.estornado_em ? baixa.estornado_em.toISOString() : null,
-        estornado_por: baixa.estornado_por,
-        observacoes: baixa.observacoes,
-        registrado_por: baixa.registrado_por,
-        criado_em: baixa.criado_em.toISOString(),
-      };
+      return mapearBaixa(baixa);
+    });
+  }
+
+  async estornarBaixa(baixaId: number, motivo: string, ator: AtorAuditoria): Promise<BaixaDto> {
+    return this.db.transaction().execute(async (tx) => {
+      const baixa = await tx
+        .selectFrom("baixas")
+        .selectAll()
+        .where("id", "=", baixaId)
+        .forUpdate()
+        .executeTakeFirst();
+
+      if (!baixa) {
+        throw new DominioErro("NAO_ENCONTRADO", "Baixa não encontrada");
+      }
+
+      if (baixa.status !== "ativa") {
+        throw new DominioErro("REGRA_NEGOCIO", "Baixa já foi estornada anteriormente");
+      }
+
+      const cobranca = await tx
+        .selectFrom("cobrancas")
+        .selectAll()
+        .where("id", "=", baixa.cobranca_id)
+        .forUpdate()
+        .executeTakeFirstOrThrow();
+
+      // C4: recusa estorno se houver repasse já transferido ao proprietário.
+      const temRepasses = await sql<{ reg: string | null }>`
+        SELECT to_regclass('public.repasses')::text AS reg
+      `.execute(tx);
+      if (temRepasses.rows[0]?.reg) {
+        const repasseTransferido = await sql<{ id: number }>`
+          SELECT id FROM public.repasses
+          WHERE cobranca_id = ${cobranca.id} AND status = 'transferido'
+          LIMIT 1
+        `.execute(tx);
+        if (repasseTransferido.rows.length > 0) {
+          throw new DominioErro(
+            "REGRA_NEGOCIO",
+            "Não é possível estornar esta baixa pois o repasse ao proprietário já foi transferido",
+          );
+        }
+
+        await sql`
+          UPDATE public.repasses
+          SET status = 'cancelado', atualizado_em = now()
+          WHERE cobranca_id = ${cobranca.id} AND status IN ('previsto', 'autorizado')
+        `.execute(tx);
+      }
+
+      const creditoUtilizado = await tx
+        .selectFrom("creditos_contrato")
+        .select("id")
+        .where("baixa_origem_id", "=", baixa.id)
+        .where("status", "=", "utilizado")
+        .limit(1)
+        .executeTakeFirst();
+      if (creditoUtilizado) {
+        throw new DominioErro(
+          "REGRA_NEGOCIO",
+          "Não é possível estornar baixa cujo crédito excedente já foi utilizado",
+        );
+      }
+
+      await tx
+        .updateTable("creditos_contrato")
+        .set({ status: "estornado", saldo_centavos: "0" })
+        .where("baixa_origem_id", "=", baixa.id)
+        .where("status", "=", "disponivel")
+        .execute();
+
+      const agora = this.relogio.agora();
+      const hojeSaoPaulo = dataHojeSaoPaulo(agora);
+      const novoStatusCobranca = cobranca.vencimento_efetivo < hojeSaoPaulo ? "atrasada" : "aberta";
+
+      const atualizada = await tx
+        .updateTable("baixas")
+        .set({
+          status: "estornada",
+          motivo_estorno: motivo,
+          estornado_em: agora,
+          estornado_por: ator.usuarioId ?? null,
+        })
+        .where("id", "=", baixa.id)
+        .returningAll()
+        .executeTakeFirstOrThrow();
+
+      await tx
+        .updateTable("cobrancas")
+        .set({
+          status: novoStatusCobranca,
+          versao: sql<number>`versao + 1`,
+        })
+        .where("id", "=", cobranca.id)
+        .execute();
+
+      await this.razaoService.registrar(tx, {
+        data: hojeSaoPaulo,
+        competencia: cobranca.competencia,
+        tipo: "estorno",
+        categoria: "estorno",
+        valor_centavos: -BigInt(baixa.valor_pago_centavos),
+        referencia_tipo: "baixa",
+        referencia_id: BigInt(baixa.id),
+        descricao: `Estorno baixa #${baixa.id} (${cobranca.competencia}): ${motivo}`,
+      });
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId,
+        ip: ator.ip,
+        acao: "estorno",
+        entidade: "baixa",
+        entidadeId: baixa.id,
+        antes: { status: "ativa", cobranca_status: cobranca.status },
+        depois: {
+          status: "estornada",
+          motivo_estorno: motivo,
+          cobranca_status: novoStatusCobranca,
+        },
+      });
+
+      return mapearBaixa(atualizada);
     });
   }
 }

@@ -168,3 +168,9 @@ export const BaixarCobrancaSchema = z
   }));
 
 export type BaixarCobrancaInput = z.infer<typeof BaixarCobrancaSchema>;
+
+export const EstornarBaixaSchema = z.object({
+  motivo: z.string().trim().min(3, "Motivo do estorno deve ter pelo menos 3 caracteres").max(500),
+});
+
+export type EstornarBaixaInput = z.infer<typeof EstornarBaixaSchema>;
