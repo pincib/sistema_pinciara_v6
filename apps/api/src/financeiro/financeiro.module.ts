@@ -3,6 +3,7 @@ import { NucleoModule } from "../nucleo/nucleo.module.js";
 import { CobrancasController } from "./cobrancas/cobrancas.controller.js";
 import { CobrancasRepository } from "./cobrancas/cobrancas.repository.js";
 import { CobrancasService } from "./cobrancas/cobrancas.service.js";
+import { EncargosController } from "./encargos.controller.js";
 import { FeriadosController } from "./feriados/feriados.controller.js";
 import { FeriadosRepository } from "./feriados/feriados.repository.js";
 import { FeriadosService } from "./feriados/feriados.service.js";
@@ -10,7 +11,7 @@ import { FinanceiroExportacaoProvider } from "./financeiro-exportacao.provider.j
 
 @Module({
   imports: [NucleoModule],
-  controllers: [FeriadosController, CobrancasController],
+  controllers: [FeriadosController, CobrancasController, EncargosController],
   providers: [
     FeriadosRepository,
     FeriadosService,

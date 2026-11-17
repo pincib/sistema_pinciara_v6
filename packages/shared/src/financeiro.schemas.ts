@@ -98,3 +98,10 @@ export const AdicionarRubricaSchema = z
   });
 
 export type AdicionarRubricaInput = z.infer<typeof AdicionarRubricaSchema>;
+
+export const SimulacaoEncargosQuerySchema = z.object({
+  cobrancaId: z.coerce.number().int().positive("Cobrança inválida"),
+  dataPagamento: z.string().refine(ehDataIsoValida, "Data de pagamento inválida (use YYYY-MM-DD)"),
+});
+
+export type SimulacaoEncargosQueryInput = z.infer<typeof SimulacaoEncargosQuerySchema>;

@@ -54,5 +54,11 @@ export const MANIFESTO_FINANCEIRO: ModuleManifest = {
       modulo: "financeiro",
       acao: "escrever",
     },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/financeiro/encargos/simulacao",
+      modulo: "financeiro",
+      acao: "ler",
+    },
   ],
 };
