@@ -8,6 +8,7 @@ import { z } from "zod";
 import handlerVercel from "../../api/index.js";
 import { configurarAplicacaoNest } from "../../src/app.factory.js";
 import { AppModule } from "../../src/app.module.js";
+import { RotaPublica } from "../../src/nucleo/modulos.registry.js";
 import { ZodValidationPipe } from "../../src/shared-kernel/zod-validacao.pipe.js";
 
 const ExemploSchema = z.object({
@@ -27,16 +28,19 @@ class TesteEsqueletoController {
   constructor(private readonly servico: ExemploDependenciaService) {}
 
   @Get("dominio")
+  @RotaPublica()
   lancarDominio(): never {
     throw new DominioErro("REGRA_NEGOCIO", "Cotas não somam 10000");
   }
 
   @Get("generico")
+  @RotaPublica()
   lancarGenerico(): never {
     throw new Error("SELECT * FROM usuarios WHERE senha_hash = 'segredo' falhou");
   }
 
   @Post("validar")
+  @RotaPublica()
   validar(
     @Body(new ZodValidationPipe(ExemploSchema)) corpo: z.infer<typeof ExemploSchema>,
   ): z.infer<typeof ExemploSchema> & { di: string } {
