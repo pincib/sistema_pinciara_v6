@@ -1,4 +1,6 @@
 import type {
+  CategoriaAnexo,
+  EntidadeAnexo,
   EstadoPlaca,
   FinalidadeImovel,
   MaterialPlaca,
@@ -6,6 +8,7 @@ import type {
   PapelPessoa,
   PretensaoImovel,
   PretensaoPlaca,
+  StatusAnexo,
   TipoCampoPersonalizado,
   TipoImovel,
   TipoPessoa,
@@ -325,6 +328,23 @@ export interface PlacaMinimosTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface AnexosTabela {
+  id: Generated<number>;
+  entidade_tipo: EntidadeAnexo;
+  entidade_id: number;
+  categoria: CategoriaAnexo;
+  nome_original: string;
+  mime: string;
+  tamanho_bytes: number;
+  sha256: string | null;
+  drive_file_id: string;
+  status: StatusAnexo;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+  deletado_em: Date | null;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -353,4 +373,5 @@ export interface BancoDados {
   placas: PlacasTabela;
   placa_movimentos: PlacaMovimentosTabela;
   placa_minimos: PlacaMinimosTabela;
+  anexos: AnexosTabela;
 }

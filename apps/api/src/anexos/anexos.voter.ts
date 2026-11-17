@@ -1,0 +1,104 @@
+import { Inject, Injectable } from "@nestjs/common";
+import {
+  type AcaoPermissaoSistema,
+  DominioErro,
+  type EntidadeAnexo,
+  type PerfilUsuario,
+} from "@pinciara/shared";
+import { type Kysely, sql } from "kysely";
+import type { BancoDados } from "../../db/types.js";
+import { ModulosRegistryService } from "../nucleo/modulos.registry.js";
+import { PermissoesService } from "../nucleo/perfis/permissoes.service.js";
+import { BANCO_KYSELY } from "../shared-kernel/banco.module.js";
+
+const MAPA_MODULO_ENTIDADE: Record<EntidadeAnexo, { modulo: string; tabela: string }> = {
+  imovel: { modulo: "cadastros", tabela: "imoveis" },
+  pessoa: { modulo: "cadastros", tabela: "pessoas" },
+  iptu: { modulo: "operacoes", tabela: "tributos" },
+  funesbom: { modulo: "operacoes", tabela: "tributos" },
+  placa: { modulo: "placas", tabela: "placas" },
+  contrato: { modulo: "contratos", tabela: "contratos" },
+  despesa: { modulo: "financeiro", tabela: "despesas" },
+  lead: { modulo: "comercial", tabela: "leads" },
+  vistoria: { modulo: "operacoes", tabela: "vistorias" },
+  manutencao: { modulo: "operacoes", tabela: "manutencoes" },
+  nota: { modulo: "produtividade", tabela: "notas" },
+  tabela_livre: { modulo: "produtividade", tabela: "tabelas_livres" },
+  kanban_card: { modulo: "produtividade", tabela: "kanban_cards" },
+};
+
+@Injectable()
+export class AnexosVoterService {
+  constructor(
+    @Inject(BANCO_KYSELY) private readonly db: Kysely<BancoDados> | null,
+    @Inject(PermissoesService) private readonly permissoes: PermissoesService,
+    @Inject(ModulosRegistryService) private readonly modulos: ModulosRegistryService,
+  ) {}
+
+  async exigirAcessoEntidadeDona(entrada: {
+    entidadeTipo: EntidadeAnexo;
+    entidadeId: number;
+    acao: AcaoPermissaoSistema;
+    usuarioId: number;
+    perfil: PerfilUsuario;
+    verificarExistenciaEntidade?: boolean;
+  }): Promise<void> {
+    const regra = MAPA_MODULO_ENTIDADE[entrada.entidadeTipo];
+    const moduloAtivo = await this.modulos.estaAtivo(regra.modulo);
+    if (!moduloAtivo && entrada.perfil !== "gestor") {
+      throw new DominioErro("NAO_ENCONTRADO", "Módulo dono do anexo está desligado");
+    }
+
+    const permitido = await this.permissoes.temPermissao(
+      entrada.perfil,
+      regra.modulo,
+      entrada.acao,
+    );
+    if (!permitido) {
+      throw new DominioErro(
+        "SEM_PERMISSAO",
+        `Sem permissão (${regra.modulo}.${entrada.acao}) para acessar anexo desta entidade`,
+      );
+    }
+
+    if (!this.db) {
+      return;
+    }
+
+    const tabelaReg = await sql<{ reg: string | null }>`
+      SELECT to_regclass(${`public.${regra.tabela}`})::text AS reg
+    `.execute(this.db);
+
+    if (!tabelaReg.rows[0]?.reg) {
+      return;
+    }
+
+    if (entrada.verificarExistenciaEntidade) {
+      const registro = await sql<{ id: number; corretor_id?: number | null }>`
+        SELECT * FROM ${sql.table(`public.${regra.tabela}`)}
+        WHERE id = ${entrada.entidadeId} AND deletado_em IS NULL
+      `.execute(this.db);
+      const row = registro.rows[0];
+      if (!row) {
+        throw new DominioErro("NAO_ENCONTRADO", "Entidade dona do anexo não encontrada");
+      }
+
+      if (
+        entrada.entidadeTipo === "lead" &&
+        entrada.acao !== "ler" &&
+        entrada.perfil !== "gestor" &&
+        row.corretor_id !== undefined &&
+        row.corretor_id !== entrada.usuarioId
+      ) {
+        throw new DominioErro(
+          "SEM_PERMISSAO",
+          "Apenas o corretor responsável ou gestor pode alterar anexos deste lead",
+        );
+      }
+    }
+  }
+
+  obterModuloDaEntidade(entidadeTipo: EntidadeAnexo): string {
+    return MAPA_MODULO_ENTIDADE[entidadeTipo].modulo;
+  }
+}
