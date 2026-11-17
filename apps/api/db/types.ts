@@ -1,4 +1,9 @@
-import type { TipoCampoPersonalizado, TipoRegistroCampo } from "@pinciara/shared";
+import type {
+  NomeListaSistema,
+  TipoCampoPersonalizado,
+  TipoRegistroCampo,
+  TipoRegistroConfigCadastro,
+} from "@pinciara/shared";
 import type { Generated } from "kysely";
 
 export type PerfilBanco = "gestor" | "financeiro" | "administrativo" | "comercial";
@@ -91,6 +96,27 @@ export interface CamposPersonalizadosTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface ListasSistemaTabela {
+  id: Generated<number>;
+  lista: NomeListaSistema;
+  codigo: string | null;
+  nome: string;
+  ativo: boolean;
+  ordem: number;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface ConfiguracoesCadastrosTabela {
+  tipo_registro: TipoRegistroConfigCadastro;
+  campo: string;
+  rotulo: string;
+  ativo: boolean;
+  obrigatorio: boolean;
+  travado_prd: boolean;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -99,4 +125,6 @@ export interface BancoDados {
   matriz_permissoes: MatrizPermissoesTabela;
   auditoria: AuditoriaTabela;
   campos_personalizados: CamposPersonalizadosTabela;
+  listas_sistema: ListasSistemaTabela;
+  configuracoes_cadastros: ConfiguracoesCadastrosTabela;
 }

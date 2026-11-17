@@ -8,6 +8,12 @@ import { SessoesRepository } from "./auth/sessoes.repository.js";
 import { CamposPersonalizadosController } from "./campos-personalizados/campos-personalizados.controller.js";
 import { CamposPersonalizadosRepository } from "./campos-personalizados/campos-personalizados.repository.js";
 import { CamposPersonalizadosService } from "./campos-personalizados/campos-personalizados.service.js";
+import { ConfiguracoesCadastrosController } from "./listas-configuracoes/configuracoes-cadastros.controller.js";
+import { ConfiguracoesCadastrosRepository } from "./listas-configuracoes/configuracoes-cadastros.repository.js";
+import { ConfiguracoesCadastrosService } from "./listas-configuracoes/configuracoes-cadastros.service.js";
+import { ListasController } from "./listas-configuracoes/listas.controller.js";
+import { ListasRepository } from "./listas-configuracoes/listas.repository.js";
+import { ListasService } from "./listas-configuracoes/listas.service.js";
 import { ModulosRegistryService } from "./modulos.registry.js";
 import { PerfisController } from "./perfis/perfis.controller.js";
 import { PermissoesGuard } from "./perfis/permissoes.guard.js";
@@ -24,6 +30,8 @@ import { UsuariosService } from "./usuarios/usuarios.service.js";
     PerfisController,
     AuditoriaController,
     CamposPersonalizadosController,
+    ListasController,
+    ConfiguracoesCadastrosController,
   ],
   providers: [
     ModulosRegistryService,
@@ -38,6 +46,10 @@ import { UsuariosService } from "./usuarios/usuarios.service.js";
     AuditoriaService,
     CamposPersonalizadosRepository,
     CamposPersonalizadosService,
+    ListasRepository,
+    ListasService,
+    ConfiguracoesCadastrosRepository,
+    ConfiguracoesCadastrosService,
   ],
   exports: [
     ModulosRegistryService,
@@ -52,6 +64,10 @@ import { UsuariosService } from "./usuarios/usuarios.service.js";
     AuditoriaService,
     CamposPersonalizadosRepository,
     CamposPersonalizadosService,
+    ListasRepository,
+    ListasService,
+    ConfiguracoesCadastrosRepository,
+    ConfiguracoesCadastrosService,
   ],
 })
 export class NucleoModule {}

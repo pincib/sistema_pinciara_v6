@@ -76,6 +76,21 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
       modulo: "nucleo",
       acao: "gerenciar",
     },
+    { metodo: "GET", caminho: "/api/v1/listas/:lista", modulo: "nucleo", acao: "ler" },
+    { metodo: "POST", caminho: "/api/v1/listas/:lista", modulo: "nucleo", acao: "gerenciar" },
+    {
+      metodo: "PATCH",
+      caminho: "/api/v1/listas/:lista/:id",
+      modulo: "nucleo",
+      acao: "gerenciar",
+    },
+    { metodo: "GET", caminho: "/api/v1/configuracoes/cadastros", modulo: "nucleo", acao: "ler" },
+    {
+      metodo: "PUT",
+      caminho: "/api/v1/configuracoes/cadastros",
+      modulo: "nucleo",
+      acao: "gerenciar",
+    },
   ],
 };
 

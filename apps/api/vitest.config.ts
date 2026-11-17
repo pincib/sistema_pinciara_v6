@@ -10,6 +10,8 @@ export default defineConfig({
   test: {
     environment: "node",
     fileParallelism: false,
+    isolate: false,
+    maxWorkers: 1,
     testTimeout: 15000,
     hookTimeout: 20000,
   },
