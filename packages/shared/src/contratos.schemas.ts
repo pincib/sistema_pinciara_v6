@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ehDataIsoValida } from "./datas.js";
+import { ehCompetenciaValida, ehDataIsoValida } from "./datas.js";
 import { cotasSomamCemPorCento } from "./percentual.js";
 
 export const STATUS_CONTRATO = [
@@ -198,3 +198,47 @@ export const AtualizarGarantiaSchema = z.object({
 });
 
 export type AtualizarGarantiaInput = z.infer<typeof AtualizarGarantiaSchema>;
+
+export const CriarIndiceEconomicoSchema = z.object({
+  indice: z.enum(INDICES_REAJUSTE, { error: "Índice econômico inválido" }),
+  competencia: z
+    .string({ error: "Competência obrigatória" })
+    .refine(ehCompetenciaValida, "Competência deve estar no formato AAAA-MM"),
+  variacao_pb: z
+    .number({ error: "Variação em pontos-base obrigatória" })
+    .int("Variação deve ser inteiro em pontos-base")
+    .min(-10000, "Variação mínima é -10000 pb (-100%)")
+    .max(100000, "Variação acima do limite"),
+  acumulado_12m_pb: z
+    .number()
+    .int("Acumulado 12m deve ser inteiro em pontos-base")
+    .min(-10000)
+    .max(200000)
+    .nullable()
+    .optional(),
+});
+
+export type CriarIndiceEconomicoInput = z.infer<typeof CriarIndiceEconomicoSchema>;
+
+export const FiltroIndicesEconomicosSchema = z.object({
+  indice: z.enum(INDICES_REAJUSTE).optional(),
+  competencia: z.string().refine(ehCompetenciaValida, "Competência inválida").optional(),
+});
+
+export type FiltroIndicesEconomicosInput = z.infer<typeof FiltroIndicesEconomicosSchema>;
+
+export const AplicarReajusteSchema = z.object({
+  competencia: z
+    .string({ error: "Competência obrigatória" })
+    .refine(ehCompetenciaValida, "Competência deve estar no formato AAAA-MM"),
+  indice: z.enum(INDICES_REAJUSTE).optional(),
+  permitir_deflacao: z.boolean().default(false),
+});
+
+export type AplicarReajusteInput = z.infer<typeof AplicarReajusteSchema>;
+
+export const AReajustarQuerySchema = z.object({
+  horizonte: z.coerce.number().int().min(1).max(365).default(60),
+});
+
+export type AReajustarQueryInput = z.infer<typeof AReajustarQuerySchema>;

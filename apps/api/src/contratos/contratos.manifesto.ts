@@ -53,5 +53,29 @@ export const MANIFESTO_CONTRATOS: ModuleManifest = {
       modulo: "contratos",
       acao: "escrever",
     },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/indices-economicos",
+      modulo: "contratos",
+      acao: "ler",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/indices-economicos",
+      modulo: "contratos",
+      acao: "gerenciar",
+    },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/contratos/a-reajustar",
+      modulo: "contratos",
+      acao: "ler",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/contratos/:id/reajustes",
+      modulo: "contratos",
+      acao: "escrever",
+    },
   ],
 };

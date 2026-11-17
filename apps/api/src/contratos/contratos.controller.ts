@@ -15,6 +15,10 @@ import {
   Req,
 } from "@nestjs/common";
 import {
+  type AplicarReajusteInput,
+  AplicarReajusteSchema,
+  type AReajustarQueryInput,
+  AReajustarQuerySchema,
   type AtualizarContratoInput,
   AtualizarContratoSchema,
   type CriarContratoInput,
@@ -33,6 +37,8 @@ import type { ContratoDto } from "./contratos.repository.js";
 import { ContratosService } from "./contratos.service.js";
 import type { GarantiaDto } from "./garantias.repository.js";
 import { GarantiasService } from "./garantias.service.js";
+import type { ReajusteDto } from "./reajustes/indices-reajustes.repository.js";
+import { IndicesReajustesService } from "./reajustes/indices-reajustes.service.js";
 
 function atorDe(req: RequisicaoAutenticada) {
   return { usuarioId: req.usuario?.id ?? null, ip: req.ip ?? null };
@@ -44,6 +50,7 @@ export class ContratosController {
   constructor(
     @Inject(ContratosService) private readonly contratos: ContratosService,
     @Inject(GarantiasService) private readonly garantias: GarantiasService,
+    @Inject(IndicesReajustesService) private readonly reajustes: IndicesReajustesService,
   ) {}
 
   @Get()
@@ -51,6 +58,15 @@ export class ContratosController {
   @Header("Cache-Control", "no-store")
   async listar(@Query(new ZodValidationPipe(FiltroContratosSchema)) filtro: FiltroContratosInput) {
     return this.contratos.listar(filtro);
+  }
+
+  @Get("a-reajustar")
+  @Permite("contratos", "ler")
+  @Header("Cache-Control", "no-store")
+  async aReajustar(
+    @Query(new ZodValidationPipe(AReajustarQuerySchema)) query: AReajustarQueryInput,
+  ) {
+    return this.reajustes.listarAReajustar(query.horizonte);
   }
 
   @Post()
@@ -123,5 +139,16 @@ export class ContratosController {
     @Req() req: RequisicaoAutenticada,
   ): Promise<GarantiaDto> {
     return this.garantias.criar(id, corpo, atorDe(req));
+  }
+
+  @Post(":id/reajustes")
+  @Permite("contratos", "escrever")
+  @Header("Cache-Control", "no-store")
+  async aplicarReajuste(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(AplicarReajusteSchema)) corpo: AplicarReajusteInput,
+    @Req() req: RequisicaoAutenticada,
+  ): Promise<ReajusteDto> {
+    return this.reajustes.aplicarReajuste(id, corpo, atorDe(req));
   }
 }

@@ -432,6 +432,32 @@ export interface GarantiasTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface IndicesEconomicosTabela {
+  id: Generated<number>;
+  indice: IndiceReajuste;
+  competencia: string;
+  variacao_pb: number;
+  acumulado_12m_pb: number | null;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+}
+
+export interface ReajustesTabela {
+  id: Generated<number>;
+  contrato_id: number;
+  indice: IndiceReajuste;
+  competencia: string;
+  data_aniversario: string;
+  aluguel_anterior_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  variacao_indice_pb: number;
+  variacao_aplicada_pb: number;
+  aluguel_reajustado_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  deflacao_bloqueada: boolean;
+  permitir_deflacao: boolean;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -466,4 +492,6 @@ export interface BancoDados {
   contratos: ContratosTabela;
   contrato_inquilinos: ContratoInquilinosTabela;
   garantias: GarantiasTabela;
+  indices_economicos: IndicesEconomicosTabela;
+  reajustes: ReajustesTabela;
 }

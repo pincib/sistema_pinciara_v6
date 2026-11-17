@@ -7,17 +7,29 @@ import { ContratosLixeiraBuscaExportProvider } from "./contratos-lixeira-busca-e
 import { GarantiasController } from "./garantias.controller.js";
 import { GarantiasRepository } from "./garantias.repository.js";
 import { GarantiasService } from "./garantias.service.js";
+import { IndicesEconomicosController } from "./reajustes/indices-economicos.controller.js";
+import { IndicesReajustesRepository } from "./reajustes/indices-reajustes.repository.js";
+import { IndicesReajustesService } from "./reajustes/indices-reajustes.service.js";
 
 @Module({
   imports: [NucleoModule],
-  controllers: [ContratosController, GarantiasController],
+  controllers: [ContratosController, GarantiasController, IndicesEconomicosController],
   providers: [
     ContratosRepository,
     ContratosService,
     GarantiasRepository,
     GarantiasService,
+    IndicesReajustesRepository,
+    IndicesReajustesService,
     ContratosLixeiraBuscaExportProvider,
   ],
-  exports: [ContratosRepository, ContratosService, GarantiasRepository, GarantiasService],
+  exports: [
+    ContratosRepository,
+    ContratosService,
+    GarantiasRepository,
+    GarantiasService,
+    IndicesReajustesRepository,
+    IndicesReajustesService,
+  ],
 })
 export class ContratosModule {}
