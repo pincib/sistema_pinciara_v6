@@ -9,6 +9,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
 } from "@nestjs/common";
@@ -17,6 +18,8 @@ import {
   AtualizarImovelSchema,
   type CriarImovelInput,
   CriarImovelSchema,
+  type DefinirProprietariosImovelInput,
+  DefinirProprietariosImovelSchema,
   type FiltroImoveisInput,
   FiltroImoveisSchema,
 } from "@pinciara/shared";
@@ -75,6 +78,17 @@ export class ImoveisController {
     @Req() req: RequisicaoAutenticada,
   ): Promise<ImovelDto> {
     return this.imoveis.atualizar(id, corpo, atorDe(req));
+  }
+
+  @Put(":id/proprietarios")
+  @Permite("cadastros", "escrever")
+  async definirProprietarios(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(DefinirProprietariosImovelSchema))
+    corpo: DefinirProprietariosImovelInput,
+    @Req() req: RequisicaoAutenticada,
+  ): Promise<ImovelDto> {
+    return this.imoveis.definirProprietarios(id, corpo.proprietarios, atorDe(req));
   }
 
   @Delete(":id")

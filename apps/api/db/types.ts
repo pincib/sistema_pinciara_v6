@@ -271,6 +271,15 @@ export interface ImoveisCodigosHistoricoTabela {
   substituido_em: Generated<Date>;
 }
 
+export interface ImovelProprietariosTabela {
+  imovel_id: number;
+  pessoa_id: number;
+  cota_pb: number;
+  ativo: boolean;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -295,4 +304,5 @@ export interface BancoDados {
   imovel_detalhes: ImovelDetalhesTabela;
   imovel_pisos: ImovelPisosTabela;
   imoveis_codigos_historico: ImoveisCodigosHistoricoTabela;
+  imovel_proprietarios: ImovelProprietariosTabela;
 }

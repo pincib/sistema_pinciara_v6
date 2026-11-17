@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type {
   AtualizarImovelInput,
+  CotaProprietarioInput,
   CriarImovelInput,
   DetalhesImovelInput,
   FiltroImoveisInput,
@@ -26,6 +27,14 @@ export interface ImovelDetalhesDto {
   lazer: Record<string, boolean>;
   social: Record<string, boolean>;
   intima: Record<string, boolean>;
+}
+
+export interface ProprietarioCotaDto {
+  pessoa_id: number;
+  codigo: string;
+  nome: string;
+  cota_pb: number;
+  ativo: boolean;
 }
 
 export interface ImovelDto {
@@ -57,6 +66,7 @@ export interface ImovelDto {
   detalhes: ImovelDetalhesDto;
   tipos_piso_ids: number[];
   codigos_anteriores: string[];
+  proprietarios: ProprietarioCotaDto[];
 }
 
 function asBoolMap(val: unknown): Record<string, boolean> {
@@ -110,6 +120,16 @@ export class ImoveisRepository {
       .orderBy("substituido_em", "desc")
       .execute();
 
+    const proprietarios = await executor
+      .selectFrom("imovel_proprietarios as ip")
+      .innerJoin("pessoas as p", "p.id", "ip.pessoa_id")
+      .select(["ip.pessoa_id", "p.codigo", "p.nome", "ip.cota_pb", "ip.ativo"])
+      .where("ip.imovel_id", "=", id)
+      .where("ip.ativo", "=", true)
+      .orderBy("ip.cota_pb", "desc")
+      .orderBy("ip.pessoa_id", "asc")
+      .execute();
+
     const omitirZeros = opcoes.omitirVagasZero === true;
     const vagasCobertas = det?.vagas_cobertas ?? 0;
     const vagasDescobertas = det?.vagas_descobertas ?? 0;
@@ -161,6 +181,7 @@ export class ImoveisRepository {
       detalhes,
       tipos_piso_ids: pisos.map((p) => p.tipo_piso_id),
       codigos_anteriores: historico.map((h) => h.codigo),
+      proprietarios,
     };
   }
 
@@ -333,7 +354,11 @@ export class ImoveisRepository {
   }
 
   async inserir(
-    dados: CriarImovelInput & { codigo: string; criadoPor: number | null },
+    dados: CriarImovelInput & {
+      codigo: string;
+      criadoPor: number | null;
+      proprietariosResolvidos: CotaProprietarioInput[];
+    },
     camposValidados: Record<string, unknown>,
     tx: Transaction<BancoDados>,
   ): Promise<ImovelDto> {
@@ -380,16 +405,16 @@ export class ImoveisRepository {
       tx,
     );
 
-    const regProp = await sql<{ reg: string | null }>`
-      SELECT to_regclass('public.imovel_proprietarios')::text AS reg
-    `.execute(tx);
-    if (regProp.rows[0]?.reg && dados.proprietarios && dados.proprietarios.length > 0) {
-      for (const prop of dados.proprietarios) {
-        await sql`
-          INSERT INTO public.imovel_proprietarios (imovel_id, pessoa_id, cota_pb, ativo)
-          VALUES (${row.id}, ${prop.pessoa_id}, ${prop.cota_pb}, true)
-        `.execute(tx);
-      }
+    for (const prop of dados.proprietariosResolvidos) {
+      await tx
+        .insertInto("imovel_proprietarios")
+        .values({
+          imovel_id: row.id,
+          pessoa_id: prop.pessoa_id,
+          cota_pb: prop.cota_pb,
+          ativo: true,
+        })
+        .execute();
     }
 
     const dto = await this.carregarImovel(tx, row.id, { omitirVagasZero: false });
@@ -397,6 +422,62 @@ export class ImoveisRepository {
       throw new Error("Falha ao recarregar imóvel criado");
     }
     return dto;
+  }
+
+  async travarImovelParaCotas(imovelId: number, tx: Transaction<BancoDados>): Promise<boolean> {
+    const res = await sql<{ id: number }>`
+      SELECT id FROM public.imoveis WHERE id = ${imovelId} AND deletado_em IS NULL FOR UPDATE
+    `.execute(tx);
+    return res.rows.length > 0;
+  }
+
+  async verificarProprietarioValido(
+    pessoaId: number,
+    tx: Transaction<BancoDados>,
+  ): Promise<boolean> {
+    const row = await tx
+      .selectFrom("pessoas as p")
+      .innerJoin("pessoa_papeis as pp", "pp.pessoa_id", "p.id")
+      .select("p.id")
+      .where("p.id", "=", pessoaId)
+      .where("p.deletado_em", "is", null)
+      .where("pp.papel", "=", "proprietario")
+      .executeTakeFirst();
+    return Boolean(row);
+  }
+
+  async substituirProprietarios(
+    imovelId: number,
+    cotas: readonly CotaProprietarioInput[],
+    tx: Transaction<BancoDados>,
+  ): Promise<ImovelDto | null> {
+    const ids = cotas.map((c) => c.pessoa_id);
+    await tx
+      .deleteFrom("imovel_proprietarios")
+      .where("imovel_id", "=", imovelId)
+      .where("pessoa_id", "not in", ids)
+      .execute();
+
+    for (const item of cotas) {
+      await tx
+        .insertInto("imovel_proprietarios")
+        .values({
+          imovel_id: imovelId,
+          pessoa_id: item.pessoa_id,
+          cota_pb: item.cota_pb,
+          ativo: true,
+        })
+        .onConflict((oc) =>
+          oc.columns(["imovel_id", "pessoa_id"]).doUpdateSet({
+            cota_pb: item.cota_pb,
+            ativo: true,
+            atualizado_em: sql`now()`,
+          }),
+        )
+        .execute();
+    }
+
+    return this.carregarImovel(tx, imovelId, { omitirVagasZero: false });
   }
 
   async atualizarComVersao(

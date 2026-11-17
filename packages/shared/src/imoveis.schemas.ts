@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { somenteDigitos } from "./mascaramento.js";
+import { CriarPessoaSchema } from "./pessoas.schemas.js";
 
 export const TIPOS_IMOVEL = [
   "loja",
@@ -101,13 +102,33 @@ export const CotaProprietarioInputSchema = z.object({
     .max(10000, "Cota máxima é 10000 pontos-base (100%)"),
 });
 
+export const CotaProprietarioInlineInputSchema = z.object({
+  nova_pessoa: CriarPessoaSchema,
+  cota_pb: z
+    .number()
+    .int("Cota deve ser inteiro em pontos-base")
+    .min(1, "Cota deve ser maior que zero")
+    .max(10000, "Cota máxima é 10000 pontos-base (100%)"),
+});
+
+export const ItemProprietarioImovelSchema = z.union([
+  CotaProprietarioInputSchema,
+  CotaProprietarioInlineInputSchema,
+]);
+
 export const DefinirProprietariosImovelSchema = z.object({
   proprietarios: z
     .array(CotaProprietarioInputSchema)
-    .min(1, "Imóvel deve ter ao menos um proprietário"),
+    .min(1, "Imóvel deve ter ao menos um proprietário")
+    .refine(
+      (lista) => new Set(lista.map((i) => i.pessoa_id)).size === lista.length,
+      "Não repita o mesmo proprietário no imóvel",
+    ),
 });
 
 export type CotaProprietarioInput = z.infer<typeof CotaProprietarioInputSchema>;
+export type CotaProprietarioInlineInput = z.infer<typeof CotaProprietarioInlineInputSchema>;
+export type ItemProprietarioImovelInput = z.infer<typeof ItemProprietarioImovelSchema>;
 export type DefinirProprietariosImovelInput = z.infer<typeof DefinirProprietariosImovelSchema>;
 
 const CepSchema = z
@@ -152,7 +173,9 @@ export const CriarImovelSchema = z.object({
   campos: z.record(z.string(), z.unknown()).default({}),
   detalhes: DetalhesImovelSchema.optional(),
   tipos_piso_ids: z.array(z.number().int().positive()).default([]),
-  proprietarios: z.array(CotaProprietarioInputSchema).optional(),
+  proprietarios: z
+    .array(ItemProprietarioImovelSchema)
+    .min(1, "Imóvel deve ter ao menos um proprietário"),
 });
 
 export type CriarImovelInput = z.infer<typeof CriarImovelSchema>;

@@ -11,6 +11,8 @@ import {
   PREFIXO_POR_PAPEL,
   validarCpfCnpjPorTipo,
 } from "@pinciara/shared";
+import type { Transaction } from "kysely";
+import type { BancoDados } from "../../../db/types.js";
 import { type AtorAuditoria, AuditoriaService } from "../../nucleo/auditoria/auditoria.service.js";
 import { CamposPersonalizadosService } from "../../nucleo/campos-personalizados/campos-personalizados.service.js";
 import { gerarProximoCodigo } from "../../shared-kernel/sequencias.js";
@@ -42,58 +44,64 @@ export class PessoasService {
   }
 
   async criar(dados: CriarPessoaInput, ator: AtorAuditoria = {}): Promise<PessoaDto> {
-    const camposValidados = await this.camposService.validarValores("pessoa", dados.campos);
     const db = this.repo.exigirBanco();
+    return db.transaction().execute((tx) => this.criarNaTransacao(tx, dados, ator));
+  }
 
-    return db.transaction().execute(async (tx) => {
-      if (dados.cpf_cnpj) {
-        const existenteId = await this.repo.buscarPorCpfCnpj(dados.cpf_cnpj, tx);
-        if (existenteId !== null) {
-          throw new DominioErro("REGRA_NEGOCIO", "CPF ou CNPJ já cadastrado");
-        }
+  async criarNaTransacao(
+    tx: Transaction<BancoDados>,
+    dados: CriarPessoaInput,
+    ator: AtorAuditoria = {},
+  ): Promise<PessoaDto> {
+    const camposValidados = await this.camposService.validarValores("pessoa", dados.campos);
+
+    if (dados.cpf_cnpj) {
+      const existenteId = await this.repo.buscarPorCpfCnpj(dados.cpf_cnpj, tx);
+      if (existenteId !== null) {
+        throw new DominioErro("REGRA_NEGOCIO", "CPF ou CNPJ já cadastrado");
       }
+    }
 
-      if (dados.papeis.includes("inquilino") && dados.dados_inquilino) {
-        const portalOk = await this.repo.portalExiste(dados.dados_inquilino.portal_origem_id, tx);
-        if (!portalOk) {
-          throw new DominioErro("VALIDACAO", "Portal de origem inválido", {
-            campos: { portal_origem_id: "Portal não encontrado" },
-          });
-        }
-        const imovelOk = await this.repo.imovelReferenciaExisteSeTabelaCriada(
-          dados.dados_inquilino.imovel_referencia_id,
-          tx,
-        );
-        if (!imovelOk) {
-          throw new DominioErro("NAO_ENCONTRADO", "Imóvel de referência não encontrado");
-        }
+    if (dados.papeis.includes("inquilino") && dados.dados_inquilino) {
+      const portalOk = await this.repo.portalExiste(dados.dados_inquilino.portal_origem_id, tx);
+      if (!portalOk) {
+        throw new DominioErro("VALIDACAO", "Portal de origem inválido", {
+          campos: { portal_origem_id: "Portal não encontrado" },
+        });
       }
-
-      const prefixo = PREFIXO_POR_PAPEL[dados.papel_principal];
-      const codigo = await gerarProximoCodigo(tx, prefixo);
-
-      const criada = await this.repo.inserir(
-        {
-          ...dados,
-          codigo,
-          criadoPor: ator.usuarioId ?? null,
-        },
-        camposValidados,
+      const imovelOk = await this.repo.imovelReferenciaExisteSeTabelaCriada(
+        dados.dados_inquilino.imovel_referencia_id,
         tx,
       );
+      if (!imovelOk) {
+        throw new DominioErro("NAO_ENCONTRADO", "Imóvel de referência não encontrado");
+      }
+    }
 
-      await this.auditoria.registrar(tx, {
-        usuarioId: ator.usuarioId ?? null,
-        ip: ator.ip ?? null,
-        acao: "criar",
-        entidade: "pessoa",
-        entidadeId: criada.id,
-        antes: null,
-        depois: criada,
-      });
+    const prefixo = PREFIXO_POR_PAPEL[dados.papel_principal];
+    const codigo = await gerarProximoCodigo(tx, prefixo);
 
-      return criada;
+    const criada = await this.repo.inserir(
+      {
+        ...dados,
+        codigo,
+        criadoPor: ator.usuarioId ?? null,
+      },
+      camposValidados,
+      tx,
+    );
+
+    await this.auditoria.registrar(tx, {
+      usuarioId: ator.usuarioId ?? null,
+      ip: ator.ip ?? null,
+      acao: "criar",
+      entidade: "pessoa",
+      entidadeId: criada.id,
+      antes: null,
+      depois: criada,
     });
+
+    return criada;
   }
 
   async atualizar(

@@ -56,6 +56,12 @@ export const MANIFESTO_CADASTROS: ModuleManifest = {
     { metodo: "POST", caminho: "/api/v1/imoveis", modulo: "cadastros", acao: "escrever" },
     { metodo: "GET", caminho: "/api/v1/imoveis/:id", modulo: "cadastros", acao: "ler" },
     { metodo: "PATCH", caminho: "/api/v1/imoveis/:id", modulo: "cadastros", acao: "escrever" },
+    {
+      metodo: "PUT",
+      caminho: "/api/v1/imoveis/:id/proprietarios",
+      modulo: "cadastros",
+      acao: "escrever",
+    },
     { metodo: "DELETE", caminho: "/api/v1/imoveis/:id", modulo: "cadastros", acao: "gerenciar" },
     {
       metodo: "GET",
