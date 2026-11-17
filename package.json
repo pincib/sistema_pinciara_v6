@@ -1,12 +1,14 @@
 {
   "name": "plataforma-pinciara-v6",
   "private": true,
+  "type": "module",
   "packageManager": "pnpm@12.4.2",
   "scripts": {
     "lint": "biome check .",
     "format": "biome format --write .",
-    "typecheck": "pnpm -r --if-present typecheck",
-    "test": "pnpm -r --if-present test"
+    "typecheck": "pnpm -r --if-present typecheck && tsc --noEmit -p tsconfig.tools.json",
+    "test": "pnpm -r --if-present test && vitest run tools",
+    "check:float": "node tools/check-no-float.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
