@@ -16,11 +16,12 @@ import {
   CriarUsuarioSchema,
 } from "@pinciara/shared";
 import { ZodValidationPipe } from "../../shared-kernel/zod-validacao.pipe.js";
-import { Modulo, Permite } from "../modulos.registry.js";
+import { Modulo, Permite, RestritoAGestor } from "../modulos.registry.js";
 import type { UsuarioPublico } from "./usuarios.repository.js";
 import { UsuariosService } from "./usuarios.service.js";
 
 @Modulo("nucleo")
+@RestritoAGestor()
 @Controller("usuarios")
 export class UsuariosController {
   constructor(@Inject(UsuariosService) private readonly usuarios: UsuariosService) {}

@@ -14,6 +14,7 @@ import {
   ModulosRegistryService,
 } from "./nucleo/modulos.registry.js";
 import { NucleoModule } from "./nucleo/nucleo.module.js";
+import { PermissoesGuard } from "./nucleo/perfis/permissoes.guard.js";
 import { BancoModule } from "./shared-kernel/banco.module.js";
 import { CorrelacaoMiddleware } from "./shared-kernel/correlacao.middleware.js";
 import { RelogioModule } from "./shared-kernel/relogio.js";
@@ -59,6 +60,8 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
       modulo: "nucleo",
       acao: "gerenciar",
     },
+    { metodo: "GET", caminho: "/api/v1/perfis/matriz", modulo: "nucleo", acao: "gerenciar" },
+    { metodo: "PUT", caminho: "/api/v1/perfis/matriz", modulo: "nucleo", acao: "gerenciar" },
   ],
 };
 
@@ -68,6 +71,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
   providers: [
     { provide: APP_GUARD, useClass: SessaoGuard },
     { provide: APP_GUARD, useClass: ModuloAtivoGuard },
+    { provide: APP_GUARD, useClass: PermissoesGuard },
   ],
   exports: [NucleoModule],
 })

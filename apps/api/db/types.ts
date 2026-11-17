@@ -41,9 +41,19 @@ export interface SessoesTabela {
   revogada_em: Date | null;
 }
 
+export type AcaoPermissaoBanco = "ler" | "escrever" | "gerenciar";
+
+export interface MatrizPermissoesTabela {
+  perfil: PerfilBanco;
+  modulo: string;
+  acao: AcaoPermissaoBanco;
+  permitido: boolean;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
   usuarios: UsuariosTabela;
   sessoes: SessoesTabela;
+  matriz_permissoes: MatrizPermissoesTabela;
 }

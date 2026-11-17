@@ -3,9 +3,29 @@ import { z } from "zod";
 export const PERFIS = ["gestor", "financeiro", "administrativo", "comercial"] as const;
 export type PerfilUsuario = (typeof PERFIS)[number];
 
+export const ACOES_PERMISSAO = ["ler", "escrever", "gerenciar"] as const;
+export type AcaoPermissaoSistema = (typeof ACOES_PERMISSAO)[number];
+
 export const PerfilSchema = z.enum(PERFIS, {
   error: "Perfil inválido",
 });
+
+export const AcaoPermissaoSchema = z.enum(ACOES_PERMISSAO, {
+  error: "Ação de permissão inválida",
+});
+
+export const ItemMatrizPermissaoSchema = z.object({
+  perfil: PerfilSchema,
+  modulo: z.string().trim().min(1, "Módulo obrigatório").max(60),
+  acao: AcaoPermissaoSchema,
+  permitido: z.boolean(),
+});
+
+export const AtualizarMatrizPermissoesSchema = z.object({
+  itens: z.array(ItemMatrizPermissaoSchema).min(1, "Informe ao menos um item da matriz"),
+});
+
+export type AtualizarMatrizPermissoesInput = z.infer<typeof AtualizarMatrizPermissoesSchema>;
 
 export const EmailNormalizadoSchema = z
   .string()
