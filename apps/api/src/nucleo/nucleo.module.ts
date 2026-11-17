@@ -5,6 +5,9 @@ import { AuthController } from "./auth/auth.controller.js";
 import { AuthService } from "./auth/auth.service.js";
 import { SessaoGuard } from "./auth/sessao.guard.js";
 import { SessoesRepository } from "./auth/sessoes.repository.js";
+import { CamposPersonalizadosController } from "./campos-personalizados/campos-personalizados.controller.js";
+import { CamposPersonalizadosRepository } from "./campos-personalizados/campos-personalizados.repository.js";
+import { CamposPersonalizadosService } from "./campos-personalizados/campos-personalizados.service.js";
 import { ModulosRegistryService } from "./modulos.registry.js";
 import { PerfisController } from "./perfis/perfis.controller.js";
 import { PermissoesGuard } from "./perfis/permissoes.guard.js";
@@ -15,7 +18,13 @@ import { UsuariosRepository } from "./usuarios/usuarios.repository.js";
 import { UsuariosService } from "./usuarios/usuarios.service.js";
 
 @Module({
-  controllers: [AuthController, UsuariosController, PerfisController, AuditoriaController],
+  controllers: [
+    AuthController,
+    UsuariosController,
+    PerfisController,
+    AuditoriaController,
+    CamposPersonalizadosController,
+  ],
   providers: [
     ModulosRegistryService,
     SessoesRepository,
@@ -27,6 +36,8 @@ import { UsuariosService } from "./usuarios/usuarios.service.js";
     UsuariosRepository,
     UsuariosService,
     AuditoriaService,
+    CamposPersonalizadosRepository,
+    CamposPersonalizadosService,
   ],
   exports: [
     ModulosRegistryService,
@@ -39,6 +50,8 @@ import { UsuariosService } from "./usuarios/usuarios.service.js";
     UsuariosRepository,
     UsuariosService,
     AuditoriaService,
+    CamposPersonalizadosRepository,
+    CamposPersonalizadosService,
   ],
 })
 export class NucleoModule {}

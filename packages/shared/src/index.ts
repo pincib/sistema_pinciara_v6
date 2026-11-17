@@ -1,3 +1,4 @@
+export * from "./campos-personalizados.js";
 export * from "./datas.js";
 export * from "./dinheiro.js";
 export * from "./erros.js";

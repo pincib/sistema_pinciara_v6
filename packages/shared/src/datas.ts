@@ -8,6 +8,17 @@ export function ehCompetenciaValida(competencia: string): boolean {
   return REGEX_COMPETENCIA.test(competencia);
 }
 
+export function ehDataIsoValida(dataIso: string): boolean {
+  const match = REGEX_DATA_ISO.exec(dataIso);
+  if (!match) {
+    return false;
+  }
+  const ano = Number.parseInt(match[1] ?? "0", 10);
+  const mes = Number.parseInt(match[2] ?? "0", 10);
+  const dia = Number.parseInt(match[3] ?? "0", 10);
+  return dia <= ultimoDiaDoMes(ano, mes);
+}
+
 function parseCompetencia(competencia: string): { ano: number; mes: number } {
   const match = REGEX_COMPETENCIA.exec(competencia);
   if (!match) {

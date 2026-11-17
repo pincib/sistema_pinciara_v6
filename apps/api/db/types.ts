@@ -1,3 +1,4 @@
+import type { TipoCampoPersonalizado, TipoRegistroCampo } from "@pinciara/shared";
 import type { Generated } from "kysely";
 
 export type PerfilBanco = "gestor" | "financeiro" | "administrativo" | "comercial";
@@ -77,6 +78,19 @@ export interface AuditoriaTabela {
   hash: string;
 }
 
+export interface CamposPersonalizadosTabela {
+  id: Generated<number>;
+  tipo_registro: TipoRegistroCampo;
+  chave: string;
+  rotulo: string;
+  tipo_campo: TipoCampoPersonalizado;
+  opcoes: unknown | null;
+  obrigatorio: boolean;
+  ativo: boolean;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -84,4 +98,5 @@ export interface BancoDados {
   sessoes: SessoesTabela;
   matriz_permissoes: MatrizPermissoesTabela;
   auditoria: AuditoriaTabela;
+  campos_personalizados: CamposPersonalizadosTabela;
 }
