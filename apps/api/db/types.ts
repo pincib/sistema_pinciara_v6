@@ -11,6 +11,7 @@ import type {
   PretensaoImovel,
   PretensaoPlaca,
   StatusAnexo,
+  StatusCobranca,
   StatusContrato,
   StatusGarantia,
   StatusLoteImportacao,
@@ -19,6 +20,7 @@ import type {
   TipoFeriado,
   TipoGarantia,
   TipoImovel,
+  TipoItemCobranca,
   TipoLocacao,
   TipoPessoa,
   TipoRegistroCampo,
@@ -509,6 +511,36 @@ export interface IrrfFaixasTabela {
   deducao_centavos: ColumnType<bigint, string | bigint, string | bigint>;
 }
 
+export interface CobrancasTabela {
+  id: Generated<number>;
+  contrato_id: number;
+  competencia: string;
+  vencimento_base: string;
+  vencimento_efetivo: string;
+  valor_nominal_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  pro_rata: boolean;
+  dias_vigencia: number;
+  dias_mes: number;
+  status: StatusCobranca;
+  observacoes: string | null;
+  versao: Generated<number>;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface CobrancaItensTabela {
+  id: Generated<number>;
+  cobranca_id: number;
+  tipo: TipoItemCobranca;
+  descricao: string;
+  valor_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  repassavel: boolean;
+  recobrado_de_despesa_id: number | null;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -550,4 +582,6 @@ export interface BancoDados {
   modelos_contrato_versoes: ModelosContratoVersoesTabela;
   feriados: FeriadosTabela;
   irrf_faixas: IrrfFaixasTabela;
+  cobrancas: CobrancasTabela;
+  cobranca_itens: CobrancaItensTabela;
 }

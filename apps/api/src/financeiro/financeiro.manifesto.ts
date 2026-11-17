@@ -30,5 +30,29 @@ export const MANIFESTO_FINANCEIRO: ModuleManifest = {
       modulo: "financeiro",
       acao: "gerenciar",
     },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/financeiro/competencias/:comp/gerar-cobrancas",
+      modulo: "financeiro",
+      acao: "gerenciar",
+    },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/financeiro/cobrancas",
+      modulo: "financeiro",
+      acao: "ler",
+    },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/financeiro/cobrancas/:id",
+      modulo: "financeiro",
+      acao: "ler",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/financeiro/cobrancas/:id/rubricas",
+      modulo: "financeiro",
+      acao: "escrever",
+    },
   ],
 };
