@@ -10,6 +10,7 @@
     "test": "pnpm -r --if-present test && vitest run tools",
     "test:e2e": "playwright test",
     "check:float": "node tools/check-no-float.ts",
+    "qualidade": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:float",
     "db:criar-teste": "node tools/db-criar-teste.ts",
     "db:testar-conexao": "node tools/db-testar-conexao.ts",
     "db:migrar": "node apps/api/db/cli.ts migrar",

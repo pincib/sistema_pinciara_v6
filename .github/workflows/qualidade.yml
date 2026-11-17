@@ -1,0 +1,58 @@
+name: Qualidade
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  qualidade:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: pinciara
+          POSTGRES_PASSWORD: pinciara_ci_password
+          POSTGRES_DB: pinciara_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U pinciara -d pinciara_dev"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgres://pinciara:pinciara_ci_password@localhost:5432/pinciara_dev
+      DATABASE_URL_TEST: postgres://pinciara:pinciara_ci_password@localhost:5432/pinciara_test
+      DATABASE_URL_MIGRACAO: postgres://pinciara:pinciara_ci_password@localhost:5432/pinciara_dev
+      SESSAO_SEGREDO: ci-sessao-segredo-sintetico-nao-usar-em-producao
+      CRON_SECRET: ci-cron-segredo-sintetico-nao-usar-em-producao
+      FUSO_HORARIO: America/Sao_Paulo
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Preparar banco de testes
+        run: pnpm db:criar-teste && pnpm db:migrar
+
+      - name: Executar pipeline de qualidade
+        run: pnpm qualidade
+
+      - name: Gerar build do frontend
+        run: pnpm --filter @pinciara/web build
