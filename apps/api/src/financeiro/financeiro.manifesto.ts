@@ -72,5 +72,17 @@ export const MANIFESTO_FINANCEIRO: ModuleManifest = {
       modulo: "financeiro",
       acao: "gerenciar",
     },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/financeiro/razao",
+      modulo: "financeiro",
+      acao: "ler",
+    },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/financeiro/razao/verificacao",
+      modulo: "financeiro",
+      acao: "gerenciar",
+    },
   ],
 };

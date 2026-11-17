@@ -10,11 +10,18 @@ import { FeriadosController } from "./feriados/feriados.controller.js";
 import { FeriadosRepository } from "./feriados/feriados.repository.js";
 import { FeriadosService } from "./feriados/feriados.service.js";
 import { FinanceiroExportacaoProvider } from "./financeiro-exportacao.provider.js";
+import { RazaoController } from "./razao/razao.controller.js";
 import { RazaoService } from "./razao/razao.service.js";
 
 @Module({
   imports: [NucleoModule],
-  controllers: [FeriadosController, CobrancasController, EncargosController, BaixasController],
+  controllers: [
+    FeriadosController,
+    CobrancasController,
+    EncargosController,
+    BaixasController,
+    RazaoController,
+  ],
   providers: [
     FeriadosRepository,
     FeriadosService,

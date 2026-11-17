@@ -17,6 +17,7 @@
     "db:desfazer-ultima": "node apps/api/db/cli.ts desfazer",
     "create-admin": "pnpm --filter @pinciara/api exec tsx ../../tools/create-admin.ts",
     "verificar:auditoria": "pnpm --filter @pinciara/api exec tsx ../../tools/verificar-auditoria.ts",
+    "verificar:razao": "pnpm --filter @pinciara/api exec tsx ../../tools/verificar-razao.ts",
     "backup": "node tools/backup.ts",
     "restaurar": "node tools/restaurar.ts"
   },

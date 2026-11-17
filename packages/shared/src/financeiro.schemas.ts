@@ -174,3 +174,12 @@ export const EstornarBaixaSchema = z.object({
 });
 
 export type EstornarBaixaInput = z.infer<typeof EstornarBaixaSchema>;
+
+export const FiltroRazaoSchema = z.object({
+  competencia: z.string().refine(ehCompetenciaValida, "Competência inválida").optional(),
+  tipo: z.enum(TIPOS_RAZAO).optional(),
+  pagina: z.coerce.number().int().min(1).default(1),
+  limite: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export type FiltroRazaoInput = z.infer<typeof FiltroRazaoSchema>;
