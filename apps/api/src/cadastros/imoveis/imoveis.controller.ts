@@ -107,4 +107,11 @@ export class ImoveisController {
     const dados = await this.imoveis.listarHistoricoCodigo(id);
     return { dados, total: dados.length };
   }
+
+  @Get(":id/placas")
+  @Permite("cadastros", "ler")
+  async placasDoImovel(@Param("id", ParseIntPipe) id: number) {
+    const dados = await this.imoveis.listarPlacas(id);
+    return { dados, total: dados.length };
+  }
 }

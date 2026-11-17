@@ -69,5 +69,11 @@ export const MANIFESTO_CADASTROS: ModuleManifest = {
       modulo: "cadastros",
       acao: "ler",
     },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/imoveis/:id/placas",
+      modulo: "cadastros",
+      acao: "ler",
+    },
   ],
 };

@@ -17,6 +17,8 @@ import {
 } from "./nucleo/modulos.registry.js";
 import { NucleoModule } from "./nucleo/nucleo.module.js";
 import { PermissoesGuard } from "./nucleo/perfis/permissoes.guard.js";
+import { MANIFESTO_PLACAS } from "./placas/placas.manifesto.js";
+import { PlacasModule } from "./placas/placas.module.js";
 import { BancoModule } from "./shared-kernel/banco.module.js";
 import { CorrelacaoMiddleware } from "./shared-kernel/correlacao.middleware.js";
 import { RelogioModule } from "./shared-kernel/relogio.js";
@@ -115,14 +117,14 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
 };
 
 @Module({
-  imports: [RelogioModule, BancoModule, NucleoModule, CadastrosModule],
+  imports: [RelogioModule, BancoModule, NucleoModule, CadastrosModule, PlacasModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_GUARD, useClass: SessaoGuard },
     { provide: APP_GUARD, useClass: ModuloAtivoGuard },
     { provide: APP_GUARD, useClass: PermissoesGuard },
   ],
-  exports: [NucleoModule, CadastrosModule],
+  exports: [NucleoModule, CadastrosModule, PlacasModule],
 })
 export class AppModule implements NestModule, OnModuleInit {
   constructor(
@@ -130,7 +132,11 @@ export class AppModule implements NestModule, OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.modulosRegistry.registrarManifestos([MANIFESTO_NUCLEO, MANIFESTO_CADASTROS]);
+    this.modulosRegistry.registrarManifestos([
+      MANIFESTO_NUCLEO,
+      MANIFESTO_CADASTROS,
+      MANIFESTO_PLACAS,
+    ]);
   }
 
   configure(consumer: MiddlewareConsumer): void {

@@ -1,8 +1,11 @@
 import type {
+  EstadoPlaca,
   FinalidadeImovel,
+  MaterialPlaca,
   NomeListaSistema,
   PapelPessoa,
   PretensaoImovel,
+  PretensaoPlaca,
   TipoCampoPersonalizado,
   TipoImovel,
   TipoPessoa,
@@ -280,6 +283,48 @@ export interface ImovelProprietariosTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface PlacasTabela {
+  id: Generated<number>;
+  codigo: string;
+  altura_cm: number;
+  comprimento_cm: number;
+  material: MaterialPlaca;
+  pretensao: PretensaoPlaca;
+  estado: EstadoPlaca;
+  imovel_id: number | null;
+  data_instalacao: string | null;
+  data_expiracao: string | null;
+  data_remocao: string | null;
+  responsavel_id: number | null;
+  foto_anexo_id: number | null;
+  observacoes: string | null;
+  versao: Generated<number>;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+  deletado_em: Date | null;
+}
+
+export interface PlacaMovimentosTabela {
+  id: Generated<bigint>;
+  placa_id: number;
+  usuario_id: number | null;
+  de_estado: string | null;
+  para_estado: EstadoPlaca;
+  de_imovel_id: number | null;
+  para_imovel_id: number | null;
+  observacao: string | null;
+  criado_em: Generated<Date>;
+}
+
+export interface PlacaMinimosTabela {
+  material: MaterialPlaca;
+  altura_cm: number;
+  comprimento_cm: number;
+  quantidade_minima: number;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -305,4 +350,7 @@ export interface BancoDados {
   imovel_pisos: ImovelPisosTabela;
   imoveis_codigos_historico: ImoveisCodigosHistoricoTabela;
   imovel_proprietarios: ImovelProprietariosTabela;
+  placas: PlacasTabela;
+  placa_movimentos: PlacaMovimentosTabela;
+  placa_minimos: PlacaMinimosTabela;
 }

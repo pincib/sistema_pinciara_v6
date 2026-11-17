@@ -10,6 +10,7 @@ import {
 } from "@pinciara/shared";
 import { type AtorAuditoria, AuditoriaService } from "../../nucleo/auditoria/auditoria.service.js";
 import { CamposPersonalizadosService } from "../../nucleo/campos-personalizados/campos-personalizados.service.js";
+import { ModulosRegistryService } from "../../nucleo/modulos.registry.js";
 import { gerarProximoCodigo } from "../../shared-kernel/sequencias.js";
 import { PessoasService } from "../pessoas/pessoas.service.js";
 import { ImoveisRepository, type ImovelDto } from "./imoveis.repository.js";
@@ -21,6 +22,7 @@ export class ImoveisService {
     @Inject(PessoasService) private readonly pessoasService: PessoasService,
     @Inject(CamposPersonalizadosService)
     private readonly camposService: CamposPersonalizadosService,
+    @Inject(ModulosRegistryService) private readonly modulos: ModulosRegistryService,
     @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
   ) {}
 
@@ -245,6 +247,14 @@ export class ImoveisService {
   async listarHistoricoCodigo(id: number) {
     await this.buscarPorId(id);
     return this.repo.listarHistoricoCodigo(id);
+  }
+
+  async listarPlacas(id: number) {
+    await this.buscarPorId(id);
+    if (!(await this.modulos.estaAtivo("placas"))) {
+      return [];
+    }
+    return this.repo.listarPlacasDoImovel(id);
   }
 
   async apagarParaLixeira(id: number, ator: AtorAuditoria = {}): Promise<void> {

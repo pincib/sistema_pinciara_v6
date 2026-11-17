@@ -10,3 +10,4 @@ export * from "./mascaramento.js";
 export * from "./nucleo.schemas.js";
 export * from "./percentual.js";
 export * from "./pessoas.schemas.js";
+export * from "./placas.schemas.js";

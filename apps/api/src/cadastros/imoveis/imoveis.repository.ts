@@ -556,6 +556,32 @@ export class ImoveisRepository {
     }));
   }
 
+  async listarPlacasDoImovel(imovelId: number) {
+    const db = this.exigirBanco();
+    const rows = await db
+      .selectFrom("placas")
+      .select([
+        "id",
+        "codigo",
+        "altura_cm",
+        "comprimento_cm",
+        "material",
+        "pretensao",
+        "estado",
+        "imovel_id",
+        "data_instalacao",
+        "data_expiracao",
+        "data_remocao",
+        "versao",
+      ])
+      .where("imovel_id", "=", imovelId)
+      .where("estado", "=", "utilizada")
+      .where("deletado_em", "is", null)
+      .orderBy("id", "desc")
+      .execute();
+    return rows;
+  }
+
   async listarDependencias(imovelId: number, tx: Transaction<BancoDados>): Promise<string[]> {
     const inquilinos = await tx
       .selectFrom("pessoa_inquilino")
