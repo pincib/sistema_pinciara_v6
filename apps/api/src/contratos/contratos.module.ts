@@ -4,6 +4,9 @@ import { ContratosController } from "./contratos.controller.js";
 import { ContratosRepository } from "./contratos.repository.js";
 import { ContratosService } from "./contratos.service.js";
 import { ContratosLixeiraBuscaExportProvider } from "./contratos-lixeira-busca-export.provider.js";
+import { ModelosContratoController } from "./documentos/modelos-contrato.controller.js";
+import { ModelosDocumentosRepository } from "./documentos/modelos-documentos.repository.js";
+import { ModelosDocumentosService } from "./documentos/modelos-documentos.service.js";
 import { ContratoEventosRepository } from "./eventos/contrato-eventos.repository.js";
 import { ContratoEventosService } from "./eventos/contrato-eventos.service.js";
 import { GarantiasController } from "./garantias.controller.js";
@@ -15,7 +18,12 @@ import { IndicesReajustesService } from "./reajustes/indices-reajustes.service.j
 
 @Module({
   imports: [NucleoModule],
-  controllers: [ContratosController, GarantiasController, IndicesEconomicosController],
+  controllers: [
+    ContratosController,
+    GarantiasController,
+    IndicesEconomicosController,
+    ModelosContratoController,
+  ],
   providers: [
     ContratosRepository,
     ContratosService,
@@ -25,6 +33,8 @@ import { IndicesReajustesService } from "./reajustes/indices-reajustes.service.j
     IndicesReajustesService,
     ContratoEventosRepository,
     ContratoEventosService,
+    ModelosDocumentosRepository,
+    ModelosDocumentosService,
     ContratosLixeiraBuscaExportProvider,
   ],
   exports: [
@@ -36,6 +46,8 @@ import { IndicesReajustesService } from "./reajustes/indices-reajustes.service.j
     IndicesReajustesService,
     ContratoEventosRepository,
     ContratoEventosService,
+    ModelosDocumentosRepository,
+    ModelosDocumentosService,
   ],
 })
 export class ContratosModule {}

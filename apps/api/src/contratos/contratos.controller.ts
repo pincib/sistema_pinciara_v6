@@ -13,6 +13,7 @@ import {
   Put,
   Query,
   Req,
+  Res,
 } from "@nestjs/common";
 import {
   type AplicarReajusteInput,
@@ -31,16 +32,20 @@ import {
   DefinirInquilinosContratoSchema,
   type FiltroContratosInput,
   FiltroContratosSchema,
+  type ModeloPdfQueryInput,
+  ModeloPdfQuerySchema,
   type RescindirContratoInput,
   RescindirContratoSchema,
   type SimularRescisaoInput,
   SimularRescisaoSchema,
 } from "@pinciara/shared";
+import type { Response } from "express";
 import type { RequisicaoAutenticada } from "../nucleo/auth/sessao.guard.js";
 import { Modulo, Permite } from "../nucleo/modulos.registry.js";
 import { ZodValidationPipe } from "../shared-kernel/zod-validacao.pipe.js";
 import type { ContratoDto } from "./contratos.repository.js";
 import { ContratosService } from "./contratos.service.js";
+import { ModelosDocumentosService } from "./documentos/modelos-documentos.service.js";
 import { ContratoEventosService } from "./eventos/contrato-eventos.service.js";
 import type { GarantiaDto } from "./garantias.repository.js";
 import { GarantiasService } from "./garantias.service.js";
@@ -59,6 +64,7 @@ export class ContratosController {
     @Inject(GarantiasService) private readonly garantias: GarantiasService,
     @Inject(IndicesReajustesService) private readonly reajustes: IndicesReajustesService,
     @Inject(ContratoEventosService) private readonly eventos: ContratoEventosService,
+    @Inject(ModelosDocumentosService) private readonly documentos: ModelosDocumentosService,
   ) {}
 
   @Get()
@@ -199,5 +205,35 @@ export class ContratosController {
   @Header("Cache-Control", "no-store")
   async linhaDoTempo(@Param("id", ParseIntPipe) id: number) {
     return this.eventos.listarLinhaDoTempo(id);
+  }
+
+  @Get(":id/documentos/modelo.pdf")
+  @Permite("contratos", "ler")
+  async baixarModeloPdf(
+    @Param("id", ParseIntPipe) id: number,
+    @Query(new ZodValidationPipe(ModeloPdfQuerySchema)) query: ModeloPdfQueryInput,
+    @Res() res: Response,
+  ): Promise<void> {
+    const doc = await this.documentos.gerarModeloContratoPdf(id, query.modeloId);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `inline; filename="${doc.nomeArquivo}"`);
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.status(200).send(doc.buffer);
+  }
+
+  @Get(":id/reajustes/:reajusteId/carta.pdf")
+  @Permite("contratos", "ler")
+  async baixarCartaReajustePdf(
+    @Param("id", ParseIntPipe) id: number,
+    @Param("reajusteId", ParseIntPipe) reajusteId: number,
+    @Res() res: Response,
+  ): Promise<void> {
+    const doc = await this.documentos.gerarCartaReajustePdf(id, reajusteId);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `inline; filename="${doc.nomeArquivo}"`);
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.status(200).send(doc.buffer);
   }
 }

@@ -101,5 +101,29 @@ export const MANIFESTO_CONTRATOS: ModuleManifest = {
       modulo: "contratos",
       acao: "ler",
     },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/contratos/:id/documentos/modelo.pdf",
+      modulo: "contratos",
+      acao: "ler",
+    },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/contratos/:id/reajustes/:reajusteId/carta.pdf",
+      modulo: "contratos",
+      acao: "ler",
+    },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/modelos-contrato",
+      modulo: "contratos",
+      acao: "ler",
+    },
+    {
+      metodo: "PUT",
+      caminho: "/api/v1/modelos-contrato/:id",
+      modulo: "contratos",
+      acao: "gerenciar",
+    },
   ],
 };

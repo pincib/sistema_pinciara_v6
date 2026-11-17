@@ -469,6 +469,26 @@ export interface ContratoEventosTabela {
   criado_em: Generated<Date>;
 }
 
+export interface ModelosContratoTabela {
+  id: Generated<number>;
+  chave: string;
+  titulo: string;
+  texto_original: string;
+  versao_atual: number;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface ModelosContratoVersoesTabela {
+  id: Generated<number>;
+  modelo_id: number;
+  versao: number;
+  titulo: string;
+  texto: string;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -506,4 +526,6 @@ export interface BancoDados {
   indices_economicos: IndicesEconomicosTabela;
   reajustes: ReajustesTabela;
   contrato_eventos: ContratoEventosTabela;
+  modelos_contrato: ModelosContratoTabela;
+  modelos_contrato_versoes: ModelosContratoVersoesTabela;
 }

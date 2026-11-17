@@ -290,3 +290,22 @@ export const RescindirContratoSchema = z.object({
 });
 
 export type RescindirContratoInput = z.infer<typeof RescindirContratoSchema>;
+
+export const AtualizarModeloContratoSchema = z
+  .object({
+    titulo: z.string().trim().min(2, "Título obrigatório").max(160).optional(),
+    texto: z.string().trim().min(10, "Texto do modelo muito curto").max(50000).optional(),
+    restaurar_original: z.boolean().default(false),
+  })
+  .refine(
+    (d) => d.restaurar_original || d.texto !== undefined,
+    "Informe o texto atualizado ou restaurar_original = true",
+  );
+
+export type AtualizarModeloContratoInput = z.infer<typeof AtualizarModeloContratoSchema>;
+
+export const ModeloPdfQuerySchema = z.object({
+  modeloId: z.coerce.number().int().positive().optional(),
+});
+
+export type ModeloPdfQueryInput = z.infer<typeof ModeloPdfQuerySchema>;
