@@ -3,7 +3,8 @@
   "compilerOptions": {
     "types": ["node"],
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true
+    "emitDecoratorMetadata": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["src", "api", "test"]
+  "include": ["src", "api", "db", "test"]
 }
