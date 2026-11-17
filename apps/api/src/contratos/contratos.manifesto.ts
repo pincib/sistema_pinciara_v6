@@ -1,0 +1,39 @@
+import type { ModuleManifest } from "../nucleo/modulos.registry.js";
+
+export const MANIFESTO_CONTRATOS: ModuleManifest = {
+  nome: "contratos",
+  dependeDe: ["nucleo", "cadastros"],
+  permissoes: [
+    {
+      acao: "ler",
+      padrao: { gestor: true, financeiro: true, administrativo: true, comercial: true },
+    },
+    {
+      acao: "escrever",
+      padrao: { gestor: true, financeiro: true, administrativo: true, comercial: false },
+    },
+    {
+      acao: "gerenciar",
+      padrao: { gestor: true, financeiro: false, administrativo: true, comercial: false },
+    },
+  ],
+  rotas: [
+    { metodo: "GET", caminho: "/api/v1/contratos", modulo: "contratos", acao: "ler" },
+    { metodo: "POST", caminho: "/api/v1/contratos", modulo: "contratos", acao: "escrever" },
+    { metodo: "GET", caminho: "/api/v1/contratos/:id", modulo: "contratos", acao: "ler" },
+    { metodo: "PATCH", caminho: "/api/v1/contratos/:id", modulo: "contratos", acao: "escrever" },
+    { metodo: "DELETE", caminho: "/api/v1/contratos/:id", modulo: "contratos", acao: "gerenciar" },
+    {
+      metodo: "PUT",
+      caminho: "/api/v1/contratos/:id/inquilinos",
+      modulo: "contratos",
+      acao: "escrever",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/contratos/:id/ativar",
+      modulo: "contratos",
+      acao: "escrever",
+    },
+  ],
+};

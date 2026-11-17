@@ -4,20 +4,23 @@ import type {
   EntidadeImportacao,
   EstadoPlaca,
   FinalidadeImovel,
+  IndiceReajuste,
   MaterialPlaca,
   NomeListaSistema,
   PapelPessoa,
   PretensaoImovel,
   PretensaoPlaca,
   StatusAnexo,
+  StatusContrato,
   StatusLoteImportacao,
   TipoCampoPersonalizado,
   TipoImovel,
+  TipoLocacao,
   TipoPessoa,
   TipoRegistroCampo,
   TipoRegistroConfigCadastro,
 } from "@pinciara/shared";
-import type { Generated } from "kysely";
+import type { ColumnType, Generated } from "kysely";
 
 export type PerfilBanco = "gestor" | "financeiro" | "administrativo" | "comercial";
 
@@ -371,6 +374,46 @@ export interface LotesImportacaoItensTabela {
   versao_gravada: number;
 }
 
+export interface ContratosTabela {
+  id: Generated<number>;
+  codigo: string;
+  imovel_id: number;
+  fiador_id: number | null;
+  status: StatusContrato;
+  tipo_locacao: TipoLocacao;
+  inicio: string;
+  fim: string;
+  data_base: string;
+  dia_vencimento: number;
+  aluguel_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  taxa_adm_pb: number;
+  indice_reajuste: IndiceReajuste;
+  multa_rescisao_meses: number;
+  multa_rescisao_centavos: ColumnType<
+    bigint | null,
+    string | bigint | null,
+    string | bigint | null
+  >;
+  observacoes: string | null;
+  campos: unknown;
+  ativado_em: Date | null;
+  encerrado_em: Date | null;
+  versao: Generated<number>;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+  deletado_em: Date | null;
+}
+
+export interface ContratoInquilinosTabela {
+  contrato_id: number;
+  pessoa_id: number;
+  cota_pb: number;
+  ativo: boolean;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -402,4 +445,6 @@ export interface BancoDados {
   anexos: AnexosTabela;
   lotes_importacao: LotesImportacaoTabela;
   lotes_importacao_itens: LotesImportacaoItensTabela;
+  contratos: ContratosTabela;
+  contrato_inquilinos: ContratoInquilinosTabela;
 }
