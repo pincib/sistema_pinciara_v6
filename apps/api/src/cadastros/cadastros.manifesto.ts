@@ -101,5 +101,29 @@ export const MANIFESTO_CADASTROS: ModuleManifest = {
       modulo: "cadastros",
       acao: "gerenciar",
     },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/pessoas/:id/concluir",
+      modulo: "cadastros",
+      acao: "escrever",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/imoveis/:id/concluir",
+      modulo: "cadastros",
+      acao: "escrever",
+    },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/cadastros/pendentes",
+      modulo: "cadastros",
+      acao: "ler",
+    },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/cadastros/codigos/:codigo",
+      modulo: "cadastros",
+      acao: "ler",
+    },
   ],
 };

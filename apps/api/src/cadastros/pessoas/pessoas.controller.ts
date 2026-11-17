@@ -18,6 +18,8 @@ import {
   AdicionarPapelPessoaSchema,
   type AtualizarPessoaInput,
   AtualizarPessoaSchema,
+  type ConcluirCadastroInput,
+  ConcluirCadastroSchema,
   type CriarAvaliacaoPrestadorInput,
   CriarAvaliacaoPrestadorSchema,
   type CriarPessoaInput,
@@ -126,5 +128,17 @@ export class PessoasController {
   async linhaDoTempo(@Param("id", ParseIntPipe) id: number) {
     const dados = await this.pessoas.listarLinhaDoTempo(id);
     return { dados, total: dados.length };
+  }
+
+  @Post(":id/concluir")
+  @HttpCode(200)
+  @Permite("cadastros", "escrever")
+  @Header("Cache-Control", "no-store")
+  async concluir(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(ConcluirCadastroSchema)) corpo: ConcluirCadastroInput,
+    @Req() req: RequisicaoAutenticada,
+  ): Promise<PessoaDto> {
+    return this.pessoas.concluir(id, corpo, atorDe(req));
   }
 }

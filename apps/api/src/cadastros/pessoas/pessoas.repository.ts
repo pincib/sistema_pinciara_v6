@@ -754,4 +754,64 @@ export class PessoasRepository {
   async moverParaLixeira(pessoaId: number, tx: Transaction<BancoDados>): Promise<boolean> {
     return marcarComoDeletado(tx, "pessoas", pessoaId);
   }
+
+  async listarPendentes(conn?: Kysely<BancoDados> | Transaction<BancoDados>) {
+    const c = conn ?? this.exigirBanco();
+    return c
+      .selectFrom("pessoas")
+      .select([
+        "id",
+        "codigo",
+        "tipo_pessoa",
+        "nome",
+        "cpf_cnpj",
+        "telefone",
+        "email",
+        "papel_principal",
+        "versao",
+        "criado_em",
+      ])
+      .where("deletado_em", "is", null)
+      .where("pendente", "=", true)
+      .orderBy("id", "desc")
+      .execute();
+  }
+
+  async contarCorretoresElegiveisRodizio(
+    conn?: Kysely<BancoDados> | Transaction<BancoDados>,
+  ): Promise<number> {
+    const c = conn ?? this.exigirBanco();
+    const res = await c
+      .selectFrom("pessoas as p")
+      .innerJoin("pessoa_papeis as pp", "pp.pessoa_id", "p.id")
+      .select(sql<number>`count(DISTINCT p.id)::int`.as("total"))
+      .where("p.deletado_em", "is", null)
+      .where("p.pendente", "=", false)
+      .where("pp.papel", "=", "corretor")
+      .executeTakeFirst();
+    return res?.total ?? 0;
+  }
+
+  async concluirPessoa(
+    id: number,
+    versaoAtual: number,
+    tx: Transaction<BancoDados>,
+  ): Promise<PessoaDto | null> {
+    const res = await tx
+      .updateTable("pessoas")
+      .set({
+        pendente: false,
+        versao: versaoAtual + 1,
+        atualizado_em: new Date(),
+      })
+      .where("id", "=", id)
+      .where("versao", "=", versaoAtual)
+      .where("deletado_em", "is", null)
+      .returning("id")
+      .executeTakeFirst();
+    if (!res) {
+      return null;
+    }
+    return this.carregarFichaCompleta(tx, id);
+  }
 }

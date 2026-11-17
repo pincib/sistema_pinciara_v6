@@ -110,6 +110,28 @@ export class PlacaLixeiraBuscaProvider implements OnModuleInit {
           rota: `/placas/${r.id}`,
         }));
       },
+      buscarPorCodigo: async (codigoUpper) => {
+        if (!this.db) return [];
+        const row = await this.db
+          .selectFrom("placas")
+          .select(["id", "codigo", "material", "estado", "altura_cm", "comprimento_cm"])
+          .where("deletado_em", "is", null)
+          .where(sql`upper(codigo)`, "=", codigoUpper)
+          .executeTakeFirst();
+        return row
+          ? [
+              {
+                entidade: "placa",
+                id: String(row.id),
+                codigo: row.codigo,
+                titulo: `${row.codigo} — ${row.altura_cm}x${row.comprimento_cm}cm (${row.material})`,
+                subtitulo: `Estado: ${row.estado}`,
+                documentoMascarado: null,
+                rota: `/placas/${row.id}`,
+              },
+            ]
+          : [];
+      },
     });
   }
 }

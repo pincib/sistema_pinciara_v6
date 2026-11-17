@@ -626,4 +626,61 @@ export class ImoveisRepository {
   async moverParaLixeira(imovelId: number, tx: Transaction<BancoDados>): Promise<boolean> {
     return marcarComoDeletado(tx, "imoveis", imovelId);
   }
+
+  async listarPendentes(conn?: Kysely<BancoDados> | Transaction<BancoDados>) {
+    const c = conn ?? this.exigirBanco();
+    return c
+      .selectFrom("imoveis")
+      .select([
+        "id",
+        "codigo",
+        "tipo_imovel",
+        "logradouro",
+        "numero",
+        "cidade",
+        "local_chaves",
+        "versao",
+        "criado_em",
+      ])
+      .where("deletado_em", "is", null)
+      .where("pendente", "=", true)
+      .orderBy("id", "desc")
+      .execute();
+  }
+
+  async contarElegiveisIndicadores(
+    conn?: Kysely<BancoDados> | Transaction<BancoDados>,
+  ): Promise<number> {
+    const c = conn ?? this.exigirBanco();
+    const res = await c
+      .selectFrom("imoveis")
+      .select(sql<number>`count(*)::int`.as("total"))
+      .where("deletado_em", "is", null)
+      .where("pendente", "=", false)
+      .executeTakeFirst();
+    return res?.total ?? 0;
+  }
+
+  async concluirImovel(
+    id: number,
+    versaoAtual: number,
+    tx: Transaction<BancoDados>,
+  ): Promise<ImovelDto | null> {
+    const res = await tx
+      .updateTable("imoveis")
+      .set({
+        pendente: false,
+        versao: versaoAtual + 1,
+        atualizado_em: new Date(),
+      })
+      .where("id", "=", id)
+      .where("versao", "=", versaoAtual)
+      .where("deletado_em", "is", null)
+      .returning("id")
+      .executeTakeFirst();
+    if (!res) {
+      return null;
+    }
+    return this.carregarImovel(tx, id, { omitirVagasZero: false });
+  }
 }

@@ -10,6 +10,8 @@ import { EdificioImovelLixeiraBuscaProvider } from "./imoveis/imovel-edificio-li
 import { ImportacoesController } from "./importacoes/importacoes.controller.js";
 import { ImportacoesRepository } from "./importacoes/importacoes.repository.js";
 import { ImportacoesService } from "./importacoes/importacoes.service.js";
+import { CadastrosConsultaController } from "./pendentes-codigos/cadastros-consulta.controller.js";
+import { CadastrosConsultaService } from "./pendentes-codigos/cadastros-consulta.service.js";
 import { PessoaLixeiraBuscaProvider } from "./pessoas/pessoa-lixeira-busca.provider.js";
 import { PessoasController } from "./pessoas/pessoas.controller.js";
 import { PessoasRepository } from "./pessoas/pessoas.repository.js";
@@ -17,7 +19,13 @@ import { PessoasService } from "./pessoas/pessoas.service.js";
 
 @Module({
   imports: [NucleoModule],
-  controllers: [PessoasController, EdificiosController, ImoveisController, ImportacoesController],
+  controllers: [
+    PessoasController,
+    EdificiosController,
+    ImoveisController,
+    ImportacoesController,
+    CadastrosConsultaController,
+  ],
   providers: [
     PessoasRepository,
     PessoasService,
@@ -29,6 +37,7 @@ import { PessoasService } from "./pessoas/pessoas.service.js";
     EdificioImovelLixeiraBuscaProvider,
     ImportacoesRepository,
     ImportacoesService,
+    CadastrosConsultaService,
   ],
   exports: [
     PessoasRepository,
@@ -39,6 +48,7 @@ import { PessoasService } from "./pessoas/pessoas.service.js";
     ImoveisService,
     ImportacoesRepository,
     ImportacoesService,
+    CadastrosConsultaService,
   ],
 })
 export class CadastrosModule {}

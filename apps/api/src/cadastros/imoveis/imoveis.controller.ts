@@ -16,6 +16,8 @@ import {
 import {
   type AtualizarImovelInput,
   AtualizarImovelSchema,
+  type ConcluirCadastroInput,
+  ConcluirCadastroSchema,
   type CriarImovelInput,
   CriarImovelSchema,
   type DefinirProprietariosImovelInput,
@@ -113,5 +115,16 @@ export class ImoveisController {
   async placasDoImovel(@Param("id", ParseIntPipe) id: number) {
     const dados = await this.imoveis.listarPlacas(id);
     return { dados, total: dados.length };
+  }
+
+  @Post(":id/concluir")
+  @HttpCode(200)
+  @Permite("cadastros", "escrever")
+  async concluir(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(ConcluirCadastroSchema)) corpo: ConcluirCadastroInput,
+    @Req() req: RequisicaoAutenticada,
+  ): Promise<ImovelDto> {
+    return this.imoveis.concluir(id, corpo, atorDe(req));
   }
 }

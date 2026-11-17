@@ -28,6 +28,14 @@ export interface ItemLixeiraDto {
   deletado_em: string | null;
 }
 
+export const ConcluirCadastroSchema = z
+  .object({
+    versao: z.number().int().positive("Versão inválida").optional(),
+  })
+  .default({});
+
+export type ConcluirCadastroInput = z.infer<typeof ConcluirCadastroSchema>;
+
 export interface ItemBuscaGlobalDto {
   entidade: string;
   id: string;
@@ -36,4 +44,5 @@ export interface ItemBuscaGlobalDto {
   subtitulo: string | null;
   documentoMascarado: string | null;
   rota: string;
+  pendente?: boolean;
 }

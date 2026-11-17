@@ -164,6 +164,28 @@ export class EdificioImovelLixeiraBuscaProvider implements OnModuleInit {
           rota: `/cadastros/edificios/${r.id}`,
         }));
       },
+      buscarPorCodigo: async (codigoUpper) => {
+        if (!this.db) return [];
+        const row = await this.db
+          .selectFrom("edificios")
+          .select(["id", "codigo", "nome", "endereco"])
+          .where("deletado_em", "is", null)
+          .where(sql`upper(codigo)`, "=", codigoUpper)
+          .executeTakeFirst();
+        return row
+          ? [
+              {
+                entidade: "edificio",
+                id: String(row.id),
+                codigo: row.codigo,
+                titulo: row.nome,
+                subtitulo: `${row.codigo} • ${row.endereco}`,
+                documentoMascarado: null,
+                rota: `/cadastros/edificios/${row.id}`,
+              },
+            ]
+          : [];
+      },
     });
 
     this.busca.registrarProvedor({
@@ -175,7 +197,7 @@ export class EdificioImovelLixeiraBuscaProvider implements OnModuleInit {
         const padrao = `%${termo.toLowerCase()}%`;
         const rows = await this.db
           .selectFrom("imoveis")
-          .select(["id", "codigo", "logradouro", "numero", "bairro", "cidade"])
+          .select(["id", "codigo", "logradouro", "numero", "bairro", "cidade", "pendente"])
           .where("deletado_em", "is", null)
           .where((eb) =>
             eb.or([
@@ -201,6 +223,35 @@ export class EdificioImovelLixeiraBuscaProvider implements OnModuleInit {
           subtitulo: [r.bairro, r.cidade].filter(Boolean).join(" • ") || null,
           documentoMascarado: null,
           rota: `/cadastros/imoveis/${r.id}`,
+          ...(r.pendente ? { pendente: true } : {}),
+        }));
+      },
+      buscarPorCodigo: async (codigoUpper) => {
+        if (!this.db) return [];
+        const rows = await this.db
+          .selectFrom("imoveis")
+          .select(["id", "codigo", "logradouro", "numero", "bairro", "cidade", "pendente"])
+          .where("deletado_em", "is", null)
+          .where((eb) =>
+            eb.or([
+              eb(sql`upper(codigo)`, "=", codigoUpper),
+              eb(
+                sql<boolean>`EXISTS (SELECT 1 FROM public.imoveis_codigos_historico h WHERE h.imovel_id = imoveis.id AND upper(h.codigo) = ${codigoUpper})`,
+                "=",
+                true,
+              ),
+            ]),
+          )
+          .execute();
+        return rows.map((r) => ({
+          entidade: "imovel",
+          id: String(r.id),
+          codigo: r.codigo,
+          titulo: `${r.codigo} — ${r.logradouro}, ${r.numero}`,
+          subtitulo: [r.bairro, r.cidade].filter(Boolean).join(" • ") || null,
+          documentoMascarado: null,
+          rota: `/cadastros/imoveis/${r.id}`,
+          ...(r.pendente ? { pendente: true } : {}),
         }));
       },
     });

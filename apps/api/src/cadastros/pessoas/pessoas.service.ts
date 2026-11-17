@@ -4,6 +4,7 @@ import {
   type AtualizarPessoaInput,
   type CriarAvaliacaoPrestadorInput,
   type CriarPessoaInput,
+  CriarPessoaSchema,
   DominioErro,
   type FiltroPessoasInput,
   normalizarTelefoneBr,
@@ -16,6 +17,7 @@ import type { BancoDados } from "../../../db/types.js";
 import { type AtorAuditoria, AuditoriaService } from "../../nucleo/auditoria/auditoria.service.js";
 import { CamposPersonalizadosService } from "../../nucleo/campos-personalizados/campos-personalizados.service.js";
 import { gerarProximoCodigo } from "../../shared-kernel/sequencias.js";
+import { mapearIssuesZod } from "../../shared-kernel/zod-validacao.pipe.js";
 import {
   type AvaliacaoPrestadorDto,
   type PessoaDto,
@@ -342,6 +344,64 @@ export class PessoasService {
   async listarLinhaDoTempo(id: number) {
     await this.buscarPorId(id);
     return this.repo.listarLinhaDoTempo(id);
+  }
+
+  async concluir(
+    id: number,
+    opcoes: { versao?: number | undefined } = {},
+    ator: AtorAuditoria = {},
+  ): Promise<PessoaDto> {
+    const db = this.repo.exigirBanco();
+    return db.transaction().execute(async (tx) => {
+      const atual = await this.repo.buscarPorId(id, tx);
+      if (!atual) {
+        throw new DominioErro("NAO_ENCONTRADO", "Pessoa não encontrada");
+      }
+      if (opcoes.versao !== undefined && atual.versao !== opcoes.versao) {
+        throw new DominioErro(
+          "CONFLITO_VERSAO",
+          "Registro alterado por outro usuário; recarregue antes de concluir",
+        );
+      }
+
+      const validacao = CriarPessoaSchema.safeParse({
+        ...atual,
+        pendente: false,
+      });
+      if (!validacao.success) {
+        throw new DominioErro(
+          "VALIDACAO",
+          "Preencha os campos obrigatórios antes de concluir o cadastro",
+          { campos: mapearIssuesZod(validacao.error.issues, "pessoa") },
+        );
+      }
+
+      await this.camposService.validarValores("pessoa", atual.campos);
+
+      if (!atual.pendente) {
+        return atual;
+      }
+
+      const concluida = await this.repo.concluirPessoa(id, atual.versao, tx);
+      if (!concluida) {
+        throw new DominioErro(
+          "CONFLITO_VERSAO",
+          "Registro alterado por outro usuário; recarregue antes de concluir",
+        );
+      }
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "alterar",
+        entidade: "pessoa",
+        entidadeId: id,
+        antes: { pendente: true, versao: atual.versao },
+        depois: { pendente: false, versao: concluida.versao },
+      });
+
+      return concluida;
+    });
   }
 
   async apagarParaLixeira(id: number, ator: AtorAuditoria = {}): Promise<void> {

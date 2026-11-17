@@ -3,6 +3,7 @@ import {
   type AtualizarImovelInput,
   type CotaProprietarioInput,
   type CriarImovelInput,
+  CriarImovelSchema,
   cotasSomamCemPorCento,
   DominioErro,
   type FiltroImoveisInput,
@@ -14,6 +15,7 @@ import { type AtorAuditoria, AuditoriaService } from "../../nucleo/auditoria/aud
 import { CamposPersonalizadosService } from "../../nucleo/campos-personalizados/campos-personalizados.service.js";
 import { ModulosRegistryService } from "../../nucleo/modulos.registry.js";
 import { gerarProximoCodigo } from "../../shared-kernel/sequencias.js";
+import { mapearIssuesZod } from "../../shared-kernel/zod-validacao.pipe.js";
 import { PessoasService } from "../pessoas/pessoas.service.js";
 import { ImoveisRepository, type ImovelDto } from "./imoveis.repository.js";
 
@@ -263,6 +265,76 @@ export class ImoveisService {
       return [];
     }
     return this.repo.listarPlacasDoImovel(id);
+  }
+
+  async concluir(
+    id: number,
+    opcoes: { versao?: number | undefined } = {},
+    ator: AtorAuditoria = {},
+  ): Promise<ImovelDto> {
+    const db = this.repo.exigirBanco();
+    return db.transaction().execute(async (tx) => {
+      const atual = await this.repo.buscarPorId(id, tx, { omitirVagasZero: false });
+      if (!atual) {
+        throw new DominioErro("NAO_ENCONTRADO", "Imóvel não encontrado");
+      }
+      if (opcoes.versao !== undefined && atual.versao !== opcoes.versao) {
+        throw new DominioErro(
+          "CONFLITO_VERSAO",
+          "Registro alterado por outro usuário; recarregue antes de concluir",
+        );
+      }
+
+      const cotas = atual.proprietarios.filter((p) => p.ativo).map((p) => p.cota_pb);
+      if (!cotasSomamCemPorCento(cotas)) {
+        throw new DominioErro("REGRA_NEGOCIO", "COTAS_NAO_SOMAM_100");
+      }
+
+      const validacao = CriarImovelSchema.safeParse({
+        ...atual,
+        pendente: false,
+        detalhes: {
+          ...atual.detalhes,
+          metragem_m2: undefined,
+        },
+        proprietarios: atual.proprietarios
+          .filter((p) => p.ativo)
+          .map((p) => ({ pessoa_id: p.pessoa_id, cota_pb: p.cota_pb })),
+      });
+      if (!validacao.success) {
+        throw new DominioErro(
+          "VALIDACAO",
+          "Preencha os campos obrigatórios antes de concluir o imóvel",
+          { campos: mapearIssuesZod(validacao.error.issues, "imovel") },
+        );
+      }
+
+      await this.camposService.validarValores("imovel", atual.campos);
+
+      if (!atual.pendente) {
+        return atual;
+      }
+
+      const concluido = await this.repo.concluirImovel(id, atual.versao, tx);
+      if (!concluido) {
+        throw new DominioErro(
+          "CONFLITO_VERSAO",
+          "Registro alterado por outro usuário; recarregue antes de concluir",
+        );
+      }
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "alterar",
+        entidade: "imovel",
+        entidadeId: id,
+        antes: { pendente: true, versao: atual.versao },
+        depois: { pendente: false, versao: concluido.versao },
+      });
+
+      return concluido;
+    });
   }
 
   async apagarParaLixeira(id: number, ator: AtorAuditoria = {}): Promise<void> {

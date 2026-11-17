@@ -105,7 +105,7 @@ export class PessoaLixeiraBuscaProvider implements OnModuleInit {
         const padrao = `%${termo.toLowerCase()}%`;
         const rows = await this.db
           .selectFrom("pessoas")
-          .select(["id", "codigo", "nome", "cpf_cnpj", "papel_principal"])
+          .select(["id", "codigo", "nome", "cpf_cnpj", "papel_principal", "pendente"])
           .where("deletado_em", "is", null)
           .where((eb) =>
             eb.or([
@@ -126,7 +126,33 @@ export class PessoaLixeiraBuscaProvider implements OnModuleInit {
           subtitulo: `${r.codigo} • ${r.papel_principal}`,
           documentoMascarado: r.cpf_cnpj,
           rota: `/cadastros/pessoas/${r.id}`,
+          ...(r.pendente ? { pendente: true } : {}),
         }));
+      },
+      buscarPorCodigo: async (codigoUpper) => {
+        if (!this.db) {
+          return [];
+        }
+        const row = await this.db
+          .selectFrom("pessoas")
+          .select(["id", "codigo", "nome", "cpf_cnpj", "papel_principal", "pendente"])
+          .where("deletado_em", "is", null)
+          .where(sql`upper(codigo)`, "=", codigoUpper)
+          .executeTakeFirst();
+        return row
+          ? [
+              {
+                entidade: "pessoa",
+                id: String(row.id),
+                codigo: row.codigo,
+                titulo: row.nome,
+                subtitulo: `${row.codigo} • ${row.papel_principal}`,
+                documentoMascarado: row.cpf_cnpj,
+                rota: `/cadastros/pessoas/${row.id}`,
+                ...(row.pendente ? { pendente: true } : {}),
+              },
+            ]
+          : [];
       },
     });
   }

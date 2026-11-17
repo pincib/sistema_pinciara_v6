@@ -20,6 +20,7 @@ export interface ProvedorBuscaEntidade {
   acao: AcaoPermissaoSistema;
   somenteGestor?: boolean;
   buscar(termo: string, limite: number, ctx: ContextoBuscaUsuario): Promise<ItemBuscaGlobalDto[]>;
+  buscarPorCodigo?(codigoUpper: string, ctx: ContextoBuscaUsuario): Promise<ItemBuscaGlobalDto[]>;
 }
 
 @Injectable()
@@ -35,6 +36,28 @@ export class BuscaService {
     this.provedores.set(provedor.entidade, provedor);
   }
 
+  private async provedorAcessivel(
+    provedor: ProvedorBuscaEntidade,
+    ctx: ContextoBuscaUsuario,
+  ): Promise<boolean> {
+    if (!(await this.modulos.estaAtivo(provedor.modulo))) {
+      return false;
+    }
+    if (provedor.somenteGestor && ctx.perfil !== "gestor") {
+      return false;
+    }
+    return this.permissoes.temPermissao(ctx.perfil, provedor.modulo, provedor.acao);
+  }
+
+  private mascararItem(item: ItemBuscaGlobalDto): ItemBuscaGlobalDto {
+    return {
+      ...item,
+      titulo: mascararCpfsCnpjsEmTexto(item.titulo),
+      subtitulo: item.subtitulo ? mascararCpfsCnpjsEmTexto(item.subtitulo) : null,
+      documentoMascarado: item.documentoMascarado ? mascararCpfCnpj(item.documentoMascarado) : null,
+    };
+  }
+
   async buscar(
     termo: string,
     limite: number,
@@ -47,31 +70,13 @@ export class BuscaService {
 
     const resultados: ItemBuscaGlobalDto[] = [];
     for (const provedor of this.provedores.values()) {
-      if (!(await this.modulos.estaAtivo(provedor.modulo))) {
-        continue;
-      }
-      if (provedor.somenteGestor && ctx.perfil !== "gestor") {
-        continue;
-      }
-      const permitido = await this.permissoes.temPermissao(
-        ctx.perfil,
-        provedor.modulo,
-        provedor.acao,
-      );
-      if (!permitido) {
+      if (!(await this.provedorAcessivel(provedor, ctx))) {
         continue;
       }
 
       const encontrados = await provedor.buscar(termoLimpo, limite, ctx);
       for (const item of encontrados) {
-        resultados.push({
-          ...item,
-          titulo: mascararCpfsCnpjsEmTexto(item.titulo),
-          subtitulo: item.subtitulo ? mascararCpfsCnpjsEmTexto(item.subtitulo) : null,
-          documentoMascarado: item.documentoMascarado
-            ? mascararCpfCnpj(item.documentoMascarado)
-            : null,
-        });
+        resultados.push(this.mascararItem(item));
       }
     }
 
@@ -83,5 +88,32 @@ export class BuscaService {
     });
 
     return resultados.slice(0, limite);
+  }
+
+  async buscarPorCodigo(codigo: string, ctx: ContextoBuscaUsuario): Promise<ItemBuscaGlobalDto[]> {
+    const codigoLimpo = codigo.trim();
+    if (!codigoLimpo) {
+      return [];
+    }
+    const codigoUpper = codigoLimpo.toUpperCase();
+
+    const resultados: ItemBuscaGlobalDto[] = [];
+    for (const provedor of this.provedores.values()) {
+      if (!(await this.provedorAcessivel(provedor, ctx))) {
+        continue;
+      }
+
+      const encontrados = provedor.buscarPorCodigo
+        ? await provedor.buscarPorCodigo(codigoUpper, ctx)
+        : (await provedor.buscar(codigoLimpo, 10, ctx)).filter(
+            (item) => item.codigo?.toUpperCase() === codigoUpper,
+          );
+
+      for (const item of encontrados) {
+        resultados.push(this.mascararItem(item));
+      }
+    }
+
+    return resultados;
   }
 }
