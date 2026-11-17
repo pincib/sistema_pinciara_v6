@@ -346,6 +346,13 @@ export class PessoasRepository {
     switch (papel) {
       case "proprietario": {
         const d = dados.dados_proprietario ?? {};
+        const patch = {
+          ...(d.pix_chave !== undefined ? { pix_chave: d.pix_chave } : {}),
+          ...(d.banco !== undefined ? { banco: d.banco } : {}),
+          ...(d.agencia !== undefined ? { agencia: d.agencia } : {}),
+          ...(d.conta !== undefined ? { conta: d.conta } : {}),
+          ...(d.dia_repasse !== undefined ? { dia_repasse: d.dia_repasse } : {}),
+        };
         await tx
           .insertInto("pessoa_proprietario")
           .values({
@@ -357,13 +364,9 @@ export class PessoasRepository {
             dia_repasse: d.dia_repasse ?? null,
           })
           .onConflict((oc) =>
-            oc.column("pessoa_id").doUpdateSet({
-              ...(d.pix_chave !== undefined ? { pix_chave: d.pix_chave } : {}),
-              ...(d.banco !== undefined ? { banco: d.banco } : {}),
-              ...(d.agencia !== undefined ? { agencia: d.agencia } : {}),
-              ...(d.conta !== undefined ? { conta: d.conta } : {}),
-              ...(d.dia_repasse !== undefined ? { dia_repasse: d.dia_repasse } : {}),
-            }),
+            Object.keys(patch).length > 0
+              ? oc.column("pessoa_id").doUpdateSet(patch)
+              : oc.column("pessoa_id").doNothing(),
           )
           .execute();
         break;
@@ -401,26 +404,28 @@ export class PessoasRepository {
       }
       case "corretor": {
         const d = dados.dados_corretor ?? {};
+        const patch = { ...(d.creci !== undefined ? { creci: d.creci } : {}) };
         await tx
           .insertInto("pessoa_corretor")
           .values({ pessoa_id: pessoaId, creci: d.creci ?? null })
           .onConflict((oc) =>
-            oc.column("pessoa_id").doUpdateSet({
-              ...(d.creci !== undefined ? { creci: d.creci } : {}),
-            }),
+            Object.keys(patch).length > 0
+              ? oc.column("pessoa_id").doUpdateSet(patch)
+              : oc.column("pessoa_id").doNothing(),
           )
           .execute();
         break;
       }
       case "fornecedor": {
         const d = dados.dados_fornecedor ?? {};
+        const patch = { ...(d.ramo !== undefined ? { ramo: d.ramo } : {}) };
         await tx
           .insertInto("pessoa_fornecedor")
           .values({ pessoa_id: pessoaId, ramo: d.ramo ?? null })
           .onConflict((oc) =>
-            oc.column("pessoa_id").doUpdateSet({
-              ...(d.ramo !== undefined ? { ramo: d.ramo } : {}),
-            }),
+            Object.keys(patch).length > 0
+              ? oc.column("pessoa_id").doUpdateSet(patch)
+              : oc.column("pessoa_id").doNothing(),
           )
           .execute();
         break;
@@ -435,6 +440,10 @@ export class PessoasRepository {
           d.patrimonio_centavos !== undefined && d.patrimonio_centavos !== null
             ? BigInt(d.patrimonio_centavos)
             : null;
+        const patch = {
+          ...(d.renda_centavos !== undefined ? { renda_centavos: renda } : {}),
+          ...(d.patrimonio_centavos !== undefined ? { patrimonio_centavos: patrimonio } : {}),
+        };
         await tx
           .insertInto("pessoa_fiador")
           .values({
@@ -443,16 +452,21 @@ export class PessoasRepository {
             patrimonio_centavos: patrimonio,
           })
           .onConflict((oc) =>
-            oc.column("pessoa_id").doUpdateSet({
-              ...(d.renda_centavos !== undefined ? { renda_centavos: renda } : {}),
-              ...(d.patrimonio_centavos !== undefined ? { patrimonio_centavos: patrimonio } : {}),
-            }),
+            Object.keys(patch).length > 0
+              ? oc.column("pessoa_id").doUpdateSet(patch)
+              : oc.column("pessoa_id").doNothing(),
           )
           .execute();
         break;
       }
       case "prestador": {
         const d = dados.dados_prestador ?? {};
+        const patch = {
+          ...(d.servico_prestado !== undefined ? { servico_prestado: d.servico_prestado } : {}),
+          ...(d.observacoes_internas !== undefined
+            ? { observacoes_internas: d.observacoes_internas }
+            : {}),
+        };
         await tx
           .insertInto("pessoa_prestador")
           .values({
@@ -461,12 +475,9 @@ export class PessoasRepository {
             observacoes_internas: d.observacoes_internas ?? null,
           })
           .onConflict((oc) =>
-            oc.column("pessoa_id").doUpdateSet({
-              ...(d.servico_prestado !== undefined ? { servico_prestado: d.servico_prestado } : {}),
-              ...(d.observacoes_internas !== undefined
-                ? { observacoes_internas: d.observacoes_internas }
-                : {}),
-            }),
+            Object.keys(patch).length > 0
+              ? oc.column("pessoa_id").doUpdateSet(patch)
+              : oc.column("pessoa_id").doNothing(),
           )
           .execute();
         break;

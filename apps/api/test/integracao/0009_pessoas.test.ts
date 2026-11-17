@@ -182,6 +182,9 @@ describe("0009_pessoas — pessoas com múltiplos papéis, CPF/CNPJ, DDI 55 e c�
       const existeImoveis = await sql<{ reg: string | null }>`
         SELECT to_regclass('public.imoveis')::text AS reg
       `.execute(db);
+      const existeImovelProp = await sql<{ reg: string | null }>`
+        SELECT to_regclass('public.imovel_proprietarios')::text AS reg
+      `.execute(db);
       if (existeImoveis.rows[0]?.reg) {
         imovelRefId = await db.transaction().execute(async (tx) => {
           await sql`SET CONSTRAINTS ALL DEFERRED`.execute(tx);
@@ -195,10 +198,12 @@ describe("0009_pessoas — pessoas com múltiplos papéis, CPF/CNPJ, DDI 55 e c�
             RETURNING id
           `.execute(tx);
           const idNovo = imRes.rows[0]?.id ?? 1;
-          await sql`
-            INSERT INTO public.imovel_proprietarios (imovel_id, pessoa_id, cota_pb, ativo)
-            VALUES (${idNovo}, ${pessoaId}, 10000, true)
-          `.execute(tx);
+          if (existeImovelProp.rows[0]?.reg) {
+            await sql`
+              INSERT INTO public.imovel_proprietarios (imovel_id, pessoa_id, cota_pb, ativo)
+              VALUES (${idNovo}, ${pessoaId}, 10000, true)
+            `.execute(tx);
+          }
           return idNovo;
         });
       }

@@ -1,7 +1,10 @@
 import type {
+  FinalidadeImovel,
   NomeListaSistema,
   PapelPessoa,
+  PretensaoImovel,
   TipoCampoPersonalizado,
+  TipoImovel,
   TipoPessoa,
   TipoRegistroCampo,
   TipoRegistroConfigCadastro,
@@ -198,6 +201,76 @@ export interface PrestadorAvaliacoesTabela {
   criado_em: Generated<Date>;
 }
 
+export interface EdificiosTabela {
+  id: Generated<number>;
+  codigo: string;
+  nome: string;
+  endereco: string;
+  administradora: string | null;
+  observacoes: string | null;
+  versao: Generated<number>;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+  deletado_em: Date | null;
+}
+
+export interface ImoveisTabela {
+  id: Generated<number>;
+  codigo: string;
+  tipo_imovel: TipoImovel;
+  edificio_id: number | null;
+  logradouro: string;
+  numero: string;
+  complemento: string | null;
+  bairro: string | null;
+  cidade: string;
+  estado: string;
+  cep: string;
+  pretensao: PretensaoImovel;
+  finalidade: FinalidadeImovel;
+  locado: boolean;
+  local_chaves: string;
+  iptu_inscricao: string | null;
+  funesbom_inscricao: string | null;
+  observacoes: string | null;
+  condicoes_comerciais: string | null;
+  pendente: boolean;
+  campos: unknown;
+  versao: Generated<number>;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+  deletado_em: Date | null;
+}
+
+export interface ImovelDetalhesTabela {
+  imovel_id: number;
+  metragem_m2: string | null;
+  salas: number | null;
+  quartos: number | null;
+  banheiros: number | null;
+  lavabos: number | null;
+  vagas_cobertas: number;
+  vagas_descobertas: number;
+  infraestrutura: unknown;
+  servicos: unknown;
+  lazer: unknown;
+  social: unknown;
+  intima: unknown;
+}
+
+export interface ImovelPisosTabela {
+  imovel_id: number;
+  tipo_piso_id: number;
+}
+
+export interface ImoveisCodigosHistoricoTabela {
+  codigo: string;
+  imovel_id: number;
+  substituido_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -217,4 +290,9 @@ export interface BancoDados {
   pessoa_fiador: PessoaFiadorTabela;
   pessoa_prestador: PessoaPrestadorTabela;
   prestador_avaliacoes: PrestadorAvaliacoesTabela;
+  edificios: EdificiosTabela;
+  imoveis: ImoveisTabela;
+  imovel_detalhes: ImovelDetalhesTabela;
+  imovel_pisos: ImovelPisosTabela;
+  imoveis_codigos_historico: ImoveisCodigosHistoricoTabela;
 }

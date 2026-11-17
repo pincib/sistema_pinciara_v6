@@ -3,6 +3,7 @@ export * from "./datas.js";
 export * from "./dinheiro.js";
 export * from "./documentos.js";
 export * from "./erros.js";
+export * from "./imoveis.schemas.js";
 export * from "./listas-configuracoes.js";
 export * from "./lixeira-busca.js";
 export * from "./mascaramento.js";
