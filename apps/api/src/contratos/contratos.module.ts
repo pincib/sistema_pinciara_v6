@@ -4,6 +4,8 @@ import { ContratosController } from "./contratos.controller.js";
 import { ContratosRepository } from "./contratos.repository.js";
 import { ContratosService } from "./contratos.service.js";
 import { ContratosLixeiraBuscaExportProvider } from "./contratos-lixeira-busca-export.provider.js";
+import { ContratoEventosRepository } from "./eventos/contrato-eventos.repository.js";
+import { ContratoEventosService } from "./eventos/contrato-eventos.service.js";
 import { GarantiasController } from "./garantias.controller.js";
 import { GarantiasRepository } from "./garantias.repository.js";
 import { GarantiasService } from "./garantias.service.js";
@@ -21,6 +23,8 @@ import { IndicesReajustesService } from "./reajustes/indices-reajustes.service.j
     GarantiasService,
     IndicesReajustesRepository,
     IndicesReajustesService,
+    ContratoEventosRepository,
+    ContratoEventosService,
     ContratosLixeiraBuscaExportProvider,
   ],
   exports: [
@@ -30,6 +34,8 @@ import { IndicesReajustesService } from "./reajustes/indices-reajustes.service.j
     GarantiasService,
     IndicesReajustesRepository,
     IndicesReajustesService,
+    ContratoEventosRepository,
+    ContratoEventosService,
   ],
 })
 export class ContratosModule {}

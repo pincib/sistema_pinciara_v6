@@ -402,6 +402,32 @@ export class ContratosRepository {
     return dto;
   }
 
+  async marcarRescindido(
+    id: number,
+    imovelId: number,
+    tx: Transaction<BancoDados>,
+  ): Promise<ContratoDto> {
+    const agora = new Date();
+    await tx
+      .updateTable("contratos")
+      .set({
+        status: "rescindido",
+        encerrado_em: agora,
+        atualizado_em: agora,
+      })
+      .where("id", "=", id)
+      .where("deletado_em", "is", null)
+      .executeTakeFirstOrThrow();
+
+    await this.sincronizarLocacaoImovel(imovelId, tx);
+
+    const dto = await this.carregarContrato(tx, id);
+    if (!dto) {
+      throw new Error("Contrato não encontrado após rescisão");
+    }
+    return dto;
+  }
+
   async sincronizarLocacaoImovel(imovelId: number, tx: Transaction<BancoDados>): Promise<void> {
     const ativos = await tx
       .selectFrom("contratos")

@@ -21,6 +21,8 @@ import {
   AReajustarQuerySchema,
   type AtualizarContratoInput,
   AtualizarContratoSchema,
+  type CriarAditivoInput,
+  CriarAditivoSchema,
   type CriarContratoInput,
   CriarContratoSchema,
   type CriarGarantiaInput,
@@ -29,12 +31,17 @@ import {
   DefinirInquilinosContratoSchema,
   type FiltroContratosInput,
   FiltroContratosSchema,
+  type RescindirContratoInput,
+  RescindirContratoSchema,
+  type SimularRescisaoInput,
+  SimularRescisaoSchema,
 } from "@pinciara/shared";
 import type { RequisicaoAutenticada } from "../nucleo/auth/sessao.guard.js";
 import { Modulo, Permite } from "../nucleo/modulos.registry.js";
 import { ZodValidationPipe } from "../shared-kernel/zod-validacao.pipe.js";
 import type { ContratoDto } from "./contratos.repository.js";
 import { ContratosService } from "./contratos.service.js";
+import { ContratoEventosService } from "./eventos/contrato-eventos.service.js";
 import type { GarantiaDto } from "./garantias.repository.js";
 import { GarantiasService } from "./garantias.service.js";
 import type { ReajusteDto } from "./reajustes/indices-reajustes.repository.js";
@@ -51,6 +58,7 @@ export class ContratosController {
     @Inject(ContratosService) private readonly contratos: ContratosService,
     @Inject(GarantiasService) private readonly garantias: GarantiasService,
     @Inject(IndicesReajustesService) private readonly reajustes: IndicesReajustesService,
+    @Inject(ContratoEventosService) private readonly eventos: ContratoEventosService,
   ) {}
 
   @Get()
@@ -150,5 +158,46 @@ export class ContratosController {
     @Req() req: RequisicaoAutenticada,
   ): Promise<ReajusteDto> {
     return this.reajustes.aplicarReajuste(id, corpo, atorDe(req));
+  }
+
+  @Post(":id/aditivos")
+  @Permite("contratos", "escrever")
+  @Header("Cache-Control", "no-store")
+  async registrarAditivo(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(CriarAditivoSchema)) corpo: CriarAditivoInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.eventos.registrarAditivo(id, corpo, atorDe(req));
+  }
+
+  @Post(":id/rescisao/simulacao")
+  @HttpCode(200)
+  @Permite("contratos", "ler")
+  @Header("Cache-Control", "no-store")
+  async simularRescisao(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(SimularRescisaoSchema)) corpo: SimularRescisaoInput,
+  ) {
+    return this.eventos.simularRescisao(id, corpo);
+  }
+
+  @Post(":id/rescisao")
+  @HttpCode(200)
+  @Permite("contratos", "escrever")
+  @Header("Cache-Control", "no-store")
+  async rescindir(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(RescindirContratoSchema)) corpo: RescindirContratoInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.eventos.rescindir(id, corpo, atorDe(req));
+  }
+
+  @Get(":id/linha-do-tempo")
+  @Permite("contratos", "ler")
+  @Header("Cache-Control", "no-store")
+  async linhaDoTempo(@Param("id", ParseIntPipe) id: number) {
+    return this.eventos.listarLinhaDoTempo(id);
   }
 }

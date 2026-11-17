@@ -3,12 +3,15 @@ import {
   type AtualizarGarantiaInput,
   type CriarGarantiaInput,
   DominioErro,
+  dataHojeSaoPaulo,
   type StatusGarantia,
 } from "@pinciara/shared";
 import type { Transaction } from "kysely";
 import type { BancoDados } from "../../db/types.js";
 import { type AtorAuditoria, AuditoriaService } from "../nucleo/auditoria/auditoria.service.js";
+import { RELOGIO_TOKEN, type Relogio } from "../shared-kernel/relogio.js";
 import { ContratosRepository } from "./contratos.repository.js";
+import { ContratoEventosRepository } from "./eventos/contrato-eventos.repository.js";
 import {
   type GarantiaDto,
   GarantiasRepository,
@@ -21,6 +24,8 @@ export class GarantiasService {
     @Inject(GarantiasRepository) private readonly repo: GarantiasRepository,
     @Inject(ContratosRepository) private readonly contratosRepo: ContratosRepository,
     @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
+    @Inject(ContratoEventosRepository) private readonly eventosRepo: ContratoEventosRepository,
+    @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
   ) {}
 
   async listarPendencias(): Promise<{ dados: PendenciaGarantiaDto[]; total: number }> {
@@ -84,6 +89,14 @@ export class GarantiasService {
       );
 
       await this.repo.sincronizarFiadorContrato(contratoId, tx);
+
+      await this.eventosRepo.registrarEvento(tx, {
+        contratoId,
+        tipo: "garantia",
+        dataEvento: dataHojeSaoPaulo(this.relogio.agora()),
+        payload: { garantia_id: criada.id, tipo: criada.tipo, status: criada.status },
+        criadoPor: ator.usuarioId ?? null,
+      });
 
       await this.auditoria.registrar(tx, {
         usuarioId: ator.usuarioId ?? null,

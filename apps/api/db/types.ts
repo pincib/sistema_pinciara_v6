@@ -15,6 +15,7 @@ import type {
   StatusGarantia,
   StatusLoteImportacao,
   TipoCampoPersonalizado,
+  TipoEventoContrato,
   TipoGarantia,
   TipoImovel,
   TipoLocacao,
@@ -458,6 +459,16 @@ export interface ReajustesTabela {
   criado_em: Generated<Date>;
 }
 
+export interface ContratoEventosTabela {
+  id: Generated<bigint>;
+  contrato_id: number;
+  tipo: TipoEventoContrato;
+  data_evento: string;
+  payload: unknown;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -494,4 +505,5 @@ export interface BancoDados {
   garantias: GarantiasTabela;
   indices_economicos: IndicesEconomicosTabela;
   reajustes: ReajustesTabela;
+  contrato_eventos: ContratoEventosTabela;
 }

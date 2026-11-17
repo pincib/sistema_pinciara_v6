@@ -242,3 +242,51 @@ export const AReajustarQuerySchema = z.object({
 });
 
 export type AReajustarQueryInput = z.infer<typeof AReajustarQuerySchema>;
+
+export const TIPOS_EVENTO_CONTRATO = [
+  "criado",
+  "ativacao",
+  "garantia",
+  "aditivo",
+  "reajuste",
+  "renovacao",
+  "rescisao",
+  "status",
+] as const;
+export type TipoEventoContrato = (typeof TIPOS_EVENTO_CONTRATO)[number];
+
+export const CriarAditivoSchema = z.object({
+  versao: z.number().int().positive("Versão obrigatória para registrar aditivo"),
+  data_evento: z
+    .string()
+    .refine(ehDataIsoValida, "Data do aditivo inválida (use YYYY-MM-DD)")
+    .optional(),
+  descricao: z.string().trim().min(3, "Descrição obrigatória (mín. 3 caracteres)").max(2000),
+  novo_fim: z
+    .string()
+    .refine(ehDataIsoValida, "Nova data de término inválida (use YYYY-MM-DD)")
+    .optional(),
+  novo_aluguel_centavos: DinheiroPositivoSchema.optional(),
+  novo_dia_vencimento: z.number().int().min(1).max(31).optional(),
+  nova_taxa_adm_pb: z.number().int().min(0).max(10000).optional(),
+});
+
+export type CriarAditivoInput = z.infer<typeof CriarAditivoSchema>;
+
+export const SimularRescisaoSchema = z.object({
+  data_rescisao: z
+    .string({ error: "Data de rescisão obrigatória" })
+    .refine(ehDataIsoValida, "Data de rescisão inválida (use YYYY-MM-DD)"),
+});
+
+export type SimularRescisaoInput = z.infer<typeof SimularRescisaoSchema>;
+
+export const RescindirContratoSchema = z.object({
+  versao: z.number().int().positive().optional(),
+  data_rescisao: z
+    .string({ error: "Data de rescisão obrigatória" })
+    .refine(ehDataIsoValida, "Data de rescisão inválida (use YYYY-MM-DD)"),
+  motivo: z.string().trim().max(1000).optional(),
+});
+
+export type RescindirContratoInput = z.infer<typeof RescindirContratoSchema>;

@@ -11,6 +11,7 @@ import {
 import { type AtorAuditoria, AuditoriaService } from "../../nucleo/auditoria/auditoria.service.js";
 import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import { ContratosRepository } from "../contratos.repository.js";
+import { ContratoEventosRepository } from "../eventos/contrato-eventos.repository.js";
 import {
   type IndiceEconomicoDto,
   IndicesReajustesRepository,
@@ -36,6 +37,7 @@ export class IndicesReajustesService {
     @Inject(ContratosRepository) private readonly contratosRepo: ContratosRepository,
     @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
     @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
+    @Inject(ContratoEventosRepository) private readonly eventosRepo: ContratoEventosRepository,
   ) {}
 
   async listarIndices(filtros: FiltroIndicesEconomicosInput) {
@@ -151,6 +153,22 @@ export class IndicesReajustesService {
         },
         tx,
       );
+
+      await this.eventosRepo.registrarEvento(tx, {
+        contratoId,
+        tipo: "reajuste",
+        dataEvento: dataHojeSaoPaulo(this.relogio.agora()),
+        payload: {
+          reajuste_id: gravado.id,
+          indice: indiceFinal,
+          competencia: dados.competencia,
+          aluguel_anterior_centavos: contrato.aluguel_centavos,
+          aluguel_reajustado_centavos: gravado.aluguel_reajustado_centavos,
+          variacao_aplicada_pb: gravado.variacao_aplicada_pb,
+          deflacao_bloqueada: gravado.deflacao_bloqueada,
+        },
+        criadoPor: ator.usuarioId ?? null,
+      });
 
       await this.auditoria.registrar(tx, {
         usuarioId: ator.usuarioId ?? null,

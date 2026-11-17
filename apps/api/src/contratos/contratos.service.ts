@@ -5,14 +5,17 @@ import {
   type CriarContratoInput,
   cotasSomamCemPorCento,
   DominioErro,
+  dataHojeSaoPaulo,
   type FiltroContratosInput,
 } from "@pinciara/shared";
 import type { Transaction } from "kysely";
 import type { BancoDados } from "../../db/types.js";
 import { type AtorAuditoria, AuditoriaService } from "../nucleo/auditoria/auditoria.service.js";
 import { CamposPersonalizadosService } from "../nucleo/campos-personalizados/campos-personalizados.service.js";
+import { RELOGIO_TOKEN, type Relogio } from "../shared-kernel/relogio.js";
 import { gerarProximoCodigo } from "../shared-kernel/sequencias.js";
 import { type ContratoDto, ContratosRepository } from "./contratos.repository.js";
+import { ContratoEventosRepository } from "./eventos/contrato-eventos.repository.js";
 
 @Injectable()
 export class ContratosService {
@@ -21,6 +24,8 @@ export class ContratosService {
     @Inject(CamposPersonalizadosService)
     private readonly camposService: CamposPersonalizadosService,
     @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
+    @Inject(ContratoEventosRepository) private readonly eventosRepo: ContratoEventosRepository,
+    @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
   ) {}
 
   async listar(filtros: FiltroContratosInput) {
@@ -98,6 +103,19 @@ export class ContratosService {
         camposValidados,
         tx,
       );
+
+      await this.eventosRepo.registrarEvento(tx, {
+        contratoId: criado.id,
+        tipo: "criado",
+        dataEvento: dataHojeSaoPaulo(this.relogio.agora()),
+        payload: {
+          codigo: criado.codigo,
+          aluguel_centavos: criado.aluguel_centavos,
+          inicio: criado.inicio,
+          fim: criado.fim,
+        },
+        criadoPor: ator.usuarioId ?? null,
+      });
 
       await this.auditoria.registrar(tx, {
         usuarioId: ator.usuarioId ?? null,
@@ -185,6 +203,14 @@ export class ContratosService {
       );
 
       const ativado = await this.repo.marcarAtivo(id, atual.imovel_id, tx);
+
+      await this.eventosRepo.registrarEvento(tx, {
+        contratoId: id,
+        tipo: "ativacao",
+        dataEvento: dataHojeSaoPaulo(this.relogio.agora()),
+        payload: { inquilinos: ativado.inquilinos.length },
+        criadoPor: ator.usuarioId ?? null,
+      });
 
       await this.auditoria.registrar(tx, {
         usuarioId: ator.usuarioId ?? null,
