@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { type AtualizarUsuarioInput, type CriarUsuarioInput, DominioErro } from "@pinciara/shared";
 import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import { gerarSenhaTemporaria, hashSenha } from "../../shared-kernel/senha.js";
+import { type AtorAuditoria, AuditoriaService } from "../auditoria/auditoria.service.js";
 import { SessoesRepository } from "../auth/sessoes.repository.js";
 import { type UsuarioPublico, UsuariosRepository } from "./usuarios.repository.js";
 
@@ -10,6 +11,7 @@ export class UsuariosService {
   constructor(
     @Inject(UsuariosRepository) private readonly repo: UsuariosRepository,
     @Inject(SessoesRepository) private readonly sessoesRepo: SessoesRepository,
+    @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
     @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
   ) {}
 
@@ -19,6 +21,7 @@ export class UsuariosService {
 
   async criar(
     dados: CriarUsuarioInput,
+    ator: AtorAuditoria = {},
   ): Promise<{ usuario: UsuarioPublico; senhaTemporaria: string }> {
     const db = this.repo.exigirBanco();
     const emailLower = dados.email.trim().toLowerCase();
@@ -31,7 +34,7 @@ export class UsuariosService {
         throw new DominioErro("REGRA_NEGOCIO", "E-mail já cadastrado");
       }
 
-      return this.repo.inserir(
+      const inserido = await this.repo.inserir(
         {
           nome: dados.nome.trim(),
           email: emailLower,
@@ -42,12 +45,28 @@ export class UsuariosService {
         },
         tx,
       );
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "criar",
+        entidade: "usuario",
+        entidadeId: inserido.id,
+        antes: null,
+        depois: inserido,
+      });
+
+      return inserido;
     });
 
     return { usuario, senhaTemporaria };
   }
 
-  async atualizar(id: number, dados: AtualizarUsuarioInput): Promise<UsuarioPublico> {
+  async atualizar(
+    id: number,
+    dados: AtualizarUsuarioInput,
+    ator: AtorAuditoria = {},
+  ): Promise<UsuarioPublico> {
     const db = this.repo.exigirBanco();
     return db.transaction().execute(async (tx) => {
       const atual = await this.repo.buscarPorId(id, tx);
@@ -83,19 +102,46 @@ export class UsuariosService {
       if (!alterado) {
         throw new DominioErro("NAO_ENCONTRADO", "Usuário não encontrado");
       }
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "alterar",
+        entidade: "usuario",
+        entidadeId: id,
+        antes: atual,
+        depois: alterado,
+      });
+
       return alterado;
     });
   }
 
-  async ativar(id: number): Promise<UsuarioPublico> {
-    const atualizado = await this.repo.definirAtivo(id, true);
-    if (!atualizado) {
-      throw new DominioErro("NAO_ENCONTRADO", "Usuário não encontrado");
-    }
-    return atualizado;
+  async ativar(id: number, ator: AtorAuditoria = {}): Promise<UsuarioPublico> {
+    const db = this.repo.exigirBanco();
+    return db.transaction().execute(async (tx) => {
+      const atual = await this.repo.buscarPorId(id, tx);
+      if (!atual) {
+        throw new DominioErro("NAO_ENCONTRADO", "Usuário não encontrado");
+      }
+      const atualizado = await this.repo.definirAtivo(id, true, tx);
+      if (!atualizado) {
+        throw new DominioErro("NAO_ENCONTRADO", "Usuário não encontrado");
+      }
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "alterar",
+        entidade: "usuario",
+        entidadeId: id,
+        antes: { ativo: atual.ativo },
+        depois: { ativo: atualizado.ativo },
+      });
+      return atualizado;
+    });
   }
 
-  async desativar(id: number): Promise<UsuarioPublico> {
+  async desativar(id: number, ator: AtorAuditoria = {}): Promise<UsuarioPublico> {
     const db = this.repo.exigirBanco();
     return db.transaction().execute(async (tx) => {
       const atual = await this.repo.buscarPorId(id, tx);
@@ -113,11 +159,23 @@ export class UsuariosService {
         throw new DominioErro("NAO_ENCONTRADO", "Usuário não encontrado");
       }
       await this.sessoesRepo.revogarTodasDoUsuario(id, this.relogio.agora(), tx);
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "alterar",
+        entidade: "usuario",
+        entidadeId: id,
+        antes: { ativo: atual.ativo },
+        depois: { ativo: atualizado.ativo },
+      });
       return atualizado;
     });
   }
 
-  async gerarNovaSenhaTemporaria(id: number): Promise<{ senhaTemporaria: string }> {
+  async gerarNovaSenhaTemporaria(
+    id: number,
+    ator: AtorAuditoria = {},
+  ): Promise<{ senhaTemporaria: string }> {
     const db = this.repo.exigirBanco();
     const senhaTemporaria = gerarSenhaTemporaria();
     const senhaHash = await hashSenha(senhaTemporaria);
@@ -127,6 +185,15 @@ export class UsuariosService {
       if (!atualizado) {
         throw new DominioErro("NAO_ENCONTRADO", "Usuário não encontrado");
       }
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "alterar",
+        entidade: "usuario",
+        entidadeId: id,
+        antes: null,
+        depois: { senha_temporaria_gerada: true },
+      });
     });
 
     return { senhaTemporaria };

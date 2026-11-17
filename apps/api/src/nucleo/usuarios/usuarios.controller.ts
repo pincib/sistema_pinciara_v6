@@ -8,6 +8,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Req,
 } from "@nestjs/common";
 import {
   type AtualizarUsuarioInput,
@@ -16,9 +17,18 @@ import {
   CriarUsuarioSchema,
 } from "@pinciara/shared";
 import { ZodValidationPipe } from "../../shared-kernel/zod-validacao.pipe.js";
+import type { AtorAuditoria } from "../auditoria/auditoria.service.js";
+import type { RequisicaoAutenticada } from "../auth/sessao.guard.js";
 import { Modulo, Permite, RestritoAGestor } from "../modulos.registry.js";
 import type { UsuarioPublico } from "./usuarios.repository.js";
 import { UsuariosService } from "./usuarios.service.js";
+
+function extrairAtor(req: RequisicaoAutenticada): AtorAuditoria {
+  return {
+    usuarioId: req.usuario?.id ?? null,
+    ip: req.ip ?? null,
+  };
+}
 
 @Modulo("nucleo")
 @RestritoAGestor()
@@ -37,8 +47,9 @@ export class UsuariosController {
   @Permite("nucleo", "gerenciar")
   async criar(
     @Body(new ZodValidationPipe(CriarUsuarioSchema)) corpo: CriarUsuarioInput,
+    @Req() req: RequisicaoAutenticada,
   ): Promise<{ usuario: UsuarioPublico; senhaTemporaria: string }> {
-    return this.usuarios.criar(corpo);
+    return this.usuarios.criar(corpo, extrairAtor(req));
   }
 
   @Patch(":id")
@@ -46,22 +57,29 @@ export class UsuariosController {
   async atualizar(
     @Param("id", ParseIntPipe) id: number,
     @Body(new ZodValidationPipe(AtualizarUsuarioSchema)) corpo: AtualizarUsuarioInput,
+    @Req() req: RequisicaoAutenticada,
   ): Promise<UsuarioPublico> {
-    return this.usuarios.atualizar(id, corpo);
+    return this.usuarios.atualizar(id, corpo, extrairAtor(req));
   }
 
   @Post(":id/ativar")
   @HttpCode(200)
   @Permite("nucleo", "gerenciar")
-  async ativar(@Param("id", ParseIntPipe) id: number): Promise<UsuarioPublico> {
-    return this.usuarios.ativar(id);
+  async ativar(
+    @Param("id", ParseIntPipe) id: number,
+    @Req() req: RequisicaoAutenticada,
+  ): Promise<UsuarioPublico> {
+    return this.usuarios.ativar(id, extrairAtor(req));
   }
 
   @Post(":id/desativar")
   @HttpCode(200)
   @Permite("nucleo", "gerenciar")
-  async desativar(@Param("id", ParseIntPipe) id: number): Promise<UsuarioPublico> {
-    return this.usuarios.desativar(id);
+  async desativar(
+    @Param("id", ParseIntPipe) id: number,
+    @Req() req: RequisicaoAutenticada,
+  ): Promise<UsuarioPublico> {
+    return this.usuarios.desativar(id, extrairAtor(req));
   }
 
   @Post(":id/senha-temporaria")
@@ -69,7 +87,8 @@ export class UsuariosController {
   @Permite("nucleo", "gerenciar")
   async gerarSenhaTemporaria(
     @Param("id", ParseIntPipe) id: number,
+    @Req() req: RequisicaoAutenticada,
   ): Promise<{ senhaTemporaria: string }> {
-    return this.usuarios.gerarNovaSenhaTemporaria(id);
+    return this.usuarios.gerarNovaSenhaTemporaria(id, extrairAtor(req));
   }
 }

@@ -15,7 +15,8 @@
     "db:testar-conexao": "node tools/db-testar-conexao.ts",
     "db:migrar": "node apps/api/db/cli.ts migrar",
     "db:desfazer-ultima": "node apps/api/db/cli.ts desfazer",
-    "create-admin": "pnpm --filter @pinciara/api exec tsx ../../tools/create-admin.ts"
+    "create-admin": "pnpm --filter @pinciara/api exec tsx ../../tools/create-admin.ts",
+    "verificar:auditoria": "pnpm --filter @pinciara/api exec tsx ../../tools/verificar-auditoria.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

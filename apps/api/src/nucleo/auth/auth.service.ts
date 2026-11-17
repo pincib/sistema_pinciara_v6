@@ -8,6 +8,7 @@ import {
   verificarSenha,
   verificarSenhaComTempoConstante,
 } from "../../shared-kernel/senha.js";
+import { type AtorAuditoria, AuditoriaService } from "../auditoria/auditoria.service.js";
 import { ModulosRegistryService } from "../modulos.registry.js";
 import { type UsuarioPublico, UsuariosRepository } from "../usuarios/usuarios.repository.js";
 import {
@@ -26,6 +27,7 @@ export class AuthService {
     @Inject(UsuariosRepository) private readonly usuariosRepo: UsuariosRepository,
     @Inject(SessoesRepository) private readonly sessoesRepo: SessoesRepository,
     @Inject(ModulosRegistryService) private readonly modulosRegistry: ModulosRegistryService,
+    @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
     @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
   ) {}
 
@@ -45,6 +47,7 @@ export class AuthService {
     usuario: UsuarioPublico;
     modulos: string[];
   }> {
+    const db = this.usuariosRepo.exigirBanco();
     const emailLower = entrada.email.trim().toLowerCase();
     const usuario = await this.usuariosRepo.buscarParaLoginPorEmail(emailLower);
     const senhaValida = await verificarSenhaComTempoConstante(
@@ -58,6 +61,18 @@ export class AuthService {
         mensagem: "falha_login",
         ...(usuario ? { usuario_id: usuario.id } : {}),
         detalhe: { ip: entrada.ip },
+      });
+      await this.auditoria.registrar(db, {
+        usuarioId: usuario?.id ?? null,
+        ip: entrada.ip,
+        acao: "falha_login",
+        entidade: "sessao",
+        entidadeId: usuario?.id ?? null,
+        antes: null,
+        depois: {
+          email: emailLower,
+          motivo: !usuario ? "inexistente" : !usuario.ativo ? "inativo" : "senha_invalida",
+        },
       });
       throw new DominioErro("NAO_AUTENTICADO", "E-mail ou senha inválidos");
     }
@@ -76,6 +91,16 @@ export class AuthService {
       expiraEm,
       ip: entrada.ip,
       userAgent: entrada.userAgent,
+    });
+
+    await this.auditoria.registrar(db, {
+      usuarioId: usuario.id,
+      ip: entrada.ip,
+      acao: "login",
+      entidade: "sessao",
+      entidadeId: usuario.id,
+      antes: null,
+      depois: { email: usuario.email },
     });
 
     const { senha_hash: _omitido, ...usuarioPublico } = usuario;
@@ -120,8 +145,18 @@ export class AuthService {
     };
   }
 
-  async logout(idHash: Buffer): Promise<void> {
+  async logout(idHash: Buffer, ator: AtorAuditoria = {}): Promise<void> {
+    const db = this.usuariosRepo.exigirBanco();
     await this.sessoesRepo.revogarPorHash(idHash, this.relogio.agora());
+    await this.auditoria.registrar(db, {
+      usuarioId: ator.usuarioId ?? null,
+      ip: ator.ip ?? null,
+      acao: "logout",
+      entidade: "sessao",
+      entidadeId: ator.usuarioId ?? null,
+      antes: null,
+      depois: null,
+    });
   }
 
   async trocarSenha(entrada: {
@@ -129,13 +164,14 @@ export class AuthService {
     sessaoHashAtual: Buffer;
     senhaAtual: string;
     senhaNova: string;
+    ip?: string | null;
   }): Promise<void> {
     const db = this.usuariosRepo.exigirBanco();
     const agora = this.relogio.agora();
 
     const usuario = await db
       .selectFrom("usuarios")
-      .select(["id", "senha_hash", "ativo", "deletado_em"])
+      .select(["id", "senha_hash", "ativo", "trocar_senha", "deletado_em"])
       .where("id", "=", entrada.usuarioId)
       .where("deletado_em", "is", null)
       .executeTakeFirst();
@@ -159,6 +195,15 @@ export class AuthService {
         agora,
         tx,
       );
+      await this.auditoria.registrar(tx, {
+        usuarioId: entrada.usuarioId,
+        ip: entrada.ip ?? null,
+        acao: "alterar",
+        entidade: "usuario",
+        entidadeId: entrada.usuarioId,
+        antes: { trocar_senha: usuario.trocar_senha },
+        depois: { senha_alterada: true, trocar_senha: false },
+      });
     });
   }
 }

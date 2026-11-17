@@ -6,6 +6,7 @@ import {
   PERFIS,
   type PerfilUsuario,
 } from "@pinciara/shared";
+import { type AtorAuditoria, AuditoriaService } from "../auditoria/auditoria.service.js";
 import { type ItemMatrizPermissao, PermissoesRepository } from "./permissoes.repository.js";
 
 const MODULOS_INDICADORES_GESTOR = new Set([
@@ -26,7 +27,10 @@ function acoesQueSatisfazem(acaoExigida: AcaoPermissaoSistema): Set<AcaoPermissa
 
 @Injectable()
 export class PermissoesService {
-  constructor(@Inject(PermissoesRepository) private readonly repo: PermissoesRepository) {}
+  constructor(
+    @Inject(PermissoesRepository) private readonly repo: PermissoesRepository,
+    @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
+  ) {}
 
   async temPermissao(
     perfil: PerfilUsuario,
@@ -61,7 +65,10 @@ export class PermissoesService {
     };
   }
 
-  async atualizarMatriz(itens: readonly ItemMatrizPermissao[]): Promise<{
+  async atualizarMatriz(
+    itens: readonly ItemMatrizPermissao[],
+    ator: AtorAuditoria = {},
+  ): Promise<{
     perfis: readonly PerfilUsuario[];
     acoes: readonly AcaoPermissaoSistema[];
     itens: ItemMatrizPermissao[];
@@ -84,6 +91,15 @@ export class PermissoesService {
     const db = this.repo.exigirBanco();
     await db.transaction().execute(async (tx) => {
       await this.repo.gravarItens(itens, tx);
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "alterar",
+        entidade: "matriz_permissoes",
+        entidadeId: null,
+        antes: null,
+        depois: { itens },
+      });
     });
 
     return this.obterMatriz();

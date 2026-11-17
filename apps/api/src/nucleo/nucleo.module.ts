@@ -1,4 +1,6 @@
 import { Module } from "@nestjs/common";
+import { AuditoriaController } from "./auditoria/auditoria.controller.js";
+import { AuditoriaService } from "./auditoria/auditoria.service.js";
 import { AuthController } from "./auth/auth.controller.js";
 import { AuthService } from "./auth/auth.service.js";
 import { SessaoGuard } from "./auth/sessao.guard.js";
@@ -13,7 +15,7 @@ import { UsuariosRepository } from "./usuarios/usuarios.repository.js";
 import { UsuariosService } from "./usuarios/usuarios.service.js";
 
 @Module({
-  controllers: [AuthController, UsuariosController, PerfisController],
+  controllers: [AuthController, UsuariosController, PerfisController, AuditoriaController],
   providers: [
     ModulosRegistryService,
     SessoesRepository,
@@ -24,6 +26,7 @@ import { UsuariosService } from "./usuarios/usuarios.service.js";
     PermissoesGuard,
     UsuariosRepository,
     UsuariosService,
+    AuditoriaService,
   ],
   exports: [
     ModulosRegistryService,
@@ -35,6 +38,7 @@ import { UsuariosService } from "./usuarios/usuarios.service.js";
     PermissoesGuard,
     UsuariosRepository,
     UsuariosService,
+    AuditoriaService,
   ],
 })
 export class NucleoModule {}

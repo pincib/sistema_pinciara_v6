@@ -6,6 +6,35 @@ export type PerfilUsuario = (typeof PERFIS)[number];
 export const ACOES_PERMISSAO = ["ler", "escrever", "gerenciar"] as const;
 export type AcaoPermissaoSistema = (typeof ACOES_PERMISSAO)[number];
 
+export const ACOES_AUDITORIA = [
+  "criar",
+  "alterar",
+  "apagar",
+  "login",
+  "logout",
+  "falha_login",
+  "estorno",
+  "fechar_mes",
+  "reabrir_mes",
+  "exportar",
+  "download_anexo",
+] as const;
+
+export type AcaoAuditoria = (typeof ACOES_AUDITORIA)[number];
+
+export const FiltroAuditoriaSchema = z.object({
+  entidade: z.string().trim().min(1).optional(),
+  entidadeId: z.string().trim().min(1).optional(),
+  usuarioId: z.coerce.number().int().positive().optional(),
+  acao: z.enum(ACOES_AUDITORIA).optional(),
+  inicio: z.string().trim().optional(),
+  fim: z.string().trim().optional(),
+  pagina: z.coerce.number().int().min(1).default(1),
+  limite: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export type FiltroAuditoriaInput = z.infer<typeof FiltroAuditoriaSchema>;
+
 export const PerfilSchema = z.enum(PERFIS, {
   error: "Perfil inválido",
 });

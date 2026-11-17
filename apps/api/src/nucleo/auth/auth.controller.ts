@@ -68,7 +68,10 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ ok: boolean }> {
     if (req.sessao) {
-      await this.authService.logout(req.sessao.idHash);
+      await this.authService.logout(req.sessao.idHash, {
+        usuarioId: req.usuario?.id ?? req.sessao.usuario.id,
+        ip: req.ip ?? null,
+      });
     }
     const opcoes = opcoesCookieSessao();
     res.clearCookie(NOME_COOKIE_SESSAO, {
@@ -115,6 +118,7 @@ export class AuthController {
       sessaoHashAtual: req.sessao.idHash,
       senhaAtual: corpo.senhaAtual,
       senhaNova: corpo.senhaNova,
+      ip: req.ip ?? null,
     });
     return { ok: true };
   }

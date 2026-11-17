@@ -5,6 +5,7 @@ import type { BancoDados } from "../../../db/types.js";
 import { criarBanco, fecharPool, obterUrlBancoApp } from "../../shared-kernel/banco.js";
 import { registrarLog } from "../../shared-kernel/logger.js";
 import { hashSenha } from "../../shared-kernel/senha.js";
+import { registrarEventoAuditoria } from "../auditoria/auditoria.hash.js";
 
 export interface DadosPrimeiroGestor {
   nome: string;
@@ -88,6 +89,22 @@ export async function criarPrimeiroGestor(
         detalhe: { email_destino: inserido.email },
       });
     }
+
+    await registrarEventoAuditoria(tx, {
+      usuarioId: null,
+      ip: null,
+      acao: "criar",
+      entidade: "usuario",
+      entidadeId: inserido.id,
+      antes: null,
+      depois: {
+        id: inserido.id,
+        nome: inserido.nome,
+        email: inserido.email,
+        perfil: "gestor",
+        forcado: opcoes.forcar === true,
+      },
+    });
 
     return {
       ...inserido,

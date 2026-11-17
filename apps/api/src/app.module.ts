@@ -62,6 +62,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     },
     { metodo: "GET", caminho: "/api/v1/perfis/matriz", modulo: "nucleo", acao: "gerenciar" },
     { metodo: "PUT", caminho: "/api/v1/perfis/matriz", modulo: "nucleo", acao: "gerenciar" },
+    { metodo: "GET", caminho: "/api/v1/auditoria", modulo: "nucleo", acao: "gerenciar" },
   ],
 };
 

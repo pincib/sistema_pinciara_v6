@@ -50,10 +50,38 @@ export interface MatrizPermissoesTabela {
   permitido: boolean;
 }
 
+export type AcaoAuditoriaBanco =
+  | "criar"
+  | "alterar"
+  | "apagar"
+  | "login"
+  | "logout"
+  | "falha_login"
+  | "estorno"
+  | "fechar_mes"
+  | "reabrir_mes"
+  | "exportar"
+  | "download_anexo";
+
+export interface AuditoriaTabela {
+  id: Generated<bigint>;
+  criado_em: Date;
+  usuario_id: number | null;
+  ip: string | null;
+  acao: AcaoAuditoriaBanco;
+  entidade: string;
+  entidade_id: string | null;
+  antes: unknown | null;
+  depois: unknown | null;
+  hash_anterior: string;
+  hash: string;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
   usuarios: UsuariosTabela;
   sessoes: SessoesTabela;
   matriz_permissoes: MatrizPermissoesTabela;
+  auditoria: AuditoriaTabela;
 }
