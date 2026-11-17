@@ -8,11 +8,15 @@
     "format": "biome format --write .",
     "typecheck": "pnpm -r --if-present typecheck && tsc --noEmit -p tsconfig.tools.json",
     "test": "pnpm -r --if-present test && vitest run tools",
-    "check:float": "node tools/check-no-float.ts"
+    "check:float": "node tools/check-no-float.ts",
+    "db:criar-teste": "node tools/db-criar-teste.ts",
+    "db:testar-conexao": "node tools/db-testar-conexao.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
     "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }
