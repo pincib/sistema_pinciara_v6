@@ -60,5 +60,11 @@ export const MANIFESTO_FINANCEIRO: ModuleManifest = {
       modulo: "financeiro",
       acao: "ler",
     },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/financeiro/cobrancas/:id/baixas",
+      modulo: "financeiro",
+      acao: "escrever",
+    },
   ],
 };

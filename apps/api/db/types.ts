@@ -541,6 +541,54 @@ export interface CobrancaItensTabela {
   criado_em: Generated<Date>;
 }
 
+export interface BaixasTabela {
+  id: Generated<number>;
+  cobranca_id: number;
+  data_pagamento: string;
+  forma: string;
+  valor_nominal_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  multa_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  juros_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  total_devido_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  valor_pago_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  excedente_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  status: Generated<string>;
+  origem: Generated<string>;
+  motivo_estorno: string | null;
+  estornado_em: Date | null;
+  estornado_por: number | null;
+  observacoes: string | null;
+  registrado_por: number | null;
+  criado_em: Generated<Date>;
+}
+
+export interface CreditosContratoTabela {
+  id: Generated<number>;
+  contrato_id: number;
+  baixa_origem_id: number;
+  valor_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  saldo_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  status: Generated<string>;
+  criado_em: Generated<Date>;
+}
+
+export interface RazaoTabela {
+  id: Generated<bigint>;
+  seq: ColumnType<bigint, string | bigint, string | bigint>;
+  data: string;
+  competencia: string;
+  tipo: string;
+  categoria: string;
+  valor_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  saldo_acumulado_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  referencia_tipo: string | null;
+  referencia_id: ColumnType<bigint | null, string | bigint | null, string | bigint | null>;
+  descricao: string | null;
+  criado_em: Generated<Date>;
+  hash_anterior: string;
+  hash: string;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -584,4 +632,7 @@ export interface BancoDados {
   irrf_faixas: IrrfFaixasTabela;
   cobrancas: CobrancasTabela;
   cobranca_itens: CobrancaItensTabela;
+  baixas: BaixasTabela;
+  creditos_contrato: CreditosContratoTabela;
+  razao: RazaoTabela;
 }

@@ -87,7 +87,7 @@ describe("1.8 backup e restauração local", () => {
     }
     await droparBancoSeExistir(urlBase, nomeOrig);
     await droparBancoSeExistir(urlBase, nomeDest);
-  });
+  }, 30000);
 
   it("gera dump em formato custom, restaura em banco vazio reproduzindo contagens e recusa sobrescrever sem --forcar", async () => {
     const contagensAntes = await contarLinhasTabelasPublic(urlOrig);

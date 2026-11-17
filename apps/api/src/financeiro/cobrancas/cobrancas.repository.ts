@@ -108,25 +108,23 @@ export class CobrancasRepository {
       SELECT to_regclass('public.baixas')::text AS reg
     `.execute(conn);
     if (temBaixas.rows[0]?.reg) {
-      const bRows = await sql<Record<string, unknown>>`
-        SELECT * FROM public.baixas WHERE cobranca_id = ${id} ORDER BY id ASC
-      `.execute(conn);
-      baixas = bRows.rows.map((r) => {
-        const obj: Record<string, unknown> = { ...r };
-        if (typeof obj.valor_pago_centavos === "bigint") {
-          obj.valor_pago_centavos = obj.valor_pago_centavos.toString();
-        }
-        if (typeof obj.multa_centavos === "bigint") {
-          obj.multa_centavos = obj.multa_centavos.toString();
-        }
-        if (typeof obj.juros_centavos === "bigint") {
-          obj.juros_centavos = obj.juros_centavos.toString();
-        }
-        if (typeof obj.excedente_centavos === "bigint") {
-          obj.excedente_centavos = obj.excedente_centavos.toString();
-        }
-        return obj;
-      });
+      const bRows = await conn
+        .selectFrom("baixas")
+        .selectAll()
+        .where("cobranca_id", "=", id)
+        .orderBy("id", "asc")
+        .execute();
+      baixas = bRows.map((r) => ({
+        ...r,
+        valor_nominal_centavos: r.valor_nominal_centavos.toString(),
+        multa_centavos: r.multa_centavos.toString(),
+        juros_centavos: r.juros_centavos.toString(),
+        total_devido_centavos: r.total_devido_centavos.toString(),
+        valor_pago_centavos: r.valor_pago_centavos.toString(),
+        excedente_centavos: r.excedente_centavos.toString(),
+        estornado_em: r.estornado_em ? r.estornado_em.toISOString() : null,
+        criado_em: r.criado_em.toISOString(),
+      }));
     }
 
     return {

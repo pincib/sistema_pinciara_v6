@@ -105,3 +105,66 @@ export const SimulacaoEncargosQuerySchema = z.object({
 });
 
 export type SimulacaoEncargosQueryInput = z.infer<typeof SimulacaoEncargosQuerySchema>;
+
+export const FORMAS_PAGAMENTO_BAIXA = [
+  "pix",
+  "ted",
+  "boleto",
+  "dinheiro",
+  "transferencia",
+  "cheque",
+  "outro",
+] as const;
+export type FormaPagamentoBaixa = (typeof FORMAS_PAGAMENTO_BAIXA)[number];
+
+export const STATUS_BAIXA = ["ativa", "estornada"] as const;
+export type StatusBaixa = (typeof STATUS_BAIXA)[number];
+
+export const TIPOS_RAZAO = [
+  "recebimento_aluguel",
+  "estorno",
+  "repasse_proprietario",
+  "despesa_imovel",
+  "ajuste",
+] as const;
+export type TipoRazao = (typeof TIPOS_RAZAO)[number];
+
+const centavosPositivoSchema = z
+  .string()
+  .trim()
+  .regex(/^\d+$/, "Valor pago deve ser string decimal positiva de centavos")
+  .refine((v) => BigInt(v) > 0n, "Valor pago deve ser maior que zero");
+
+export const BaixarCobrancaSchema = z
+  .object({
+    data_pagamento: z.string().refine(ehDataIsoValida, "Data de pagamento inválida").optional(),
+    dataPagamento: z.string().refine(ehDataIsoValida, "Data de pagamento inválida").optional(),
+    valor_pago_centavos: centavosPositivoSchema.optional(),
+    valorPagoCentavos: centavosPositivoSchema.optional(),
+    forma: z.enum(FORMAS_PAGAMENTO_BAIXA, { error: "Forma de pagamento inválida" }),
+    observacoes: z.string().trim().max(500).optional(),
+  })
+  .superRefine((dados, ctx) => {
+    if (!dados.data_pagamento && !dados.dataPagamento) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["data_pagamento"],
+        message: "Data de pagamento obrigatória",
+      });
+    }
+    if (!dados.valor_pago_centavos && !dados.valorPagoCentavos) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["valor_pago_centavos"],
+        message: "Valor pago em centavos obrigatório",
+      });
+    }
+  })
+  .transform((dados) => ({
+    data_pagamento: (dados.data_pagamento ?? dados.dataPagamento) as string,
+    valor_pago_centavos: (dados.valor_pago_centavos ?? dados.valorPagoCentavos) as string,
+    forma: dados.forma,
+    observacoes: dados.observacoes,
+  }));
+
+export type BaixarCobrancaInput = z.infer<typeof BaixarCobrancaSchema>;
