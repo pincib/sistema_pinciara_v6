@@ -240,8 +240,8 @@ export class ModulosRegistryService {
 @Injectable()
 export class ModuloAtivoGuard implements CanActivate {
   constructor(
-    private readonly reflector: Reflector,
-    private readonly registry: ModulosRegistryService,
+    @Inject(Reflector) private readonly reflector: Reflector,
+    @Inject(ModulosRegistryService) private readonly registry: ModulosRegistryService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {

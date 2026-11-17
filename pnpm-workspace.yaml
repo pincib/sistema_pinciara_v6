@@ -3,6 +3,7 @@ packages:
   - "packages/*"
 allowBuilds:
   "@swc/core": true
+  argon2: true
   esbuild: true
 minimumReleaseAgeExclude:
   - lucide-react@1.74.0
