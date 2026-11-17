@@ -3,6 +3,7 @@ import { NucleoModule } from "../nucleo/nucleo.module.js";
 import { EdificiosController } from "./edificios/edificios.controller.js";
 import { EdificiosRepository } from "./edificios/edificios.repository.js";
 import { EdificiosService } from "./edificios/edificios.service.js";
+import { CadastrosExportacaoProvider } from "./exportacao/cadastros-exportacao.provider.js";
 import { ImoveisController } from "./imoveis/imoveis.controller.js";
 import { ImoveisRepository } from "./imoveis/imoveis.repository.js";
 import { ImoveisService } from "./imoveis/imoveis.service.js";
@@ -38,6 +39,7 @@ import { PessoasService } from "./pessoas/pessoas.service.js";
     ImportacoesRepository,
     ImportacoesService,
     CadastrosConsultaService,
+    CadastrosExportacaoProvider,
   ],
   exports: [
     PessoasRepository,
@@ -49,6 +51,7 @@ import { PessoasService } from "./pessoas/pessoas.service.js";
     ImportacoesRepository,
     ImportacoesService,
     CadastrosConsultaService,
+    CadastrosExportacaoProvider,
   ],
 })
 export class CadastrosModule {}

@@ -115,6 +115,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     { metodo: "POST", caminho: "/api/v1/lixeira/:entidade/:id/restaurar", somenteSessao: true },
     { metodo: "DELETE", caminho: "/api/v1/lixeira/:entidade/:id", somenteSessao: true },
     { metodo: "GET", caminho: "/api/v1/busca", somenteSessao: true },
+    { metodo: "GET", caminho: "/api/v1/exportacoes/:listagem", somenteSessao: true },
   ],
 };
 

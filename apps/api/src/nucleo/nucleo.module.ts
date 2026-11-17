@@ -10,6 +10,8 @@ import { BuscaService } from "./busca/busca.service.js";
 import { CamposPersonalizadosController } from "./campos-personalizados/campos-personalizados.controller.js";
 import { CamposPersonalizadosRepository } from "./campos-personalizados/campos-personalizados.repository.js";
 import { CamposPersonalizadosService } from "./campos-personalizados/campos-personalizados.service.js";
+import { ExportacoesController } from "./exportacoes/exportacoes.controller.js";
+import { ExportacoesService } from "./exportacoes/exportacoes.service.js";
 import { ConfiguracoesCadastrosController } from "./listas-configuracoes/configuracoes-cadastros.controller.js";
 import { ConfiguracoesCadastrosRepository } from "./listas-configuracoes/configuracoes-cadastros.repository.js";
 import { ConfiguracoesCadastrosService } from "./listas-configuracoes/configuracoes-cadastros.service.js";
@@ -41,6 +43,7 @@ import { UsuariosService } from "./usuarios/usuarios.service.js";
     ModulosController,
     LixeiraController,
     BuscaController,
+    ExportacoesController,
   ],
   providers: [
     ModulosRegistryService,
@@ -61,6 +64,7 @@ import { UsuariosService } from "./usuarios/usuarios.service.js";
     ConfiguracoesCadastrosService,
     LixeiraService,
     BuscaService,
+    ExportacoesService,
     UsuarioLixeiraBuscaProvider,
   ],
   exports: [
@@ -82,6 +86,7 @@ import { UsuariosService } from "./usuarios/usuarios.service.js";
     ConfiguracoesCadastrosService,
     LixeiraService,
     BuscaService,
+    ExportacoesService,
   ],
 })
 export class NucleoModule {}
