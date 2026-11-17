@@ -4,3 +4,5 @@ packages:
 allowBuilds:
   "@swc/core": true
   esbuild: true
+minimumReleaseAgeExclude:
+  - lucide-react@1.74.0
