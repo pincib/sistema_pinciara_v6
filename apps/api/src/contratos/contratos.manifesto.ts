@@ -35,5 +35,23 @@ export const MANIFESTO_CONTRATOS: ModuleManifest = {
       modulo: "contratos",
       acao: "escrever",
     },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/contratos/:id/garantias",
+      modulo: "contratos",
+      acao: "escrever",
+    },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/garantias/pendencias",
+      modulo: "contratos",
+      acao: "ler",
+    },
+    {
+      metodo: "PATCH",
+      caminho: "/api/v1/garantias/:id",
+      modulo: "contratos",
+      acao: "escrever",
+    },
   ],
 };

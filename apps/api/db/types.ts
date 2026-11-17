@@ -12,8 +12,10 @@ import type {
   PretensaoPlaca,
   StatusAnexo,
   StatusContrato,
+  StatusGarantia,
   StatusLoteImportacao,
   TipoCampoPersonalizado,
+  TipoGarantia,
   TipoImovel,
   TipoLocacao,
   TipoPessoa,
@@ -414,6 +416,22 @@ export interface ContratoInquilinosTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface GarantiasTabela {
+  id: Generated<number>;
+  contrato_id: number;
+  tipo: TipoGarantia;
+  status: StatusGarantia;
+  fiador_pessoa_id: number | null;
+  valor_centavos: ColumnType<bigint | null, string | bigint | null, string | bigint | null>;
+  apolice_ou_titulo: string | null;
+  seguradora: string | null;
+  observacoes: string | null;
+  versao: Generated<number>;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -447,4 +465,5 @@ export interface BancoDados {
   lotes_importacao_itens: LotesImportacaoItensTabela;
   contratos: ContratosTabela;
   contrato_inquilinos: ContratoInquilinosTabela;
+  garantias: GarantiasTabela;
 }

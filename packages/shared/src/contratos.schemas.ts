@@ -151,3 +151,50 @@ export const FiltroContratosSchema = z.object({
 });
 
 export type FiltroContratosInput = z.infer<typeof FiltroContratosSchema>;
+
+export const TIPOS_GARANTIA = [
+  "fiador",
+  "caucao",
+  "seguro_fianca",
+  "titulo_capitalizacao",
+  "sem_garantia",
+] as const;
+export type TipoGarantia = (typeof TIPOS_GARANTIA)[number];
+
+export const STATUS_GARANTIA = ["pendente", "ativa", "liberada", "acionada"] as const;
+export type StatusGarantia = (typeof STATUS_GARANTIA)[number];
+
+export const CriarGarantiaSchema = z
+  .object({
+    tipo: z.enum(TIPOS_GARANTIA, { error: "Tipo de garantia inválido" }),
+    status: z.enum(STATUS_GARANTIA).optional(),
+    fiador_pessoa_id: z.number().int().positive().nullable().optional(),
+    valor_centavos: DinheiroNaoNegativoSchema.nullable().optional(),
+    apolice_ou_titulo: z.string().trim().max(120).nullable().optional(),
+    seguradora: z.string().trim().max(160).nullable().optional(),
+    observacoes: z.string().trim().max(2000).nullable().optional(),
+  })
+  .superRefine((dados, ctx) => {
+    if (dados.tipo === "fiador" && !dados.fiador_pessoa_id) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["fiador_pessoa_id"],
+        message: "Informe a pessoa fiadora",
+      });
+    }
+  });
+
+export type CriarGarantiaInput = z.infer<typeof CriarGarantiaSchema>;
+
+export const AtualizarGarantiaSchema = z.object({
+  versao: z.number().int().positive("Versão obrigatória para atualizar"),
+  tipo: z.enum(TIPOS_GARANTIA).optional(),
+  status: z.enum(STATUS_GARANTIA).optional(),
+  fiador_pessoa_id: z.number().int().positive().nullable().optional(),
+  valor_centavos: DinheiroNaoNegativoSchema.nullable().optional(),
+  apolice_ou_titulo: z.string().trim().max(120).nullable().optional(),
+  seguradora: z.string().trim().max(160).nullable().optional(),
+  observacoes: z.string().trim().max(2000).nullable().optional(),
+});
+
+export type AtualizarGarantiaInput = z.infer<typeof AtualizarGarantiaSchema>;
