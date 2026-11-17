@@ -47,6 +47,7 @@ export interface ModuleManifest {
 
 export const CHAVE_MODULO_ROTA = "pinciara:modulo";
 export const CHAVE_PERMISSAO_ROTA = "pinciara:permissao";
+export const CHAVE_SENHA_TEMPORARIA = "pinciara:permite_senha_temporaria";
 
 export const Modulo = (nome: string): ClassDecorator & MethodDecorator =>
   SetMetadata(CHAVE_MODULO_ROTA, nome) as ClassDecorator & MethodDecorator;
@@ -69,6 +70,9 @@ export const SomenteGestor = (): MethodDecorator =>
 
 export const SomenteCron = (): MethodDecorator =>
   SetMetadata(CHAVE_PERMISSAO_ROTA, { tipo: "cron" } satisfies DeclaracaoPermissao);
+
+export const PermiteComSenhaTemporaria = (): MethodDecorator =>
+  SetMetadata(CHAVE_SENHA_TEMPORARIA, true);
 
 export interface EstadoModulo {
   nome: string;

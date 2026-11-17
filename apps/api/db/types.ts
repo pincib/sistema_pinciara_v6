@@ -29,8 +29,21 @@ export interface UsuariosTabela {
   deletado_em: Date | null;
 }
 
+export interface SessoesTabela {
+  id: Buffer;
+  usuario_id: number;
+  csrf: string;
+  criada_em: Generated<Date>;
+  expira_em: Date;
+  ultimo_uso_em: Generated<Date>;
+  ip: string | null;
+  user_agent: string | null;
+  revogada_em: Date | null;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
   usuarios: UsuariosTabela;
+  sessoes: SessoesTabela;
 }

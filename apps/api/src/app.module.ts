@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { HealthController } from "./health/health.controller.js";
+import { SessaoGuard } from "./nucleo/auth/sessao.guard.js";
 import {
   type ModuleManifest,
   ModuloAtivoGuard,
@@ -15,6 +16,7 @@ import {
 import { NucleoModule } from "./nucleo/nucleo.module.js";
 import { BancoModule } from "./shared-kernel/banco.module.js";
 import { CorrelacaoMiddleware } from "./shared-kernel/correlacao.middleware.js";
+import { RelogioModule } from "./shared-kernel/relogio.js";
 
 export const MANIFESTO_NUCLEO: ModuleManifest = {
   nome: "nucleo",
@@ -31,6 +33,10 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
   ],
   rotas: [
     { metodo: "GET", caminho: "/api/v1/health", publica: true },
+    { metodo: "POST", caminho: "/api/v1/auth/login", publica: true },
+    { metodo: "POST", caminho: "/api/v1/auth/logout", somenteSessao: true },
+    { metodo: "GET", caminho: "/api/v1/auth/sessao", somenteSessao: true },
+    { metodo: "POST", caminho: "/api/v1/auth/trocar-senha", somenteSessao: true },
     {
       metodo: "GET",
       caminho: "/api/v1/usuarios",
@@ -57,10 +63,13 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
 };
 
 @Module({
-  imports: [BancoModule, NucleoModule],
+  imports: [RelogioModule, BancoModule, NucleoModule],
   controllers: [HealthController],
-  providers: [ModulosRegistryService, { provide: APP_GUARD, useClass: ModuloAtivoGuard }],
-  exports: [ModulosRegistryService],
+  providers: [
+    { provide: APP_GUARD, useClass: SessaoGuard },
+    { provide: APP_GUARD, useClass: ModuloAtivoGuard },
+  ],
+  exports: [NucleoModule],
 })
 export class AppModule implements NestModule, OnModuleInit {
   constructor(

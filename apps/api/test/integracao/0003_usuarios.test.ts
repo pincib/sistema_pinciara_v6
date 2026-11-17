@@ -37,7 +37,7 @@ describe("0003_usuarios — usuários, argon2id e create-admin", () => {
   });
 
   beforeEach(async () => {
-    await sql`TRUNCATE TABLE public.usuarios RESTART IDENTITY CASCADE`.execute(db);
+    await sql`TRUNCATE TABLE public.sessoes, public.usuarios RESTART IDENTITY CASCADE`.execute(db);
   });
 
   afterAll(async () => {
@@ -99,6 +99,12 @@ describe("0003_usuarios — usuários, argon2id e create-admin", () => {
       logs.push(String(msg));
     });
 
+    await criarPrimeiroGestor(db, {
+      nome: "Gestor Teste",
+      email: "gestor@pinciara.local",
+      senha: "SenhaGestor!2026",
+    });
+
     const modulo = await Test.createTestingModule({
       imports: [AppModule],
     })
@@ -112,8 +118,14 @@ describe("0003_usuarios — usuários, argon2id e create-admin", () => {
 
     try {
       const srv = app.getHttpServer();
+      const agente = request.agent(srv);
+      const login = await agente
+        .post("/api/v1/auth/login")
+        .send({ email: "gestor@pinciara.local", senha: "SenhaGestor!2026" });
+      expect(login.status).toBe(200);
+      const csrf = login.body.csrf as string;
 
-      const resCriar = await request(srv).post("/api/v1/usuarios").send({
+      const resCriar = await agente.post("/api/v1/usuarios").set("X-CSRF-Token", csrf).send({
         nome: "Maria Financeiro",
         email: "Maria@Pinciara.Local",
         perfil: "financeiro",
@@ -136,7 +148,7 @@ describe("0003_usuarios — usuários, argon2id e create-admin", () => {
       const senhaTemp1 = resCriar.body.senhaTemporaria as string;
 
       // E-mail duplicado case-insensitive é recusado
-      const resDup = await request(srv).post("/api/v1/usuarios").send({
+      const resDup = await agente.post("/api/v1/usuarios").set("X-CSRF-Token", csrf).send({
         nome: "Duplicada",
         email: "MARIA@pinciara.local",
         perfil: "comercial",
@@ -144,15 +156,18 @@ describe("0003_usuarios — usuários, argon2id e create-admin", () => {
       expect(resDup.status).toBe(422);
 
       // Listagem não inclui senha_hash nem senhaTemporaria
-      const resListar = await request(srv).get("/api/v1/usuarios");
+      const resListar = await agente.get("/api/v1/usuarios");
       expect(resListar.status).toBe(200);
-      expect(resListar.body.dados).toHaveLength(1);
-      expect(resListar.body.dados[0]).not.toHaveProperty("senha_hash");
-      expect(resListar.body.dados[0]).not.toHaveProperty("senhaTemporaria");
+      expect(resListar.body.dados).toHaveLength(2);
+      for (const item of resListar.body.dados as Array<Record<string, unknown>>) {
+        expect(item).not.toHaveProperty("senha_hash");
+        expect(item).not.toHaveProperty("senhaTemporaria");
+      }
 
       // Atualiza nome/perfil
-      const resPatch = await request(srv)
+      const resPatch = await agente
         .patch(`/api/v1/usuarios/${id}`)
+        .set("X-CSRF-Token", csrf)
         .send({ nome: "Maria Atualizada", perfil: "administrativo" });
       expect(resPatch.status).toBe(200);
       expect(resPatch.body).toMatchObject({
@@ -161,16 +176,22 @@ describe("0003_usuarios — usuários, argon2id e create-admin", () => {
       });
 
       // Desativa e reativa
-      const resDesativar = await request(srv).post(`/api/v1/usuarios/${id}/desativar`);
+      const resDesativar = await agente
+        .post(`/api/v1/usuarios/${id}/desativar`)
+        .set("X-CSRF-Token", csrf);
       expect(resDesativar.status).toBe(200);
       expect(resDesativar.body.ativo).toBe(false);
 
-      const resAtivar = await request(srv).post(`/api/v1/usuarios/${id}/ativar`);
+      const resAtivar = await agente
+        .post(`/api/v1/usuarios/${id}/ativar`)
+        .set("X-CSRF-Token", csrf);
       expect(resAtivar.status).toBe(200);
       expect(resAtivar.body.ativo).toBe(true);
 
       // Nova senha temporária
-      const resTemp = await request(srv).post(`/api/v1/usuarios/${id}/senha-temporaria`);
+      const resTemp = await agente
+        .post(`/api/v1/usuarios/${id}/senha-temporaria`)
+        .set("X-CSRF-Token", csrf);
       expect(resTemp.status).toBe(200);
       expect(typeof resTemp.body.senhaTemporaria).toBe("string");
       expect(resTemp.body.senhaTemporaria).not.toBe(senhaTemp1);

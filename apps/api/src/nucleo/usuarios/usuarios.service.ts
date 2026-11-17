@@ -1,11 +1,17 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { type AtualizarUsuarioInput, type CriarUsuarioInput, DominioErro } from "@pinciara/shared";
+import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import { gerarSenhaTemporaria, hashSenha } from "../../shared-kernel/senha.js";
+import { SessoesRepository } from "../auth/sessoes.repository.js";
 import { type UsuarioPublico, UsuariosRepository } from "./usuarios.repository.js";
 
 @Injectable()
 export class UsuariosService {
-  constructor(@Inject(UsuariosRepository) private readonly repo: UsuariosRepository) {}
+  constructor(
+    @Inject(UsuariosRepository) private readonly repo: UsuariosRepository,
+    @Inject(SessoesRepository) private readonly sessoesRepo: SessoesRepository,
+    @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
+  ) {}
 
   async listar(): Promise<UsuarioPublico[]> {
     return this.repo.listar();
@@ -106,6 +112,7 @@ export class UsuariosService {
       if (!atualizado) {
         throw new DominioErro("NAO_ENCONTRADO", "Usuário não encontrado");
       }
+      await this.sessoesRepo.revogarTodasDoUsuario(id, this.relogio.agora(), tx);
       return atualizado;
     });
   }
