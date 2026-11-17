@@ -12,6 +12,8 @@ import { MANIFESTO_CADASTROS } from "./cadastros/cadastros.manifesto.js";
 import { CadastrosModule } from "./cadastros/cadastros.module.js";
 import { MANIFESTO_CONTRATOS } from "./contratos/contratos.manifesto.js";
 import { ContratosModule } from "./contratos/contratos.module.js";
+import { MANIFESTO_FINANCEIRO } from "./financeiro/financeiro.manifesto.js";
+import { FinanceiroModule } from "./financeiro/financeiro.module.js";
 import { HealthController } from "./health/health.controller.js";
 import { SessaoGuard } from "./nucleo/auth/sessao.guard.js";
 import {
@@ -130,6 +132,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     PlacasModule,
     AnexosModule,
     ContratosModule,
+    FinanceiroModule,
   ],
   controllers: [HealthController],
   providers: [
@@ -137,7 +140,14 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     { provide: APP_GUARD, useClass: ModuloAtivoGuard },
     { provide: APP_GUARD, useClass: PermissoesGuard },
   ],
-  exports: [NucleoModule, CadastrosModule, PlacasModule, AnexosModule, ContratosModule],
+  exports: [
+    NucleoModule,
+    CadastrosModule,
+    PlacasModule,
+    AnexosModule,
+    ContratosModule,
+    FinanceiroModule,
+  ],
 })
 export class AppModule implements NestModule, OnModuleInit {
   constructor(
@@ -151,6 +161,7 @@ export class AppModule implements NestModule, OnModuleInit {
       MANIFESTO_PLACAS,
       MANIFESTO_ANEXOS,
       MANIFESTO_CONTRATOS,
+      MANIFESTO_FINANCEIRO,
     ]);
   }
 

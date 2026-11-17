@@ -16,6 +16,7 @@ import type {
   StatusLoteImportacao,
   TipoCampoPersonalizado,
   TipoEventoContrato,
+  TipoFeriado,
   TipoGarantia,
   TipoImovel,
   TipoLocacao,
@@ -489,6 +490,25 @@ export interface ModelosContratoVersoesTabela {
   criado_em: Generated<Date>;
 }
 
+export interface FeriadosTabela {
+  data: string;
+  descricao: string;
+  tipo: TipoFeriado;
+}
+
+export interface IrrfFaixasTabela {
+  vigencia_inicio: string;
+  faixa: number;
+  limite_inferior_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  limite_superior_centavos: ColumnType<
+    bigint | null,
+    string | bigint | null,
+    string | bigint | null
+  >;
+  aliquota_pb: number;
+  deducao_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -528,4 +548,6 @@ export interface BancoDados {
   contrato_eventos: ContratoEventosTabela;
   modelos_contrato: ModelosContratoTabela;
   modelos_contrato_versoes: ModelosContratoVersoesTabela;
+  feriados: FeriadosTabela;
+  irrf_faixas: IrrfFaixasTabela;
 }

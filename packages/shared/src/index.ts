@@ -6,6 +6,7 @@ export * from "./dinheiro.js";
 export * from "./documentos.js";
 export * from "./erros.js";
 export * from "./exportacoes.schemas.js";
+export * from "./financeiro.schemas.js";
 export * from "./imoveis.schemas.js";
 export * from "./importacoes.schemas.js";
 export * from "./listas-configuracoes.js";
