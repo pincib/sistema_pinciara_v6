@@ -84,5 +84,18 @@ export const MANIFESTO_FINANCEIRO: ModuleManifest = {
       modulo: "financeiro",
       acao: "gerenciar",
     },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/financeiro/irrf-faixas",
+      modulo: "financeiro",
+      acao: "ler",
+    },
+    {
+      metodo: "PUT",
+      caminho: "/api/v1/financeiro/irrf-faixas",
+      modulo: "financeiro",
+      acao: "gerenciar",
+      somenteGestor: true,
+    },
   ],
 };

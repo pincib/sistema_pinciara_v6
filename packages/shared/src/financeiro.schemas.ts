@@ -183,3 +183,64 @@ export const FiltroRazaoSchema = z.object({
 });
 
 export type FiltroRazaoInput = z.infer<typeof FiltroRazaoSchema>;
+
+const centavosNaoNegativoSchema = z
+  .string()
+  .trim()
+  .regex(/^\d+$/, "Valor em centavos deve ser inteiro não negativo");
+
+export const FiltroIrrfQuerySchema = z.object({
+  vigencia_inicio: z.string().refine(ehDataIsoValida, "Data de vigência inválida").optional(),
+});
+
+export type FiltroIrrfQueryInput = z.infer<typeof FiltroIrrfQuerySchema>;
+
+export const FaixaIrrfItemSchema = z.object({
+  limite_inferior_centavos: centavosNaoNegativoSchema,
+  limite_superior_centavos: centavosNaoNegativoSchema.nullable(),
+  aliquota_pb: z.number().int().min(0).max(10000),
+  deducao_centavos: centavosNaoNegativoSchema,
+});
+
+export const CriarVigenciaIrrfSchema = z
+  .object({
+    vigencia_inicio: z.string().refine(ehDataIsoValida, "Data de início de vigência inválida"),
+    faixas: z.array(FaixaIrrfItemSchema).min(1, "Informe ao menos uma faixa de IRRF").max(20),
+  })
+  .superRefine((dados, ctx) => {
+    for (let i = 0; i < dados.faixas.length; i++) {
+      const f = dados.faixas[i];
+      if (!f) continue;
+      const inf = BigInt(f.limite_inferior_centavos);
+      const sup = f.limite_superior_centavos !== null ? BigInt(f.limite_superior_centavos) : null;
+      if (sup !== null && sup < inf) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["faixas", i, "limite_superior_centavos"],
+          message: "Limite superior não pode ser menor que o inferior",
+        });
+      }
+      if (sup === null && i < dados.faixas.length - 1) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["faixas", i, "limite_superior_centavos"],
+          message: "Somente a última faixa pode não ter limite superior",
+        });
+      }
+      if (i > 0) {
+        const prev = dados.faixas[i - 1];
+        if (prev?.limite_superior_centavos !== null && prev) {
+          const prevSup = BigInt(prev.limite_superior_centavos);
+          if (inf <= prevSup) {
+            ctx.addIssue({
+              code: "custom",
+              path: ["faixas", i, "limite_inferior_centavos"],
+              message: "Limites das faixas devem estar em ordem crescente sem sobreposição",
+            });
+          }
+        }
+      }
+    }
+  });
+
+export type CriarVigenciaIrrfInput = z.infer<typeof CriarVigenciaIrrfSchema>;

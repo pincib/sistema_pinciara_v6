@@ -10,6 +10,8 @@ import { FeriadosController } from "./feriados/feriados.controller.js";
 import { FeriadosRepository } from "./feriados/feriados.repository.js";
 import { FeriadosService } from "./feriados/feriados.service.js";
 import { FinanceiroExportacaoProvider } from "./financeiro-exportacao.provider.js";
+import { IrrfController } from "./irrf/irrf.controller.js";
+import { IrrfService } from "./irrf/irrf.service.js";
 import { RazaoController } from "./razao/razao.controller.js";
 import { RazaoService } from "./razao/razao.service.js";
 
@@ -21,6 +23,7 @@ import { RazaoService } from "./razao/razao.service.js";
     EncargosController,
     BaixasController,
     RazaoController,
+    IrrfController,
   ],
   providers: [
     FeriadosRepository,
@@ -29,6 +32,7 @@ import { RazaoService } from "./razao/razao.service.js";
     CobrancasService,
     RazaoService,
     BaixasService,
+    IrrfService,
     FinanceiroExportacaoProvider,
   ],
   exports: [
@@ -38,6 +42,7 @@ import { RazaoService } from "./razao/razao.service.js";
     CobrancasService,
     RazaoService,
     BaixasService,
+    IrrfService,
   ],
 })
 export class FinanceiroModule {}
