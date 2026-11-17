@@ -1,6 +1,7 @@
 import type {
   CategoriaAnexo,
   EntidadeAnexo,
+  EntidadeImportacao,
   EstadoPlaca,
   FinalidadeImovel,
   MaterialPlaca,
@@ -9,6 +10,7 @@ import type {
   PretensaoImovel,
   PretensaoPlaca,
   StatusAnexo,
+  StatusLoteImportacao,
   TipoCampoPersonalizado,
   TipoImovel,
   TipoPessoa,
@@ -345,6 +347,30 @@ export interface AnexosTabela {
   deletado_em: Date | null;
 }
 
+export interface LotesImportacaoTabela {
+  uuid: Generated<string>;
+  entidade: EntidadeImportacao;
+  nome_arquivo: string;
+  sha256: string;
+  status: StatusLoteImportacao;
+  separador: ";" | ",";
+  colunas: unknown;
+  linhas: unknown;
+  mapeamento: unknown;
+  erros_validacao: unknown;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+  desfeito_em: Date | null;
+}
+
+export interface LotesImportacaoItensTabela {
+  lote_uuid: string;
+  entidade: EntidadeImportacao;
+  entidade_id: number;
+  versao_gravada: number;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -374,4 +400,6 @@ export interface BancoDados {
   placa_movimentos: PlacaMovimentosTabela;
   placa_minimos: PlacaMinimosTabela;
   anexos: AnexosTabela;
+  lotes_importacao: LotesImportacaoTabela;
+  lotes_importacao_itens: LotesImportacaoItensTabela;
 }

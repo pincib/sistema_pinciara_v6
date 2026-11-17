@@ -1,0 +1,241 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { Test } from "@nestjs/testing";
+import { sql } from "kysely";
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { migrarAteUltima } from "../../db/migrador.js";
+import { configurarAplicacaoNest } from "../../src/app.factory.js";
+import { AppModule } from "../../src/app.module.js";
+import { criarPrimeiroGestor } from "../../src/nucleo/usuarios/criar-gestor.js";
+import { criarBanco, fecharPool, obterUrlBancoTeste } from "../../src/shared-kernel/banco.js";
+import { BANCO_KYSELY } from "../../src/shared-kernel/banco.module.js";
+
+function carregarEnvRaiz(): void {
+  const caminhoEnv = resolve(process.cwd(), "../../.env");
+  const caminhoEnvAtual = resolve(process.cwd(), ".env");
+  const alvo = existsSync(caminhoEnv) ? caminhoEnv : caminhoEnvAtual;
+  if (existsSync(alvo) && typeof process.loadEnvFile === "function") {
+    process.loadEnvFile(alvo);
+  }
+}
+
+carregarEnvRaiz();
+
+describe("0014_importacoes — CSV em etapas, dry-run, hash duplicado, pendentes e desfazer", () => {
+  const { db, pool } = criarBanco(obterUrlBancoTeste());
+
+  beforeAll(async () => {
+    await sql`DROP SCHEMA IF EXISTS public CASCADE`.execute(db);
+    await sql`CREATE SCHEMA public`.execute(db);
+    await migrarAteUltima(db);
+  });
+
+  afterAll(async () => {
+    await fecharPool(db, pool);
+  });
+
+  it("executa dry-run sem gravar, recusa CSV repetido, grava pendentes e bloqueia desfazer se item foi alterado depois", async () => {
+    await criarPrimeiroGestor(db, {
+      nome: "Gestor Import",
+      email: "gestor@import.local",
+      senha: "SenhaGestor!2026",
+    });
+
+    const modulo = await Test.createTestingModule({
+      imports: [AppModule],
+    })
+      .overrideProvider(BANCO_KYSELY)
+      .useValue(db)
+      .compile();
+
+    const app = modulo.createNestApplication();
+    configurarAplicacaoNest(app);
+    await app.init();
+
+    try {
+      const srv = app.getHttpServer();
+      const agGestor = request.agent(srv);
+      const login = await agGestor
+        .post("/api/v1/auth/login")
+        .send({ email: "gestor@import.local", senha: "SenhaGestor!2026" });
+      const csrf = login.body.csrf as string;
+
+      // Cadastro prévio que NÃO pertence ao lote (não pode ser removido no desfazer)
+      const resExistente = await agGestor.post("/api/v1/pessoas").set("X-CSRF-Token", csrf).send({
+        tipo_pessoa: "PF",
+        nome: "Pessoa Anterior",
+        cpf_cnpj: "52998224725",
+        telefone: "(21) 98888-0000",
+        papel_principal: "proprietario",
+      });
+      expect(resExistente.status).toBe(201);
+      const idExistente = resExistente.body.id as number;
+
+      // 1. Lote com erro na linha 2 -> validar (dry-run) lista erros por linha e não grava
+      const csvComErro = [
+        "nome_completo;documento;fone;tipo;papel",
+        "Ana Importada;39053344705;(21) 99999-1000;PF;proprietario",
+        "Beto CPF Invalido;11111111111;(21) 99999-2000;PF;proprietario",
+      ].join("\n");
+
+      const resLoteErro = await agGestor
+        .post("/api/v1/importacoes")
+        .set("X-CSRF-Token", csrf)
+        .send({
+          entidade: "pessoa",
+          nome_arquivo: "pessoas_erro.csv",
+          conteudo_csv: csvComErro,
+        });
+      expect(resLoteErro.status).toBe(201);
+      const loteErroUuid = resLoteErro.body.uuid as string;
+
+      // Upload repetido (mesmo SHA-256) é recusado
+      const resRepetido = await agGestor
+        .post("/api/v1/importacoes")
+        .set("X-CSRF-Token", csrf)
+        .send({
+          entidade: "pessoa",
+          nome_arquivo: "pessoas_erro_copia.csv",
+          conteudo_csv: csvComErro,
+        });
+      expect(resRepetido.status).toBe(422);
+
+      // Mapeia colunas -> campos
+      const resMapErro = await agGestor
+        .put(`/api/v1/importacoes/${loteErroUuid}/mapeamento`)
+        .set("X-CSRF-Token", csrf)
+        .send({
+          mapeamento: {
+            nome_completo: "nome",
+            documento: "cpf_cnpj",
+            fone: "telefone",
+            tipo: "tipo_pessoa",
+            papel: "papel_principal",
+          },
+        });
+      expect(resMapErro.status).toBe(200);
+
+      // Dry-run retorna erro por linha (linha 2) e NÃO grava ninguém no banco
+      const resDryRun = await agGestor
+        .post(`/api/v1/importacoes/${loteErroUuid}/validar`)
+        .set("X-CSRF-Token", csrf);
+      expect(resDryRun.status).toBe(200);
+      expect(resDryRun.body.erros).toHaveLength(1);
+      expect(resDryRun.body.erros[0].linha).toBe(3); // cabeçalho linha 1, dados linhas 2 e 3
+
+      const contagemAposDryRun = await sql<{ total: number }>`
+        SELECT count(*)::int AS total FROM public.pessoas
+      `.execute(db);
+      expect(contagemAposDryRun.rows[0]?.total).toBe(1);
+
+      // Tentar gravar lote com erro recusa
+      const resGravarComErro = await agGestor
+        .post(`/api/v1/importacoes/${loteErroUuid}/gravar`)
+        .set("X-CSRF-Token", csrf);
+      expect(resGravarComErro.status).toBe(422);
+
+      // 2. Lote válido cria apenas registros pendentes e permite desfazer se não alterados
+      const csvValido = [
+        "nome_completo;documento;fone;tipo;papel",
+        "Ana Importada;39053344705;(21) 99999-1001;PF;proprietario",
+        "Bruno Importado;11144477735;(21) 99999-1002;PF;corretor",
+      ].join("\n");
+
+      const resLoteOk = await agGestor.post("/api/v1/importacoes").set("X-CSRF-Token", csrf).send({
+        entidade: "pessoa",
+        nome_arquivo: "pessoas_ok.csv",
+        conteudo_csv: csvValido,
+      });
+      expect(resLoteOk.status).toBe(201);
+      const loteOkUuid = resLoteOk.body.uuid as string;
+
+      await agGestor
+        .put(`/api/v1/importacoes/${loteOkUuid}/mapeamento`)
+        .set("X-CSRF-Token", csrf)
+        .send({
+          mapeamento: {
+            nome_completo: "nome",
+            documento: "cpf_cnpj",
+            fone: "telefone",
+            tipo: "tipo_pessoa",
+            papel: "papel_principal",
+          },
+        });
+
+      const resValidarOk = await agGestor
+        .post(`/api/v1/importacoes/${loteOkUuid}/validar`)
+        .set("X-CSRF-Token", csrf);
+      expect(resValidarOk.status).toBe(200);
+      expect(resValidarOk.body.erros).toHaveLength(0);
+
+      const resGravarOk = await agGestor
+        .post(`/api/v1/importacoes/${loteOkUuid}/gravar`)
+        .set("X-CSRF-Token", csrf);
+      expect(resGravarOk.status).toBe(200);
+      expect(resGravarOk.body.criados).toBe(2);
+
+      // Todos os importados nasceram pendentes
+      const importadasDb = await db
+        .selectFrom("pessoas")
+        .select(["id", "pendente"])
+        .where("id", "<>", idExistente)
+        .execute();
+      expect(importadasDb).toHaveLength(2);
+      expect(importadasDb.every((p) => p.pendente)).toBe(true);
+
+      // 3. Lote válido sem alterações pode ser desfeito removendo apenas seus itens
+      const resDesfazerLimpo = await agGestor
+        .post(`/api/v1/importacoes/${loteOkUuid}/desfazer`)
+        .set("X-CSRF-Token", csrf);
+      expect(resDesfazerLimpo.status).toBe(200);
+      expect(resDesfazerLimpo.body.removidos).toBe(2);
+
+      // Pessoa existente permanece intacta!
+      const pessoasAposDesfazer = await db.selectFrom("pessoas").select("id").execute();
+      expect(pessoasAposDesfazer.map((p) => p.id)).toEqual([idExistente]);
+
+      const csvLoteAlterado = [
+        "nome_completo;documento;fone;tipo;papel",
+        "Carla Editada;12345678909;(21) 99999-1003;PF;fiador",
+      ].join("\n");
+      const resLoteAlt = await agGestor
+        .post("/api/v1/importacoes")
+        .set("X-CSRF-Token", csrf)
+        .send({ entidade: "pessoa", nome_arquivo: "alt.csv", conteudo_csv: csvLoteAlterado });
+      const loteAltUuid = resLoteAlt.body.uuid as string;
+      await agGestor
+        .put(`/api/v1/importacoes/${loteAltUuid}/mapeamento`)
+        .set("X-CSRF-Token", csrf)
+        .send({
+          mapeamento: {
+            nome_completo: "nome",
+            documento: "cpf_cnpj",
+            fone: "telefone",
+            tipo: "tipo_pessoa",
+            papel: "papel_principal",
+          },
+        });
+      await agGestor.post(`/api/v1/importacoes/${loteAltUuid}/validar`).set("X-CSRF-Token", csrf);
+      const resGrAlt = await agGestor
+        .post(`/api/v1/importacoes/${loteAltUuid}/gravar`)
+        .set("X-CSRF-Token", csrf);
+      const carlaId = resGrAlt.body.itens[0].entidade_id as number;
+
+      // Edita Carla após importação
+      await agGestor
+        .patch(`/api/v1/pessoas/${carlaId}`)
+        .set("X-CSRF-Token", csrf)
+        .send({ versao: 1, nome: "Carla Editada Depois" });
+
+      const resDesfazerAlterado = await agGestor
+        .post(`/api/v1/importacoes/${loteAltUuid}/desfazer`)
+        .set("X-CSRF-Token", csrf);
+      expect(resDesfazerAlterado.status).toBe(409);
+      expect(resDesfazerAlterado.body.erro.codigo).toBe("DEPENDENCIA");
+      expect(resDesfazerAlterado.body.erro.detalhes.itensAlterados).toHaveLength(1);
+    } finally {
+      await app.close();
+    }
+  });
+});

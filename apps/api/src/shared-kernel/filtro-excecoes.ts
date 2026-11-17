@@ -58,6 +58,7 @@ export class FiltroExcecoesGlobal implements ExceptionFilter {
           codigo: erroResolvido.codigo,
           mensagem: erroResolvido.message,
           ...(erroResolvido.campos ? { campos: erroResolvido.campos } : {}),
+          ...(erroResolvido.detalhes ? { detalhes: erroResolvido.detalhes } : {}),
           correlacao,
         },
       });

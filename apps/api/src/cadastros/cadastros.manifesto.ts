@@ -75,5 +75,31 @@ export const MANIFESTO_CADASTROS: ModuleManifest = {
       modulo: "cadastros",
       acao: "ler",
     },
+    { metodo: "POST", caminho: "/api/v1/importacoes", modulo: "cadastros", acao: "escrever" },
+    { metodo: "GET", caminho: "/api/v1/importacoes/:lote", modulo: "cadastros", acao: "escrever" },
+    {
+      metodo: "PUT",
+      caminho: "/api/v1/importacoes/:lote/mapeamento",
+      modulo: "cadastros",
+      acao: "escrever",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/importacoes/:lote/validar",
+      modulo: "cadastros",
+      acao: "escrever",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/importacoes/:lote/gravar",
+      modulo: "cadastros",
+      acao: "escrever",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/importacoes/:lote/desfazer",
+      modulo: "cadastros",
+      acao: "gerenciar",
+    },
   ],
 };

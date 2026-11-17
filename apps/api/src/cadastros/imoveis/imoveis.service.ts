@@ -8,6 +8,8 @@ import {
   type FiltroImoveisInput,
   PREFIXO_POR_TIPO_IMOVEL,
 } from "@pinciara/shared";
+import type { Transaction } from "kysely";
+import type { BancoDados } from "../../../db/types.js";
 import { type AtorAuditoria, AuditoriaService } from "../../nucleo/auditoria/auditoria.service.js";
 import { CamposPersonalizadosService } from "../../nucleo/campos-personalizados/campos-personalizados.service.js";
 import { ModulosRegistryService } from "../../nucleo/modulos.registry.js";
@@ -41,88 +43,94 @@ export class ImoveisService {
   }
 
   async criar(dados: CriarImovelInput, ator: AtorAuditoria = {}): Promise<ImovelDto> {
+    const db = this.repo.exigirBanco();
+    return db.transaction().execute((tx) => this.criarNaTransacao(tx, dados, ator));
+  }
+
+  async criarNaTransacao(
+    tx: Transaction<BancoDados>,
+    dados: CriarImovelInput,
+    ator: AtorAuditoria = {},
+  ): Promise<ImovelDto> {
     const cotas = dados.proprietarios.map((p) => p.cota_pb);
     if (!cotasSomamCemPorCento(cotas)) {
       throw new DominioErro("REGRA_NEGOCIO", "COTAS_NAO_SOMAM_100");
     }
 
     const camposValidados = await this.camposService.validarValores("imovel", dados.campos);
-    const db = this.repo.exigirBanco();
 
-    return db.transaction().execute(async (tx) => {
-      if (dados.edificio_id !== undefined && dados.edificio_id !== null) {
-        const existeEd = await this.repo.edificioExiste(dados.edificio_id, tx);
-        if (!existeEd) {
-          throw new DominioErro("NAO_ENCONTRADO", "Edifício não encontrado");
-        }
+    if (dados.edificio_id !== undefined && dados.edificio_id !== null) {
+      const existeEd = await this.repo.edificioExiste(dados.edificio_id, tx);
+      if (!existeEd) {
+        throw new DominioErro("NAO_ENCONTRADO", "Edifício não encontrado");
       }
+    }
 
-      if (dados.tipos_piso_ids.length > 0) {
-        const unicos = new Set(dados.tipos_piso_ids).size;
-        const validos = await this.repo.contarTiposPisoValidos(dados.tipos_piso_ids, tx);
-        if (validos !== unicos) {
-          throw new DominioErro("VALIDACAO", "Tipo de piso inválido", {
-            campos: { tipos_piso_ids: "Informe tipos de piso válidos" },
-          });
-        }
+    if (dados.tipos_piso_ids.length > 0) {
+      const unicos = new Set(dados.tipos_piso_ids).size;
+      const validos = await this.repo.contarTiposPisoValidos(dados.tipos_piso_ids, tx);
+      if (validos !== unicos) {
+        throw new DominioErro("VALIDACAO", "Tipo de piso inválido", {
+          campos: { tipos_piso_ids: "Informe tipos de piso válidos" },
+        });
       }
+    }
 
-      const proprietariosResolvidos: CotaProprietarioInput[] = [];
-      const idsVistos = new Set<number>();
-      for (const item of dados.proprietarios) {
-        let pessoaId: number;
-        if ("nova_pessoa" in item) {
-          if (!item.nova_pessoa.papeis.includes("proprietario")) {
-            throw new DominioErro(
-              "REGRA_NEGOCIO",
-              "Proprietário criado inline deve incluir o papel 'proprietario'",
-            );
-          }
-          const criada = await this.pessoasService.criarNaTransacao(tx, item.nova_pessoa, ator);
-          pessoaId = criada.id;
-        } else {
-          const valido = await this.repo.verificarProprietarioValido(item.pessoa_id, tx);
-          if (!valido) {
-            throw new DominioErro(
-              "REGRA_NEGOCIO",
-              `Pessoa #${item.pessoa_id} não encontrada ou sem papel de proprietário`,
-            );
-          }
-          pessoaId = item.pessoa_id;
+    const proprietariosResolvidos: CotaProprietarioInput[] = [];
+    const idsVistos = new Set<number>();
+    for (const item of dados.proprietarios) {
+      let pessoaId: number;
+      if ("nova_pessoa" in item) {
+        if (!item.nova_pessoa.papeis.includes("proprietario")) {
+          throw new DominioErro(
+            "REGRA_NEGOCIO",
+            "Proprietário criado inline deve incluir o papel 'proprietario'",
+          );
         }
-        if (idsVistos.has(pessoaId)) {
-          throw new DominioErro("REGRA_NEGOCIO", "Proprietário repetido na lista do imóvel");
+        const criada = await this.pessoasService.criarNaTransacao(tx, item.nova_pessoa, ator);
+        pessoaId = criada.id;
+      } else {
+        const valido = await this.repo.verificarProprietarioValido(item.pessoa_id, tx);
+        if (!valido) {
+          throw new DominioErro(
+            "REGRA_NEGOCIO",
+            `Pessoa #${item.pessoa_id} não encontrada ou sem papel de proprietário`,
+          );
         }
-        idsVistos.add(pessoaId);
-        proprietariosResolvidos.push({ pessoa_id: pessoaId, cota_pb: item.cota_pb });
+        pessoaId = item.pessoa_id;
       }
+      if (idsVistos.has(pessoaId)) {
+        throw new DominioErro("REGRA_NEGOCIO", "Proprietário repetido na lista do imóvel");
+      }
+      idsVistos.add(pessoaId);
+      proprietariosResolvidos.push({ pessoa_id: pessoaId, cota_pb: item.cota_pb });
+    }
 
-      const prefixo = PREFIXO_POR_TIPO_IMOVEL[dados.tipo_imovel];
-      const codigo = await gerarProximoCodigo(tx, prefixo);
+    const prefixo = PREFIXO_POR_TIPO_IMOVEL[dados.tipo_imovel];
+    const codigo = await gerarProximoCodigo(tx, prefixo);
 
-      const criado = await this.repo.inserir(
-        {
-          ...dados,
-          codigo,
-          criadoPor: ator.usuarioId ?? null,
-          proprietariosResolvidos,
-        },
-        camposValidados,
-        tx,
-      );
+    const criado = await this.repo.inserir(
+      {
+        ...dados,
+        codigo,
+        criadoPor: ator.usuarioId ?? null,
+        proprietariosResolvidos,
+      },
+      camposValidados,
+      tx,
+    );
 
-      await this.auditoria.registrar(tx, {
-        usuarioId: ator.usuarioId ?? null,
-        ip: ator.ip ?? null,
-        acao: "criar",
-        entidade: "imovel",
-        entidadeId: criado.id,
-        antes: null,
-        depois: criado,
-      });
-
-      return criado;
+    await this.auditoria.registrar(tx, {
+      usuarioId: ator.usuarioId ?? null,
+      ip: ator.ip ?? null,
+      acao: "criar",
+      entidade: "imovel",
+      entidadeId: criado.id,
+      antes: null,
+      depois: criado,
     });
+
+    return criado;
   }
 
   async definirProprietarios(
