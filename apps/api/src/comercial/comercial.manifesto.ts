@@ -71,5 +71,17 @@ export const MANIFESTO_COMERCIAL: ModuleManifest = {
       modulo: "comercial",
       acao: "gerenciar",
     },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/comercial/rodizio",
+      modulo: "comercial",
+      acao: "ler",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/comercial/sla/processar",
+      modulo: "comercial",
+      acao: "gerenciar",
+    },
   ],
 };

@@ -22,13 +22,13 @@ import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import { gerarProximoCodigo } from "../../shared-kernel/sequencias.js";
 import { marcarComoDeletado } from "../../shared-kernel/soft-delete.js";
 import { validarTransicaoFunil } from "../funil.js";
+import { HORAS_PRIMEIRO_CONTATO } from "../sla.js";
 import {
   type LeadDto,
   LeadsRepository,
   normalizarImoveisComPrioridade,
 } from "./leads.repository.js";
 
-export const HORAS_PRIMEIRO_CONTATO = 1;
 const MS_UMA_HORA = HORAS_PRIMEIRO_CONTATO * 60 * 60 * 1000;
 
 @Injectable()
