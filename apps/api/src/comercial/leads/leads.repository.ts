@@ -22,6 +22,15 @@ export interface LeadImovelDto {
   interesse: NivelInteresseImovel;
 }
 
+export interface LeadHistoricoEtapaDto {
+  id: number;
+  de_etapa: EtapaFunil;
+  para_etapa: EtapaFunil;
+  motivo: string | null;
+  usuario_id: number | null;
+  criado_em: string;
+}
+
 export interface LeadDto {
   id: number;
   codigo: string;
@@ -44,6 +53,7 @@ export interface LeadDto {
   campos: Record<string, unknown>;
   imovel_principal_id: number | null;
   imoveis: LeadImovelDto[];
+  historico_etapas: LeadHistoricoEtapaDto[];
   versao: number;
   criado_por: number | null;
   criado_em: string;
@@ -275,6 +285,13 @@ export class LeadsRepository {
       interesse: im.interesse,
     }));
 
+    const historicoRows = await conn
+      .selectFrom("lead_historico_etapas")
+      .select(["id", "de_etapa", "para_etapa", "motivo", "usuario_id", "criado_em"])
+      .where("lead_id", "=", id)
+      .orderBy("id", "desc")
+      .execute();
+
     return {
       id: row.id,
       codigo: row.codigo,
@@ -302,6 +319,14 @@ export class LeadsRepository {
       campos: (row.campos ?? {}) as Record<string, unknown>,
       imovel_principal_id: imoveis[0]?.imovel_id ?? null,
       imoveis,
+      historico_etapas: historicoRows.map((h) => ({
+        id: h.id,
+        de_etapa: h.de_etapa,
+        para_etapa: h.para_etapa,
+        motivo: h.motivo,
+        usuario_id: h.usuario_id,
+        criado_em: h.criado_em.toISOString(),
+      })),
       versao: row.versao,
       criado_por: row.criado_por,
       criado_em: row.criado_em.toISOString(),
@@ -486,5 +511,69 @@ export class LeadsRepository {
     }
 
     return this.buscarPorId(id, tx);
+  }
+
+  async bloquearParaEtapa(
+    id: number,
+    tx: Transaction<BancoDados>,
+  ): Promise<{
+    id: number;
+    tipo_registro: TipoRegistroLead;
+    etapa: EtapaFunil;
+    versao: number;
+  } | null> {
+    const row = await tx
+      .selectFrom("leads")
+      .select(["id", "tipo_registro", "etapa", "versao"])
+      .where("id", "=", id)
+      .where("deletado_em", "is", null)
+      .forUpdate()
+      .executeTakeFirst();
+    return row ?? null;
+  }
+
+  async gravarTransicaoEtapa(
+    params: {
+      id: number;
+      versao: number;
+      deEtapa: EtapaFunil;
+      paraEtapa: EtapaFunil;
+      motivoPerda: MotivoPerdaLead | null;
+      motivoDetalhe: string | null;
+      historicoMotivo: string | null;
+      usuarioId: number | null;
+    },
+    tx: Transaction<BancoDados>,
+  ): Promise<LeadDto | null> {
+    const atualizado = await tx
+      .updateTable("leads")
+      .set({
+        etapa: params.paraEtapa,
+        motivo_perda: params.motivoPerda,
+        motivo_detalhe: params.motivoDetalhe,
+        atualizado_em: new Date(),
+      })
+      .where("id", "=", params.id)
+      .where("versao", "=", params.versao)
+      .where("deletado_em", "is", null)
+      .returning("id")
+      .executeTakeFirst();
+
+    if (!atualizado) {
+      return null;
+    }
+
+    await tx
+      .insertInto("lead_historico_etapas")
+      .values({
+        lead_id: params.id,
+        de_etapa: params.deEtapa,
+        para_etapa: params.paraEtapa,
+        motivo: params.historicoMotivo,
+        usuario_id: params.usuarioId,
+      })
+      .execute();
+
+    return this.buscarPorId(params.id, tx);
   }
 }

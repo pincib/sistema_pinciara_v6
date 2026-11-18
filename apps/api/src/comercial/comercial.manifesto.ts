@@ -23,5 +23,23 @@ export const MANIFESTO_COMERCIAL: ModuleManifest = {
     { metodo: "GET", caminho: "/api/v1/leads/:id", modulo: "comercial", acao: "ler" },
     { metodo: "PATCH", caminho: "/api/v1/leads/:id", modulo: "comercial", acao: "escrever" },
     { metodo: "DELETE", caminho: "/api/v1/leads/:id", modulo: "comercial", acao: "gerenciar" },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/leads/:id/etapa",
+      modulo: "comercial",
+      acao: "escrever",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/leads/:id/perder",
+      modulo: "comercial",
+      acao: "escrever",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/leads/:id/reativar",
+      modulo: "comercial",
+      acao: "escrever",
+    },
   ],
 };

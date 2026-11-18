@@ -743,6 +743,16 @@ export interface LeadImoveisTabela {
   criado_em: Generated<Date>;
 }
 
+export interface LeadHistoricoEtapasTabela {
+  id: Generated<number>;
+  lead_id: number;
+  de_etapa: "novo" | "contato" | "visita" | "proposta" | "negociacao" | "ganho" | "perdido";
+  para_etapa: "novo" | "contato" | "visita" | "proposta" | "negociacao" | "ganho" | "perdido";
+  motivo: string | null;
+  usuario_id: number | null;
+  criado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -798,4 +808,5 @@ export interface BancoDados {
   conciliacao_itens: ConciliacaoItensTabela;
   leads: LeadsTabela;
   lead_imoveis: LeadImoveisTabela;
+  lead_historico_etapas: LeadHistoricoEtapasTabela;
 }

@@ -155,3 +155,34 @@ export const FiltroLeadsSchema = z.object({
 });
 
 export type FiltroLeadsInput = z.infer<typeof FiltroLeadsSchema>;
+
+export const ETAPAS_REATIVACAO_FUNIL = ["novo", "contato", "visita"] as const;
+export type EtapaReativacaoFunil = (typeof ETAPAS_REATIVACAO_FUNIL)[number];
+
+export const AlterarEtapaLeadSchema = z.object({
+  para: z.enum(ETAPAS_FUNIL, { error: "Etapa de funil inválida" }),
+  versao: z.number().int().positive("Versão obrigatória"),
+  motivo: z.enum(MOTIVOS_PERDA_LEAD).optional(),
+  detalhe: z.string().trim().max(500).optional(),
+});
+
+export type AlterarEtapaLeadInput = z.infer<typeof AlterarEtapaLeadSchema>;
+
+export const PerderLeadSchema = z.object({
+  versao: z.number().int().positive("Versão inválida").optional(),
+  motivo: z.enum(MOTIVOS_PERDA_LEAD, { error: "Motivo de perda inválido" }),
+  detalhe: z.string().trim().min(3, "Detalhe da perda deve ter ao menos 3 caracteres").max(500),
+});
+
+export type PerderLeadInput = z.infer<typeof PerderLeadSchema>;
+
+export const ReativarLeadSchema = z.object({
+  versao: z.number().int().positive("Versão inválida").optional(),
+  para: z
+    .enum(ETAPAS_REATIVACAO_FUNIL, {
+      error: "Reativação permitida apenas para novo, contato ou visita",
+    })
+    .default("novo"),
+});
+
+export type ReativarLeadInput = z.infer<typeof ReativarLeadSchema>;

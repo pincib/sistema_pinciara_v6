@@ -89,6 +89,15 @@ export class LeadProviders implements OnModuleInit {
         if (!atual?.deletado_em) {
           return { encontrado: false };
         }
+        const hist = await tx
+          .selectFrom("lead_historico_etapas")
+          .select("id")
+          .where("lead_id", "=", numId)
+          .limit(1)
+          .executeTakeFirst();
+        if (hist) {
+          return { encontrado: true, dependencias: ["Histórico de etapas no funil"] };
+        }
         await purgarRegistroDefinitivo(tx, "leads", numId);
         return { encontrado: true };
       },

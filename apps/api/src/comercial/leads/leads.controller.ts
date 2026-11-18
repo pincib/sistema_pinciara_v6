@@ -14,12 +14,18 @@ import {
   Req,
 } from "@nestjs/common";
 import {
+  type AlterarEtapaLeadInput,
+  AlterarEtapaLeadSchema,
   type AtualizarLeadInput,
   AtualizarLeadSchema,
   type CriarLeadInput,
   CriarLeadSchema,
   type FiltroLeadsInput,
   FiltroLeadsSchema,
+  type PerderLeadInput,
+  PerderLeadSchema,
+  type ReativarLeadInput,
+  ReativarLeadSchema,
 } from "@pinciara/shared";
 import type { RequisicaoAutenticada } from "../../nucleo/auth/sessao.guard.js";
 import { Modulo, Permite } from "../../nucleo/modulos.registry.js";
@@ -76,5 +82,38 @@ export class LeadsController {
   @Header("Cache-Control", "no-store")
   async remover(@Param("id", ParseIntPipe) id: number, @Req() req: RequisicaoAutenticada) {
     await this.leads.remover(id, atorDe(req));
+  }
+
+  @Post(":id/etapa")
+  @Permite("comercial", "escrever")
+  @Header("Cache-Control", "no-store")
+  async alterarEtapa(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(AlterarEtapaLeadSchema)) corpo: AlterarEtapaLeadInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.leads.alterarEtapa(id, corpo, atorDe(req));
+  }
+
+  @Post(":id/perder")
+  @Permite("comercial", "escrever")
+  @Header("Cache-Control", "no-store")
+  async perder(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(PerderLeadSchema)) corpo: PerderLeadInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.leads.perder(id, corpo, atorDe(req));
+  }
+
+  @Post(":id/reativar")
+  @Permite("comercial", "escrever")
+  @Header("Cache-Control", "no-store")
+  async reativar(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(ReativarLeadSchema)) corpo: ReativarLeadInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.leads.reativar(id, corpo, atorDe(req));
   }
 }

@@ -9,9 +9,9 @@ export default defineConfig({
   ],
   test: {
     environment: "node",
-    pool: "threads",
+    pool: "forks",
     fileParallelism: false,
-    isolate: true,
+    isolate: false,
     maxWorkers: 1,
     testTimeout: 30000,
     hookTimeout: 45000,

@@ -1,9 +1,14 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  type AlterarEtapaLeadInput,
   type AtualizarLeadInput,
   type CriarLeadInput,
   DominioErro,
+  type EtapaFunil,
   type FiltroLeadsInput,
+  type MotivoPerdaLead,
+  type PerderLeadInput,
+  type ReativarLeadInput,
   type TipoRegistroLead,
 } from "@pinciara/shared";
 import type { Transaction } from "kysely";
@@ -13,6 +18,7 @@ import { CamposPersonalizadosService } from "../../nucleo/campos-personalizados/
 import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import { gerarProximoCodigo } from "../../shared-kernel/sequencias.js";
 import { marcarComoDeletado } from "../../shared-kernel/soft-delete.js";
+import { validarTransicaoFunil } from "../funil.js";
 import {
   type LeadDto,
   LeadsRepository,
@@ -239,5 +245,133 @@ export class LeadsService {
         antes: { codigo: atual.codigo, nome: atual.nome },
       });
     });
+  }
+
+  private async transicionarEtapa(
+    id: number,
+    params: {
+      para: EtapaFunil;
+      versao?: number;
+      motivoPerda?: MotivoPerdaLead;
+      motivoDetalhe?: string;
+    },
+    ator: AtorAuditoria = {},
+  ): Promise<LeadDto> {
+    const db = this.repo.exigirBanco();
+    return db.transaction().execute(async (tx) => {
+      const bloqueado = await this.repo.bloquearParaEtapa(id, tx);
+      if (!bloqueado) {
+        throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
+      }
+      if (params.versao !== undefined && bloqueado.versao !== params.versao) {
+        throw new DominioErro(
+          "CONFLITO_VERSAO",
+          "Lead foi alterado por outro usuário; recarregue os dados",
+        );
+      }
+      if (bloqueado.tipo_registro !== "lead") {
+        throw new DominioErro(
+          "REGRA_NEGOCIO",
+          "Contato parcial não participa do funil; promova a lead antes de mudar a etapa",
+        );
+      }
+
+      validarTransicaoFunil(bloqueado.etapa, params.para);
+
+      let motivoPerda: MotivoPerdaLead | null = null;
+      let motivoDetalhe: string | null = null;
+      let historicoMotivo: string | null = null;
+
+      if (params.para === "perdido") {
+        const detalhe = params.motivoDetalhe?.trim() ?? "";
+        if (!params.motivoPerda || detalhe.length < 3) {
+          throw new DominioErro(
+            "VALIDACAO",
+            "Perder lead exige motivo e detalhe com ao menos 3 caracteres",
+          );
+        }
+        motivoPerda = params.motivoPerda;
+        motivoDetalhe = detalhe;
+        historicoMotivo = `${params.motivoPerda}: ${detalhe}`;
+      }
+
+      const atualizado = await this.repo.gravarTransicaoEtapa(
+        {
+          id,
+          versao: bloqueado.versao,
+          deEtapa: bloqueado.etapa,
+          paraEtapa: params.para,
+          motivoPerda,
+          motivoDetalhe,
+          historicoMotivo,
+          usuarioId: ator.usuarioId ?? null,
+        },
+        tx,
+      );
+
+      if (!atualizado) {
+        throw new DominioErro(
+          "CONFLITO_VERSAO",
+          "Lead foi alterado por outro usuário; recarregue os dados",
+        );
+      }
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "alterar",
+        entidade: "lead",
+        entidadeId: String(id),
+        antes: { etapa: bloqueado.etapa, versao: bloqueado.versao },
+        depois: {
+          etapa: atualizado.etapa,
+          versao: atualizado.versao,
+          ...(motivoPerda ? { motivo_perda: motivoPerda } : {}),
+        },
+      });
+
+      return atualizado;
+    });
+  }
+
+  async alterarEtapa(
+    id: number,
+    dados: AlterarEtapaLeadInput,
+    ator: AtorAuditoria = {},
+  ): Promise<LeadDto> {
+    return this.transicionarEtapa(
+      id,
+      {
+        para: dados.para,
+        versao: dados.versao,
+        ...(dados.motivo ? { motivoPerda: dados.motivo } : {}),
+        ...(dados.detalhe ? { motivoDetalhe: dados.detalhe } : {}),
+      },
+      ator,
+    );
+  }
+
+  async perder(id: number, dados: PerderLeadInput, ator: AtorAuditoria = {}): Promise<LeadDto> {
+    return this.transicionarEtapa(
+      id,
+      {
+        para: "perdido",
+        ...(dados.versao !== undefined ? { versao: dados.versao } : {}),
+        motivoPerda: dados.motivo,
+        motivoDetalhe: dados.detalhe,
+      },
+      ator,
+    );
+  }
+
+  async reativar(id: number, dados: ReativarLeadInput, ator: AtorAuditoria = {}): Promise<LeadDto> {
+    return this.transicionarEtapa(
+      id,
+      {
+        para: dados.para,
+        ...(dados.versao !== undefined ? { versao: dados.versao } : {}),
+      },
+      ator,
+    );
   }
 }
