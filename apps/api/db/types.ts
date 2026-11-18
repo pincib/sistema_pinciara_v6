@@ -888,6 +888,42 @@ export interface VistoriaItensTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface SegurosTabela {
+  id: Generated<number>;
+  codigo: string;
+  imovel_id: number;
+  contrato_id: number | null;
+  seguradora: string;
+  apolice: string;
+  vigencia_inicio: string;
+  vigencia_fim: string;
+  cobertura_centavos: bigint;
+  premio_centavos: bigint;
+  estado: "ativo" | "a_vencer" | "vencido" | "cancelado";
+  alerta_enviado_em: Date | null;
+  motivo_cancelamento: string | null;
+  observacoes: string | null;
+  versao: Generated<number>;
+  criado_por: number | null;
+  deletado_em: Date | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface SeguroSinistrosTabela {
+  id: Generated<number>;
+  seguro_id: number;
+  numero: string;
+  data_ocorrencia: string;
+  descricao: string;
+  valor_reclamado_centavos: bigint;
+  valor_indenizado_centavos: bigint | null;
+  estado: "aberto" | "liquidado" | "recusado";
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -953,4 +989,6 @@ export interface BancoDados {
   manutencao_orcamentos: ManutencaoOrcamentosTabela;
   vistorias: VistoriasTabela;
   vistoria_itens: VistoriaItensTabela;
+  seguros: SegurosTabela;
+  seguro_sinistros: SeguroSinistrosTabela;
 }

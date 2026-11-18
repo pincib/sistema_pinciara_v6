@@ -228,3 +228,126 @@ export const CompararVistoriasQuerySchema = z.object({
 });
 
 export type CompararVistoriasQueryInput = z.infer<typeof CompararVistoriasQuerySchema>;
+
+export const ESTADOS_SEGURO = ["ativo", "a_vencer", "vencido", "cancelado"] as const;
+export type EstadoSeguro = (typeof ESTADOS_SEGURO)[number];
+
+export const ESTADOS_SINISTRO = ["aberto", "liquidado", "recusado"] as const;
+export type EstadoSinistro = (typeof ESTADOS_SINISTRO)[number];
+
+export const CriarSeguroSchema = z
+  .object({
+    imovel_id: z.number().int().positive("Imóvel é obrigatório"),
+    contrato_id: z.number().int().positive("Contrato inválido").nullable().optional(),
+    seguradora: z.string().trim().min(2, "Seguradora obrigatória").max(160),
+    apolice: z.string().trim().min(2, "Apólice obrigatória").max(120),
+    vigencia_inicio: z.string().refine(ehDataIsoValida, "Data de início inválida (use YYYY-MM-DD)"),
+    vigencia_fim: z.string().refine(ehDataIsoValida, "Data de fim inválida (use YYYY-MM-DD)"),
+    cobertura_centavos: DinheiroStringSchema.refine(
+      (v) => BigInt(v) > 0n,
+      "Cobertura deve ser maior que zero",
+    ),
+    premio_centavos: DinheiroStringSchema.refine(
+      (v) => BigInt(v) > 0n,
+      "Prêmio deve ser maior que zero",
+    ),
+    observacoes: z.string().trim().max(2000).nullable().optional(),
+  })
+  .superRefine((dados, ctx) => {
+    if (dados.vigencia_fim <= dados.vigencia_inicio) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["vigencia_fim"],
+        message: "Vigência final deve ser posterior à vigência inicial",
+      });
+    }
+  });
+
+export type CriarSeguroInput = z.infer<typeof CriarSeguroSchema>;
+
+export const AtualizarSeguroSchema = z
+  .object({
+    versao: z.number().int().positive("Versão obrigatória"),
+    contrato_id: z.number().int().positive().nullable().optional(),
+    seguradora: z.string().trim().min(2).max(160).optional(),
+    apolice: z.string().trim().min(2).max(120).optional(),
+    vigencia_inicio: z.string().refine(ehDataIsoValida).optional(),
+    vigencia_fim: z.string().refine(ehDataIsoValida).optional(),
+    cobertura_centavos: DinheiroStringSchema.refine((v) => BigInt(v) > 0n).optional(),
+    premio_centavos: DinheiroStringSchema.refine((v) => BigInt(v) > 0n).optional(),
+    observacoes: z.string().trim().max(2000).nullable().optional(),
+  })
+  .superRefine((dados, ctx) => {
+    if (
+      dados.vigencia_inicio &&
+      dados.vigencia_fim &&
+      dados.vigencia_fim <= dados.vigencia_inicio
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["vigencia_fim"],
+        message: "Vigência final deve ser posterior à vigência inicial",
+      });
+    }
+  });
+
+export type AtualizarSeguroInput = z.infer<typeof AtualizarSeguroSchema>;
+
+export const FiltroSegurosSchema = z.object({
+  q: z.string().trim().max(120).optional(),
+  pagina: z.coerce.number().int().min(1).default(1),
+  limite: z.coerce.number().int().min(1).max(100).default(25),
+  lixeira: z
+    .enum(["true", "false"])
+    .transform((v) => v === "true")
+    .default(false),
+  imovel_id: z.coerce.number().int().positive().optional(),
+  contrato_id: z.coerce.number().int().positive().optional(),
+  estado: z.enum(ESTADOS_SEGURO).optional(),
+});
+
+export type FiltroSegurosInput = z.infer<typeof FiltroSegurosSchema>;
+
+export const SegurosAVencerQuerySchema = z.object({
+  dias: z.coerce.number().int().min(0).max(365).default(30),
+});
+
+export type SegurosAVencerQueryInput = z.infer<typeof SegurosAVencerQuerySchema>;
+
+export const CriarSinistroSeguroSchema = z.object({
+  numero: z.string().trim().min(1).max(80).optional(),
+  data_ocorrencia: z
+    .string()
+    .refine(ehDataIsoValida, "Data da ocorrência inválida (use YYYY-MM-DD)"),
+  descricao: z.string().trim().min(3, "Descrição deve ter ao menos 3 caracteres").max(2000),
+  valor_reclamado_centavos: DinheiroStringSchema.default("0"),
+});
+
+export type CriarSinistroSeguroInput = z.infer<typeof CriarSinistroSeguroSchema>;
+
+export const RenovarSeguroSchema = z
+  .object({
+    vigencia_inicio: z.string().refine(ehDataIsoValida, "Data de início inválida"),
+    vigencia_fim: z.string().refine(ehDataIsoValida, "Data de fim inválida"),
+    apolice: z.string().trim().min(2).max(120).optional(),
+    seguradora: z.string().trim().min(2).max(160).optional(),
+    cobertura_centavos: DinheiroStringSchema.refine((v) => BigInt(v) > 0n).optional(),
+    premio_centavos: DinheiroStringSchema.refine((v) => BigInt(v) > 0n).optional(),
+  })
+  .superRefine((dados, ctx) => {
+    if (dados.vigencia_fim <= dados.vigencia_inicio) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["vigencia_fim"],
+        message: "Vigência final deve ser posterior à vigência inicial",
+      });
+    }
+  });
+
+export type RenovarSeguroInput = z.infer<typeof RenovarSeguroSchema>;
+
+export const CancelarSeguroSchema = z.object({
+  motivo: z.string().trim().min(3, "Motivo deve ter ao menos 3 caracteres").max(1000).optional(),
+});
+
+export type CancelarSeguroInput = z.infer<typeof CancelarSeguroSchema>;
