@@ -1,5 +1,6 @@
 export * from "./anexos.schemas.js";
 export * from "./campos-personalizados.js";
+export * from "./conciliacao.schemas.js";
 export * from "./contratos.schemas.js";
 export * from "./datas.js";
 export * from "./dinheiro.js";

@@ -668,6 +668,19 @@ export interface GradeMarcasTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface ArquivosBancariosTabela {
+  id: Generated<number>;
+  nome_arquivo: string;
+  formato: string;
+  hash_sha256: string;
+  banco_codigo: string | null;
+  total_linhas: number;
+  candidatas_baixa: number;
+  ignoradas: number;
+  enviado_por: number | null;
+  criado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -719,4 +732,5 @@ export interface BancoDados {
   regua_notificacoes: ReguaNotificacoesTabela;
   fechamentos_mes: FechamentosMesTabela;
   grade_marcas: GradeMarcasTabela;
+  arquivos_bancarios: ArquivosBancariosTabela;
 }

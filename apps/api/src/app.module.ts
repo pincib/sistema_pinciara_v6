@@ -10,6 +10,8 @@ import { MANIFESTO_ANEXOS } from "./anexos/anexos.manifesto.js";
 import { AnexosModule } from "./anexos/anexos.module.js";
 import { MANIFESTO_CADASTROS } from "./cadastros/cadastros.manifesto.js";
 import { CadastrosModule } from "./cadastros/cadastros.module.js";
+import { MANIFESTO_CONCILIACAO } from "./conciliacao/conciliacao.manifesto.js";
+import { ConciliacaoModule } from "./conciliacao/conciliacao.module.js";
 import { MANIFESTO_CONTRATOS } from "./contratos/contratos.manifesto.js";
 import { ContratosModule } from "./contratos/contratos.module.js";
 import { MANIFESTO_FINANCEIRO } from "./financeiro/financeiro.manifesto.js";
@@ -133,6 +135,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     AnexosModule,
     ContratosModule,
     FinanceiroModule,
+    ConciliacaoModule,
   ],
   controllers: [HealthController],
   providers: [
@@ -147,6 +150,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     AnexosModule,
     ContratosModule,
     FinanceiroModule,
+    ConciliacaoModule,
   ],
 })
 export class AppModule implements NestModule, OnModuleInit {
@@ -162,6 +166,7 @@ export class AppModule implements NestModule, OnModuleInit {
       MANIFESTO_ANEXOS,
       MANIFESTO_CONTRATOS,
       MANIFESTO_FINANCEIRO,
+      MANIFESTO_CONCILIACAO,
     ]);
   }
 

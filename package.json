@@ -7,7 +7,7 @@
     "lint": "biome check .",
     "format": "biome format --write .",
     "typecheck": "pnpm -r --if-present typecheck && tsc --noEmit -p tsconfig.tools.json",
-    "test": "pnpm -r --if-present test && vitest run tools",
+    "test": "pnpm -r --workspace-concurrency=1 --if-present test && vitest run tools",
     "test:e2e": "playwright test",
     "check:float": "node tools/check-no-float.ts",
     "qualidade": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:float",
