@@ -941,6 +941,20 @@ export interface TributosImovelTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface TrocasTitularidadeTabela {
+  id: Generated<number>;
+  imovel_id: number;
+  contrato_id: number;
+  concessionaria: "luz" | "agua" | "gas" | "outra";
+  protocolo: string | null;
+  estado: "pendente" | "em_andamento" | "concluida" | "indeferida";
+  justificativa: string | null;
+  observacoes: string | null;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -1009,4 +1023,5 @@ export interface BancoDados {
   seguros: SegurosTabela;
   seguro_sinistros: SeguroSinistrosTabela;
   tributos_imovel: TributosImovelTabela;
+  trocas_titularidade: TrocasTitularidadeTabela;
 }

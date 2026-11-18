@@ -124,5 +124,18 @@ export const MANIFESTO_OPERACOES: ModuleManifest = {
       modulo: "operacoes",
       acao: "ler",
     },
+    { metodo: "GET", caminho: "/api/v1/trocas-titularidade", modulo: "operacoes", acao: "ler" },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/trocas-titularidade",
+      modulo: "operacoes",
+      acao: "escrever",
+    },
+    {
+      metodo: "PATCH",
+      caminho: "/api/v1/trocas-titularidade/:id/status",
+      modulo: "operacoes",
+      acao: "escrever",
+    },
   ],
 };

@@ -412,3 +412,55 @@ export const RelatorioTributosQuerySchema = z.object({
 });
 
 export type RelatorioTributosQueryInput = z.infer<typeof RelatorioTributosQuerySchema>;
+
+export const CONCESSIONARIAS_TITULARIDADE = ["luz", "agua", "gas", "outra"] as const;
+export type ConcessionariaTitularidade = (typeof CONCESSIONARIAS_TITULARIDADE)[number];
+
+export const ESTADOS_TROCA_TITULARIDADE = [
+  "pendente",
+  "em_andamento",
+  "concluida",
+  "indeferida",
+] as const;
+export type EstadoTrocaTitularidade = (typeof ESTADOS_TROCA_TITULARIDADE)[number];
+
+export const CriarTrocaTitularidadeSchema = z.object({
+  imovel_id: z.number().int().positive("Imóvel é obrigatório"),
+  contrato_id: z.number().int().positive("Contrato é obrigatório"),
+  concessionaria: z.enum(CONCESSIONARIAS_TITULARIDADE, { error: "Concessionária inválida" }),
+  protocolo: z.string().trim().min(1).max(120).nullable().optional(),
+  observacoes: z.string().trim().max(1000).nullable().optional(),
+});
+
+export type CriarTrocaTitularidadeInput = z.infer<typeof CriarTrocaTitularidadeSchema>;
+
+export const FiltroTrocasTitularidadeSchema = z.object({
+  imovel_id: z.coerce.number().int().positive().optional(),
+  contrato_id: z.coerce.number().int().positive().optional(),
+  concessionaria: z.enum(CONCESSIONARIAS_TITULARIDADE).optional(),
+  estado: z.enum(ESTADOS_TROCA_TITULARIDADE).optional(),
+  pagina: z.coerce.number().int().min(1).default(1),
+  limite: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export type FiltroTrocasTitularidadeInput = z.infer<typeof FiltroTrocasTitularidadeSchema>;
+
+export const AlterarStatusTrocaTitularidadeSchema = z
+  .object({
+    estado: z.enum(ESTADOS_TROCA_TITULARIDADE, { error: "Estado inválido" }),
+    protocolo: z.string().trim().min(1).max(120).optional(),
+    justificativa: z.string().trim().max(1000).optional(),
+  })
+  .superRefine((dados, ctx) => {
+    if (dados.estado === "indeferida" && (!dados.justificativa || dados.justificativa.length < 3)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["justificativa"],
+        message: "Indeferimento exige justificativa com ao menos 3 caracteres",
+      });
+    }
+  });
+
+export type AlterarStatusTrocaTitularidadeInput = z.infer<
+  typeof AlterarStatusTrocaTitularidadeSchema
+>;
