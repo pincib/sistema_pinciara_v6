@@ -17,6 +17,8 @@ import { ContratosModule } from "./contratos/contratos.module.js";
 import { MANIFESTO_FINANCEIRO } from "./financeiro/financeiro.manifesto.js";
 import { FinanceiroModule } from "./financeiro/financeiro.module.js";
 import { HealthController } from "./health/health.controller.js";
+import { MANIFESTO_INTEGRACOES } from "./integracoes/integracoes.manifesto.js";
+import { IntegracoesModule } from "./integracoes/integracoes.module.js";
 import { SessaoGuard } from "./nucleo/auth/sessao.guard.js";
 import {
   type ModuleManifest,
@@ -136,6 +138,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     ContratosModule,
     FinanceiroModule,
     ConciliacaoModule,
+    IntegracoesModule,
   ],
   controllers: [HealthController],
   providers: [
@@ -151,6 +154,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     ContratosModule,
     FinanceiroModule,
     ConciliacaoModule,
+    IntegracoesModule,
   ],
 })
 export class AppModule implements NestModule, OnModuleInit {
@@ -167,6 +171,7 @@ export class AppModule implements NestModule, OnModuleInit {
       MANIFESTO_CONTRATOS,
       MANIFESTO_FINANCEIRO,
       MANIFESTO_CONCILIACAO,
+      MANIFESTO_INTEGRACOES,
     ]);
   }
 
