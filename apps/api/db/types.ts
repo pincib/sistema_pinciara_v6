@@ -753,6 +753,42 @@ export interface LeadHistoricoEtapasTabela {
   criado_em: Generated<Date>;
 }
 
+export interface LeadInteracoesTabela {
+  id: Generated<number>;
+  lead_id: number;
+  canal: "telefone" | "whatsapp" | "email" | "presencial" | "portal";
+  direcao: "recebida" | "realizada";
+  resultado: string;
+  realizada_em: Generated<Date>;
+  usuario_id: number | null;
+  criado_em: Generated<Date>;
+}
+
+export interface LeadFollowupsTabela {
+  id: Generated<number>;
+  lead_id: number;
+  tipo: "ligacao" | "telefone" | "whatsapp" | "email" | "visita" | "retorno" | "outro";
+  data_agendada: string;
+  observacao: string | null;
+  status: "pendente" | "concluido" | "cancelado";
+  usuario_id: number | null;
+  concluido_em: Date | null;
+  criado_em: Generated<Date>;
+}
+
+export interface LeadReatribuicoesTabela {
+  id: Generated<number>;
+  lead_id: number;
+  de_corretor_id: number | null;
+  para_corretor_id: number;
+  de_usuario_id: number | null;
+  para_usuario_id: number | null;
+  motivo: string;
+  origem: "manual" | "sla";
+  autor_usuario_id: number | null;
+  criado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -809,4 +845,7 @@ export interface BancoDados {
   leads: LeadsTabela;
   lead_imoveis: LeadImoveisTabela;
   lead_historico_etapas: LeadHistoricoEtapasTabela;
+  lead_interacoes: LeadInteracoesTabela;
+  lead_followups: LeadFollowupsTabela;
+  lead_reatribuicoes: LeadReatribuicoesTabela;
 }

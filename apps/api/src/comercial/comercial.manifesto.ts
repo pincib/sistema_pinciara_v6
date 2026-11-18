@@ -41,5 +41,35 @@ export const MANIFESTO_COMERCIAL: ModuleManifest = {
       modulo: "comercial",
       acao: "escrever",
     },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/leads/:id/interacoes",
+      modulo: "comercial",
+      acao: "escrever",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/leads/:id/follow-ups",
+      modulo: "comercial",
+      acao: "escrever",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/follow-ups/:id/concluir",
+      modulo: "comercial",
+      acao: "escrever",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/follow-ups/:id/cancelar",
+      modulo: "comercial",
+      acao: "escrever",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/leads/:id/reatribuir",
+      modulo: "comercial",
+      acao: "gerenciar",
+    },
   ],
 };

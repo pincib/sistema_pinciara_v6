@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ehDataIsoValida } from "./datas.js";
 import { normalizarTelefoneBr } from "./documentos.js";
 import { DinheiroStringSchema } from "./pessoas.schemas.js";
 
@@ -186,3 +187,70 @@ export const ReativarLeadSchema = z.object({
 });
 
 export type ReativarLeadInput = z.infer<typeof ReativarLeadSchema>;
+
+export const CANAIS_INTERACAO_LEAD = [
+  "telefone",
+  "whatsapp",
+  "email",
+  "presencial",
+  "portal",
+] as const;
+export type CanalInteracaoLead = (typeof CANAIS_INTERACAO_LEAD)[number];
+
+export const DIRECOES_INTERACAO_LEAD = ["recebida", "realizada"] as const;
+export type DirecaoInteracaoLead = (typeof DIRECOES_INTERACAO_LEAD)[number];
+
+export const TIPOS_FOLLOWUP_LEAD = [
+  "ligacao",
+  "telefone",
+  "whatsapp",
+  "email",
+  "visita",
+  "retorno",
+  "outro",
+] as const;
+export type TipoFollowUpLead = (typeof TIPOS_FOLLOWUP_LEAD)[number];
+
+export const STATUS_FOLLOWUP_LEAD = ["pendente", "concluido", "cancelado"] as const;
+export type StatusFollowUpLead = (typeof STATUS_FOLLOWUP_LEAD)[number];
+
+export const RegistrarInteracaoLeadSchema = z.object({
+  canal: z.enum(CANAIS_INTERACAO_LEAD, { error: "Canal de interação inválido" }),
+  direcao: z.enum(DIRECOES_INTERACAO_LEAD, { error: "Direção inválida" }),
+  resultado: z.string().trim().min(1, "Resultado da interação é obrigatório").max(1000),
+  realizada_em: z.string().datetime({ message: "Data/hora inválida (use ISO 8601)" }).optional(),
+});
+
+export type RegistrarInteracaoLeadInput = z.infer<typeof RegistrarInteracaoLeadSchema>;
+
+export const CriarFollowUpLeadSchema = z.object({
+  tipo: z.enum(TIPOS_FOLLOWUP_LEAD, { error: "Tipo de follow-up inválido" }),
+  data_agendada: z.string().refine(ehDataIsoValida, "Data agendada inválida (use YYYY-MM-DD)"),
+  observacao: z.string().trim().max(500).nullable().optional(),
+});
+
+export type CriarFollowUpLeadInput = z.infer<typeof CriarFollowUpLeadSchema>;
+
+export const ReatribuirLeadSchema = z
+  .object({
+    corretorId: z.number().int().positive("Corretor inválido").optional(),
+    corretor_id: z.number().int().positive("Corretor inválido").optional(),
+    motivo: z.string().trim().min(3, "Motivo deve ter ao menos 3 caracteres").max(500),
+    versao: z.number().int().positive("Versão inválida").optional(),
+  })
+  .superRefine((dados, ctx) => {
+    if (!dados.corretorId && !dados.corretor_id) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["corretorId"],
+        message: "Corretor de destino é obrigatório",
+      });
+    }
+  })
+  .transform((dados) => ({
+    corretorId: (dados.corretorId ?? dados.corretor_id) as number,
+    motivo: dados.motivo,
+    ...(dados.versao !== undefined ? { versao: dados.versao } : {}),
+  }));
+
+export type ReatribuirLeadInput = z.infer<typeof ReatribuirLeadSchema>;

@@ -12,12 +12,15 @@ import {
   Post,
   Query,
   Req,
+  Res,
 } from "@nestjs/common";
 import {
   type AlterarEtapaLeadInput,
   AlterarEtapaLeadSchema,
   type AtualizarLeadInput,
   AtualizarLeadSchema,
+  type CriarFollowUpLeadInput,
+  CriarFollowUpLeadSchema,
   type CriarLeadInput,
   CriarLeadSchema,
   type FiltroLeadsInput,
@@ -26,7 +29,12 @@ import {
   PerderLeadSchema,
   type ReativarLeadInput,
   ReativarLeadSchema,
+  type ReatribuirLeadInput,
+  ReatribuirLeadSchema,
+  type RegistrarInteracaoLeadInput,
+  RegistrarInteracaoLeadSchema,
 } from "@pinciara/shared";
+import type { Response } from "express";
 import type { RequisicaoAutenticada } from "../../nucleo/auth/sessao.guard.js";
 import { Modulo, Permite } from "../../nucleo/modulos.registry.js";
 import { ZodValidationPipe } from "../../shared-kernel/zod-validacao.pipe.js";
@@ -115,5 +123,41 @@ export class LeadsController {
     @Req() req: RequisicaoAutenticada,
   ) {
     return this.leads.reativar(id, corpo, atorDe(req));
+  }
+
+  @Post(":id/interacoes")
+  @Permite("comercial", "escrever")
+  @Header("Cache-Control", "no-store")
+  async registrarInteracao(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(RegistrarInteracaoLeadSchema)) corpo: RegistrarInteracaoLeadInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.leads.registrarInteracao(id, corpo, atorDe(req));
+  }
+
+  @Post(":id/follow-ups")
+  @Permite("comercial", "escrever")
+  @Header("Cache-Control", "no-store")
+  async criarFollowUp(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(CriarFollowUpLeadSchema)) corpo: CriarFollowUpLeadInput,
+    @Req() req: RequisicaoAutenticada,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const resultado = await this.leads.criarFollowUp(id, corpo, atorDe(req));
+    res.status(resultado.duplicado ? 200 : 201);
+    return resultado;
+  }
+
+  @Post(":id/reatribuir")
+  @Permite("comercial", "gerenciar")
+  @Header("Cache-Control", "no-store")
+  async reatribuir(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(ReatribuirLeadSchema)) corpo: ReatribuirLeadInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.leads.reatribuir(id, corpo, atorDe(req));
   }
 }

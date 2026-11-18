@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import {
   type AlterarEtapaLeadInput,
   type AtualizarLeadInput,
+  type CriarFollowUpLeadInput,
   type CriarLeadInput,
   DominioErro,
   type EtapaFunil,
@@ -9,6 +10,8 @@ import {
   type MotivoPerdaLead,
   type PerderLeadInput,
   type ReativarLeadInput,
+  type ReatribuirLeadInput,
+  type RegistrarInteracaoLeadInput,
   type TipoRegistroLead,
 } from "@pinciara/shared";
 import type { Transaction } from "kysely";
@@ -373,5 +376,184 @@ export class LeadsService {
       },
       ator,
     );
+  }
+
+  async registrarInteracao(
+    id: number,
+    dados: RegistrarInteracaoLeadInput,
+    ator: AtorAuditoria = {},
+  ) {
+    const db = this.repo.exigirBanco();
+    const realizadaEm = dados.realizada_em ? new Date(dados.realizada_em) : this.relogio.agora();
+
+    return db.transaction().execute(async (tx) => {
+      const bloqueado = await this.repo.bloquearParaEtapa(id, tx);
+      if (!bloqueado) {
+        throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
+      }
+
+      const resultado = await this.repo.inserirInteracao(
+        {
+          leadId: id,
+          canal: dados.canal,
+          direcao: dados.direcao,
+          resultado: dados.resultado,
+          realizadaEm,
+          usuarioId: ator.usuarioId ?? null,
+          atualizarPrimeiroContato: bloqueado.data_primeiro_contato === null,
+        },
+        tx,
+      );
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "criar",
+        entidade: "lead_interacao",
+        entidadeId: String(resultado.interacao.id),
+        depois: {
+          lead_id: id,
+          canal: dados.canal,
+          direcao: dados.direcao,
+          primeiro_contato: bloqueado.data_primeiro_contato === null,
+        },
+      });
+
+      return resultado;
+    });
+  }
+
+  async criarFollowUp(id: number, dados: CriarFollowUpLeadInput, ator: AtorAuditoria = {}) {
+    const db = this.repo.exigirBanco();
+    return db.transaction().execute(async (tx) => {
+      const bloqueado = await this.repo.bloquearParaEtapa(id, tx);
+      if (!bloqueado) {
+        throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
+      }
+
+      const resultado = await this.repo.criarOuObterFollowUp(
+        {
+          leadId: id,
+          tipo: dados.tipo,
+          dataAgendada: dados.data_agendada,
+          observacao: dados.observacao ?? null,
+          usuarioId: ator.usuarioId ?? null,
+        },
+        tx,
+      );
+
+      if (!resultado.duplicado) {
+        await this.auditoria.registrar(tx, {
+          usuarioId: ator.usuarioId ?? null,
+          ip: ator.ip ?? null,
+          acao: "criar",
+          entidade: "lead_followup",
+          entidadeId: String(resultado.followup.id),
+          depois: {
+            lead_id: id,
+            tipo: dados.tipo,
+            data_agendada: dados.data_agendada,
+          },
+        });
+      }
+
+      return resultado;
+    });
+  }
+
+  async alterarStatusFollowUp(
+    followUpId: number,
+    novoStatus: "concluido" | "cancelado",
+    ator: AtorAuditoria = {},
+  ) {
+    const db = this.repo.exigirBanco();
+    const agora = this.relogio.agora();
+    return db.transaction().execute(async (tx) => {
+      const { anterior, atual } = await this.repo.atualizarStatusFollowUp(
+        followUpId,
+        novoStatus,
+        agora,
+        tx,
+      );
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "alterar",
+        entidade: "lead_followup",
+        entidadeId: String(followUpId),
+        antes: { status: anterior.status },
+        depois: { status: atual.status },
+      });
+
+      return atual;
+    });
+  }
+
+  async reatribuir(
+    id: number,
+    dados: ReatribuirLeadInput,
+    ator: AtorAuditoria = {},
+  ): Promise<LeadDto> {
+    const db = this.repo.exigirBanco();
+    return db.transaction().execute(async (tx) => {
+      const bloqueado = await this.repo.bloquearParaEtapa(id, tx);
+      if (!bloqueado) {
+        throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
+      }
+      if (dados.versao !== undefined && bloqueado.versao !== dados.versao) {
+        throw new DominioErro(
+          "CONFLITO_VERSAO",
+          "Lead foi alterado por outro usuário; recarregue os dados",
+        );
+      }
+
+      const corretorValido = await this.repo.corretorElegivelExiste(dados.corretorId, tx);
+      if (!corretorValido) {
+        throw new DominioErro("VALIDACAO", "Corretor de destino inválido ou pendente", {
+          campos: { corretorId: "Corretor não encontrado ou inelegível" },
+        });
+      }
+
+      if (bloqueado.corretor_id === dados.corretorId) {
+        throw new DominioErro("REGRA_NEGOCIO", "Lead já está atribuído a este corretor");
+      }
+
+      const atualizado = await this.repo.reatribuirCorretor(
+        {
+          id,
+          versao: bloqueado.versao,
+          deCorretorId: bloqueado.corretor_id,
+          paraCorretorId: dados.corretorId,
+          motivo: dados.motivo,
+          origem: "manual",
+          autorUsuarioId: ator.usuarioId ?? null,
+        },
+        tx,
+      );
+
+      if (!atualizado) {
+        throw new DominioErro(
+          "CONFLITO_VERSAO",
+          "Lead foi alterado por outro usuário; recarregue os dados",
+        );
+      }
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "alterar",
+        entidade: "lead",
+        entidadeId: String(id),
+        antes: { corretor_id: bloqueado.corretor_id, versao: bloqueado.versao },
+        depois: {
+          corretor_id: atualizado.corretor_id,
+          motivo_reatribuicao: dados.motivo,
+          versao: atualizado.versao,
+        },
+      });
+
+      return atualizado;
+    });
   }
 }

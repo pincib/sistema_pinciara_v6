@@ -1,5 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  type CanalInteracaoLead,
+  type DirecaoInteracaoLead,
   DominioErro,
   ETAPAS_FUNIL,
   type EtapaFunil,
@@ -7,7 +9,9 @@ import {
   type LeadImovelInput,
   type MotivoPerdaLead,
   type NivelInteresseImovel,
+  type StatusFollowUpLead,
   type StatusSlaLead,
+  type TipoFollowUpLead,
   type TipoRegistroLead,
 } from "@pinciara/shared";
 import { type Kysely, sql, type Transaction } from "kysely";
@@ -28,6 +32,42 @@ export interface LeadHistoricoEtapaDto {
   para_etapa: EtapaFunil;
   motivo: string | null;
   usuario_id: number | null;
+  criado_em: string;
+}
+
+export interface LeadInteracaoDto {
+  id: number;
+  lead_id: number;
+  canal: CanalInteracaoLead;
+  direcao: DirecaoInteracaoLead;
+  resultado: string;
+  realizada_em: string;
+  usuario_id: number | null;
+  criado_em: string;
+}
+
+export interface LeadFollowUpDto {
+  id: number;
+  lead_id: number;
+  tipo: TipoFollowUpLead;
+  data_agendada: string;
+  observacao: string | null;
+  status: StatusFollowUpLead;
+  usuario_id: number | null;
+  concluido_em: string | null;
+  criado_em: string;
+}
+
+export interface LeadReatribuicaoDto {
+  id: number;
+  lead_id: number;
+  de_corretor_id: number | null;
+  para_corretor_id: number;
+  de_usuario_id: number | null;
+  para_usuario_id: number | null;
+  motivo: string;
+  origem: "manual" | "sla";
+  autor_usuario_id: number | null;
   criado_em: string;
 }
 
@@ -54,6 +94,9 @@ export interface LeadDto {
   imovel_principal_id: number | null;
   imoveis: LeadImovelDto[];
   historico_etapas: LeadHistoricoEtapaDto[];
+  interacoes: LeadInteracaoDto[];
+  follow_ups: LeadFollowUpDto[];
+  reatribuicoes: LeadReatribuicaoDto[];
   versao: number;
   criado_por: number | null;
   criado_em: string;
@@ -292,6 +335,59 @@ export class LeadsRepository {
       .orderBy("id", "desc")
       .execute();
 
+    const interacoesRows = await conn
+      .selectFrom("lead_interacoes")
+      .select([
+        "id",
+        "lead_id",
+        "canal",
+        "direcao",
+        "resultado",
+        "realizada_em",
+        "usuario_id",
+        "criado_em",
+      ])
+      .where("lead_id", "=", id)
+      .orderBy("realizada_em", "desc")
+      .orderBy("id", "desc")
+      .execute();
+
+    const followUpsRows = await conn
+      .selectFrom("lead_followups")
+      .select([
+        "id",
+        "lead_id",
+        "tipo",
+        sql<string>`to_char(data_agendada, 'YYYY-MM-DD')`.as("data_agendada"),
+        "observacao",
+        "status",
+        "usuario_id",
+        "concluido_em",
+        "criado_em",
+      ])
+      .where("lead_id", "=", id)
+      .orderBy("data_agendada", "asc")
+      .orderBy("id", "asc")
+      .execute();
+
+    const reatribuicoesRows = await conn
+      .selectFrom("lead_reatribuicoes")
+      .select([
+        "id",
+        "lead_id",
+        "de_corretor_id",
+        "para_corretor_id",
+        "de_usuario_id",
+        "para_usuario_id",
+        "motivo",
+        "origem",
+        "autor_usuario_id",
+        "criado_em",
+      ])
+      .where("lead_id", "=", id)
+      .orderBy("id", "desc")
+      .execute();
+
     return {
       id: row.id,
       codigo: row.codigo,
@@ -326,6 +422,39 @@ export class LeadsRepository {
         motivo: h.motivo,
         usuario_id: h.usuario_id,
         criado_em: h.criado_em.toISOString(),
+      })),
+      interacoes: interacoesRows.map((i) => ({
+        id: i.id,
+        lead_id: i.lead_id,
+        canal: i.canal,
+        direcao: i.direcao,
+        resultado: i.resultado,
+        realizada_em: i.realizada_em.toISOString(),
+        usuario_id: i.usuario_id,
+        criado_em: i.criado_em.toISOString(),
+      })),
+      follow_ups: followUpsRows.map((f) => ({
+        id: f.id,
+        lead_id: f.lead_id,
+        tipo: f.tipo,
+        data_agendada: f.data_agendada,
+        observacao: f.observacao,
+        status: f.status,
+        usuario_id: f.usuario_id,
+        concluido_em: f.concluido_em ? f.concluido_em.toISOString() : null,
+        criado_em: f.criado_em.toISOString(),
+      })),
+      reatribuicoes: reatribuicoesRows.map((r) => ({
+        id: r.id,
+        lead_id: r.lead_id,
+        de_corretor_id: r.de_corretor_id,
+        para_corretor_id: r.para_corretor_id,
+        de_usuario_id: r.de_usuario_id,
+        para_usuario_id: r.para_usuario_id,
+        motivo: r.motivo,
+        origem: r.origem,
+        autor_usuario_id: r.autor_usuario_id,
+        criado_em: r.criado_em.toISOString(),
       })),
       versao: row.versao,
       criado_por: row.criado_por,
@@ -520,16 +649,320 @@ export class LeadsRepository {
     id: number;
     tipo_registro: TipoRegistroLead;
     etapa: EtapaFunil;
+    corretor_id: number | null;
+    data_primeiro_contato: Date | null;
+    status_sla: StatusSlaLead;
+    data_limite_sla: Date | null;
     versao: number;
   } | null> {
     const row = await tx
       .selectFrom("leads")
-      .select(["id", "tipo_registro", "etapa", "versao"])
+      .select([
+        "id",
+        "tipo_registro",
+        "etapa",
+        "corretor_id",
+        "data_primeiro_contato",
+        "status_sla",
+        "data_limite_sla",
+        "versao",
+      ])
       .where("id", "=", id)
       .where("deletado_em", "is", null)
       .forUpdate()
       .executeTakeFirst();
     return row ?? null;
+  }
+
+  async obterUsuarioIdCorretor(
+    corretorPessoaId: number | null,
+    tx: Transaction<BancoDados>,
+  ): Promise<number | null> {
+    if (!corretorPessoaId) {
+      return null;
+    }
+    const row = await tx
+      .selectFrom("pessoa_corretor")
+      .select("usuario_id")
+      .where("pessoa_id", "=", corretorPessoaId)
+      .executeTakeFirst();
+    return row?.usuario_id ?? null;
+  }
+
+  async inserirInteracao(
+    params: {
+      leadId: number;
+      canal: CanalInteracaoLead;
+      direcao: DirecaoInteracaoLead;
+      resultado: string;
+      realizadaEm: Date;
+      usuarioId: number | null;
+      atualizarPrimeiroContato: boolean;
+    },
+    tx: Transaction<BancoDados>,
+  ): Promise<{ interacao: LeadInteracaoDto; lead: LeadDto }> {
+    const inserida = await tx
+      .insertInto("lead_interacoes")
+      .values({
+        lead_id: params.leadId,
+        canal: params.canal,
+        direcao: params.direcao,
+        resultado: params.resultado,
+        realizada_em: params.realizadaEm,
+        usuario_id: params.usuarioId,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+
+    if (params.atualizarPrimeiroContato) {
+      await tx
+        .updateTable("leads")
+        .set({
+          data_primeiro_contato: params.realizadaEm,
+          status_sla: "cumprido",
+          atualizado_em: new Date(),
+        })
+        .where("id", "=", params.leadId)
+        .execute();
+    }
+
+    const lead = await this.buscarPorId(params.leadId, tx);
+    if (!lead) {
+      throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
+    }
+
+    return {
+      interacao: {
+        id: inserida.id,
+        lead_id: inserida.lead_id,
+        canal: inserida.canal,
+        direcao: inserida.direcao,
+        resultado: inserida.resultado,
+        realizada_em: inserida.realizada_em.toISOString(),
+        usuario_id: inserida.usuario_id,
+        criado_em: inserida.criado_em.toISOString(),
+      },
+      lead,
+    };
+  }
+
+  async criarOuObterFollowUp(
+    params: {
+      leadId: number;
+      tipo: TipoFollowUpLead;
+      dataAgendada: string;
+      observacao: string | null;
+      usuarioId: number | null;
+    },
+    tx: Transaction<BancoDados>,
+  ): Promise<{ followup: LeadFollowUpDto; duplicado: boolean }> {
+    const inserido = await tx
+      .insertInto("lead_followups")
+      .values({
+        lead_id: params.leadId,
+        tipo: params.tipo,
+        data_agendada: params.dataAgendada,
+        observacao: params.observacao,
+        status: "pendente",
+        usuario_id: params.usuarioId,
+        concluido_em: null,
+      })
+      .onConflict((oc) => oc.columns(["lead_id", "data_agendada", "tipo"]).doNothing())
+      .returning([
+        "id",
+        "lead_id",
+        "tipo",
+        sql<string>`to_char(data_agendada, 'YYYY-MM-DD')`.as("data_agendada"),
+        "observacao",
+        "status",
+        "usuario_id",
+        "concluido_em",
+        "criado_em",
+      ])
+      .executeTakeFirst();
+
+    if (inserido) {
+      return {
+        duplicado: false,
+        followup: {
+          id: inserido.id,
+          lead_id: inserido.lead_id,
+          tipo: inserido.tipo,
+          data_agendada: inserido.data_agendada,
+          observacao: inserido.observacao,
+          status: inserido.status,
+          usuario_id: inserido.usuario_id,
+          concluido_em: null,
+          criado_em: inserido.criado_em.toISOString(),
+        },
+      };
+    }
+
+    const existente = await tx
+      .selectFrom("lead_followups")
+      .select([
+        "id",
+        "lead_id",
+        "tipo",
+        sql<string>`to_char(data_agendada, 'YYYY-MM-DD')`.as("data_agendada"),
+        "observacao",
+        "status",
+        "usuario_id",
+        "concluido_em",
+        "criado_em",
+      ])
+      .where("lead_id", "=", params.leadId)
+      .where("data_agendada", "=", params.dataAgendada)
+      .where("tipo", "=", params.tipo)
+      .executeTakeFirstOrThrow();
+
+    return {
+      duplicado: true,
+      followup: {
+        id: existente.id,
+        lead_id: existente.lead_id,
+        tipo: existente.tipo,
+        data_agendada: existente.data_agendada,
+        observacao: existente.observacao,
+        status: existente.status,
+        usuario_id: existente.usuario_id,
+        concluido_em: existente.concluido_em ? existente.concluido_em.toISOString() : null,
+        criado_em: existente.criado_em.toISOString(),
+      },
+    };
+  }
+
+  async atualizarStatusFollowUp(
+    id: number,
+    novoStatus: "concluido" | "cancelado",
+    agora: Date,
+    tx: Transaction<BancoDados>,
+  ): Promise<{ anterior: LeadFollowUpDto; atual: LeadFollowUpDto }> {
+    const row = await tx
+      .selectFrom("lead_followups as f")
+      .innerJoin("leads as l", "l.id", "f.lead_id")
+      .select([
+        "f.id",
+        "f.lead_id",
+        "f.tipo",
+        sql<string>`to_char(f.data_agendada, 'YYYY-MM-DD')`.as("data_agendada"),
+        "f.observacao",
+        "f.status",
+        "f.usuario_id",
+        "f.concluido_em",
+        "f.criado_em",
+      ])
+      .where("f.id", "=", id)
+      .where("l.deletado_em", "is", null)
+      .forUpdate()
+      .executeTakeFirst();
+
+    if (!row) {
+      throw new DominioErro("NAO_ENCONTRADO", "Follow-up não encontrado");
+    }
+
+    if (row.status !== "pendente") {
+      throw new DominioErro("REGRA_NEGOCIO", `Follow-up já está com status ${row.status}`);
+    }
+
+    const atualizado = await tx
+      .updateTable("lead_followups")
+      .set({
+        status: novoStatus,
+        concluido_em: agora,
+      })
+      .where("id", "=", id)
+      .returning([
+        "id",
+        "lead_id",
+        "tipo",
+        sql<string>`to_char(data_agendada, 'YYYY-MM-DD')`.as("data_agendada"),
+        "observacao",
+        "status",
+        "usuario_id",
+        "concluido_em",
+        "criado_em",
+      ])
+      .executeTakeFirstOrThrow();
+
+    return {
+      anterior: {
+        id: row.id,
+        lead_id: row.lead_id,
+        tipo: row.tipo,
+        data_agendada: row.data_agendada,
+        observacao: row.observacao,
+        status: row.status,
+        usuario_id: row.usuario_id,
+        concluido_em: row.concluido_em ? row.concluido_em.toISOString() : null,
+        criado_em: row.criado_em.toISOString(),
+      },
+      atual: {
+        id: atualizado.id,
+        lead_id: atualizado.lead_id,
+        tipo: atualizado.tipo,
+        data_agendada: atualizado.data_agendada,
+        observacao: atualizado.observacao,
+        status: atualizado.status,
+        usuario_id: atualizado.usuario_id,
+        concluido_em: atualizado.concluido_em ? atualizado.concluido_em.toISOString() : null,
+        criado_em: atualizado.criado_em.toISOString(),
+      },
+    };
+  }
+
+  async reatribuirCorretor(
+    params: {
+      id: number;
+      versao?: number;
+      deCorretorId: number | null;
+      paraCorretorId: number;
+      motivo: string;
+      origem: "manual" | "sla";
+      autorUsuarioId: number | null;
+      novoStatusSla?: StatusSlaLead;
+      novoPrazoSla?: Date | null;
+    },
+    tx: Transaction<BancoDados>,
+  ): Promise<LeadDto | null> {
+    const deUsuarioId = await this.obterUsuarioIdCorretor(params.deCorretorId, tx);
+    const paraUsuarioId = await this.obterUsuarioIdCorretor(params.paraCorretorId, tx);
+
+    let q = tx
+      .updateTable("leads")
+      .set({
+        corretor_id: params.paraCorretorId,
+        ...(params.novoStatusSla !== undefined ? { status_sla: params.novoStatusSla } : {}),
+        ...(params.novoPrazoSla !== undefined ? { data_limite_sla: params.novoPrazoSla } : {}),
+        atualizado_em: new Date(),
+      })
+      .where("id", "=", params.id)
+      .where("deletado_em", "is", null);
+
+    if (params.versao !== undefined) {
+      q = q.where("versao", "=", params.versao);
+    }
+
+    const atualizado = await q.returning("id").executeTakeFirst();
+    if (!atualizado) {
+      return null;
+    }
+
+    await tx
+      .insertInto("lead_reatribuicoes")
+      .values({
+        lead_id: params.id,
+        de_corretor_id: params.deCorretorId,
+        para_corretor_id: params.paraCorretorId,
+        de_usuario_id: deUsuarioId,
+        para_usuario_id: paraUsuarioId,
+        motivo: params.motivo,
+        origem: params.origem,
+        autor_usuario_id: params.autorUsuarioId,
+      })
+      .execute();
+
+    return this.buscarPorId(params.id, tx);
   }
 
   async gravarTransicaoEtapa(

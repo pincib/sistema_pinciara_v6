@@ -89,6 +89,7 @@ export class LeadProviders implements OnModuleInit {
         if (!atual?.deletado_em) {
           return { encontrado: false };
         }
+        const dependencias: string[] = [];
         const hist = await tx
           .selectFrom("lead_historico_etapas")
           .select("id")
@@ -96,7 +97,28 @@ export class LeadProviders implements OnModuleInit {
           .limit(1)
           .executeTakeFirst();
         if (hist) {
-          return { encontrado: true, dependencias: ["Histórico de etapas no funil"] };
+          dependencias.push("Histórico de etapas no funil");
+        }
+        const inter = await tx
+          .selectFrom("lead_interacoes")
+          .select("id")
+          .where("lead_id", "=", numId)
+          .limit(1)
+          .executeTakeFirst();
+        if (inter) {
+          dependencias.push("Histórico de interações do lead");
+        }
+        const reat = await tx
+          .selectFrom("lead_reatribuicoes")
+          .select("id")
+          .where("lead_id", "=", numId)
+          .limit(1)
+          .executeTakeFirst();
+        if (reat) {
+          dependencias.push("Histórico de reatribuições do lead");
+        }
+        if (dependencias.length > 0) {
+          return { encontrado: true, dependencias };
         }
         await purgarRegistroDefinitivo(tx, "leads", numId);
         return { encontrado: true };
