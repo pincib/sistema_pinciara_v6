@@ -2,13 +2,16 @@ import { Inject, Injectable } from "@nestjs/common";
 import {
   type AlterarEtapaLeadInput,
   type AtualizarLeadInput,
+  type CorrigirLeadInput,
   type CriarFollowUpLeadInput,
   type CriarLeadInput,
+  CriarPessoaSchema,
   DominioErro,
   type EtapaFunil,
   type FiltroLeadsInput,
   type MotivoPerdaLead,
   type PerderLeadInput,
+  type PromoverLeadInput,
   type ReativarLeadInput,
   type ReatribuirLeadInput,
   type RegistrarInteracaoLeadInput,
@@ -16,12 +19,14 @@ import {
 } from "@pinciara/shared";
 import type { Transaction } from "kysely";
 import type { BancoDados } from "../../../db/types.js";
+import { PessoasService } from "../../cadastros/pessoas/pessoas.service.js";
 import { type AtorAuditoria, AuditoriaService } from "../../nucleo/auditoria/auditoria.service.js";
 import { CamposPersonalizadosService } from "../../nucleo/campos-personalizados/campos-personalizados.service.js";
 import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import { gerarProximoCodigo } from "../../shared-kernel/sequencias.js";
 import { marcarComoDeletado } from "../../shared-kernel/soft-delete.js";
 import { validarTransicaoFunil } from "../funil.js";
+import { RodizioService } from "../rodizio.js";
 import { HORAS_PRIMEIRO_CONTATO } from "../sla.js";
 import {
   type LeadDto,
@@ -39,6 +44,8 @@ export class LeadsService {
     private readonly camposService: CamposPersonalizadosService,
     @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
     @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
+    @Inject(PessoasService) private readonly pessoas: PessoasService,
+    @Inject(RodizioService) private readonly rodizio: RodizioService,
   ) {}
 
   async listar(filtros: FiltroLeadsInput) {
@@ -148,6 +155,18 @@ export class LeadsService {
     dados: AtualizarLeadInput,
     ator: AtorAuditoria = {},
   ): Promise<LeadDto> {
+    return this.aplicarCorrecaoDados(id, dados, ator);
+  }
+
+  async corrigir(id: number, dados: CorrigirLeadInput, ator: AtorAuditoria = {}): Promise<LeadDto> {
+    return this.aplicarCorrecaoDados(id, dados, ator);
+  }
+
+  private async aplicarCorrecaoDados(
+    id: number,
+    dados: CorrigirLeadInput | AtualizarLeadInput,
+    ator: AtorAuditoria,
+  ): Promise<LeadDto> {
     const db = this.repo.exigirBanco();
     const imoveisNorm =
       dados.imoveis !== undefined ? normalizarImoveisComPrioridade(dados.imoveis) : undefined;
@@ -157,6 +176,17 @@ export class LeadsService {
         : undefined;
 
     return db.transaction().execute(async (tx) => {
+      const bloqueado = await this.repo.bloquearParaEtapa(id, tx);
+      if (!bloqueado) {
+        throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
+      }
+      if (dados.versao !== undefined && bloqueado.versao !== dados.versao) {
+        throw new DominioErro(
+          "CONFLITO_VERSAO",
+          "Lead foi alterado por outro usuário; recarregue os dados",
+        );
+      }
+
       const atual = await this.repo.buscarPorId(id, tx);
       if (!atual) {
         throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
@@ -164,10 +194,9 @@ export class LeadsService {
 
       const novoPortal =
         dados.portal_origem_id !== undefined ? dados.portal_origem_id : atual.portal_origem_id;
-      const novoCorretor = dados.corretor_id !== undefined ? dados.corretor_id : atual.corretor_id;
       const qtdImoveis = imoveisNorm !== undefined ? imoveisNorm.length : atual.imoveis.length;
 
-      if (atual.tipo_registro === "lead" && (!novoPortal || !novoCorretor || qtdImoveis < 1)) {
+      if (atual.tipo_registro === "lead" && (!novoPortal || !atual.corretor_id || qtdImoveis < 1)) {
         throw new DominioErro(
           "REGRA_NEGOCIO",
           "Lead completo não pode perder portal, corretor ou todos os imóveis de interesse",
@@ -177,13 +206,14 @@ export class LeadsService {
       await this.validarReferencias(
         tx,
         dados.portal_origem_id,
-        dados.corretor_id,
+        undefined,
         imoveisNorm ? imoveisNorm.map((i) => i.imovel_id) : [],
       );
 
+      // Correção nunca altera etapa, corretor nem SLA
       const atualizado = await this.repo.atualizar(
         id,
-        dados.versao,
+        bloqueado.versao,
         {
           ...(dados.nome !== undefined ? { nome: dados.nome } : {}),
           ...(dados.telefone !== undefined ? { telefone: dados.telefone } : {}),
@@ -191,7 +221,6 @@ export class LeadsService {
           ...(dados.portal_origem_id !== undefined
             ? { portal_origem_id: dados.portal_origem_id }
             : {}),
-          ...(dados.corretor_id !== undefined ? { corretor_id: dados.corretor_id } : {}),
           ...(dados.orcamento_centavos !== undefined
             ? {
                 orcamento_centavos:
@@ -223,6 +252,100 @@ export class LeadsService {
       });
 
       return atualizado;
+    });
+  }
+
+  async listarContatosInvalidos() {
+    return this.repo.listarContatosInvalidos();
+  }
+
+  async promover(id: number, dados: PromoverLeadInput, ator: AtorAuditoria = {}): Promise<LeadDto> {
+    const db = this.repo.exigirBanco();
+    const agora = this.relogio.agora();
+    const imoveisNorm =
+      dados.imoveis !== undefined ? normalizarImoveisComPrioridade(dados.imoveis) : undefined;
+
+    return db.transaction().execute(async (tx) => {
+      const bloqueado = await this.repo.bloquearParaEtapa(id, tx);
+      if (!bloqueado) {
+        throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
+      }
+      if (dados.versao !== undefined && bloqueado.versao !== dados.versao) {
+        throw new DominioErro(
+          "CONFLITO_VERSAO",
+          "Lead foi alterado por outro usuário; recarregue os dados",
+        );
+      }
+      if (bloqueado.tipo_registro !== "contato") {
+        throw new DominioErro("REGRA_NEGOCIO", "Registro já é um lead completo");
+      }
+
+      const atual = await this.repo.buscarPorId(id, tx);
+      if (!atual) {
+        throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
+      }
+
+      const portalId = dados.portal_origem_id ?? atual.portal_origem_id;
+      const qtdImoveis = imoveisNorm !== undefined ? imoveisNorm.length : atual.imoveis.length;
+      if (!portalId || qtdImoveis < 1) {
+        throw new DominioErro(
+          "REGRA_NEGOCIO",
+          "Promover contato para lead exige portal de origem e ao menos um imóvel de interesse",
+        );
+      }
+
+      let corretorId = dados.corretor_id ?? atual.corretor_id;
+      if (!corretorId) {
+        const estadoRodizio = await this.rodizio.obterEstadoRodizio(tx);
+        corretorId = estadoRodizio.fila[0]?.corretor_id ?? null;
+      }
+      if (!corretorId) {
+        throw new DominioErro(
+          "REGRA_NEGOCIO",
+          "Nenhum corretor elegível disponível para promover o contato a lead",
+        );
+      }
+
+      await this.validarReferencias(
+        tx,
+        portalId,
+        corretorId,
+        imoveisNorm ? imoveisNorm.map((i) => i.imovel_id) : [],
+      );
+
+      const promovido = await this.repo.promoverParaLead(
+        {
+          id,
+          versao: bloqueado.versao,
+          nome: dados.nome ?? atual.nome,
+          telefone: dados.telefone !== undefined ? dados.telefone : atual.telefone,
+          email: dados.email !== undefined ? dados.email : atual.email,
+          portalOrigemId: portalId,
+          corretorId,
+          dataLimiteSla: new Date(agora.getTime() + MS_UMA_HORA),
+          ...(imoveisNorm !== undefined ? { imoveis: imoveisNorm } : {}),
+        },
+        tx,
+      );
+
+      if (!promovido) {
+        throw new DominioErro(
+          "CONFLITO_VERSAO",
+          "Lead foi alterado por outro usuário; recarregue os dados",
+        );
+      }
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "alterar",
+        entidade: "lead",
+        entidadeId: String(id),
+        antes: { tipo_registro: "contato", versao: bloqueado.versao },
+        depois: { tipo_registro: "lead", corretor_id: corretorId, versao: promovido.versao },
+      });
+
+      return promovido;
     });
   }
 
@@ -298,6 +421,45 @@ export class LeadsService {
         historicoMotivo = `${params.motivoPerda}: ${detalhe}`;
       }
 
+      let inquilinoPessoaId = bloqueado.inquilino_pessoa_id;
+      if (params.para === "ganho" && inquilinoPessoaId === null) {
+        const fichaAtual = await this.repo.buscarPorId(id, tx);
+        if (!fichaAtual?.imovel_principal_id || !fichaAtual.portal_origem_id) {
+          throw new DominioErro(
+            "REGRA_NEGOCIO",
+            "Lead ganho exige imóvel principal e portal de origem para gerar cadastro de inquilino",
+          );
+        }
+        if (fichaAtual.nome.trim().length < 2) {
+          throw new DominioErro(
+            "REGRA_NEGOCIO",
+            "Lead precisa ter nome com ao menos 2 caracteres para gerar cadastro de inquilino",
+          );
+        }
+
+        const pessoaInput = CriarPessoaSchema.parse({
+          tipo_pessoa: "PF",
+          nome: fichaAtual.nome.trim(),
+          cpf_cnpj: null,
+          telefone: fichaAtual.telefone,
+          email: fichaAtual.email,
+          emails_extras: [],
+          observacoes: `Gerado automaticamente a partir do lead ${fichaAtual.codigo}`,
+          papel_principal: "inquilino",
+          papeis: ["inquilino"],
+          pendente: true,
+          campos: {},
+          dados_inquilino: {
+            imovel_referencia_id: fichaAtual.imovel_principal_id,
+            portal_origem_id: fichaAtual.portal_origem_id,
+            renda_centavos: null,
+            garantia_observacao: null,
+          },
+        });
+        const inquilinoCriado = await this.pessoas.criarNaTransacao(tx, pessoaInput, ator);
+        inquilinoPessoaId = inquilinoCriado.id;
+      }
+
       const atualizado = await this.repo.gravarTransicaoEtapa(
         {
           id,
@@ -308,6 +470,7 @@ export class LeadsService {
           motivoDetalhe,
           historicoMotivo,
           usuarioId: ator.usuarioId ?? null,
+          ...(inquilinoPessoaId !== undefined ? { inquilinoPessoaId } : {}),
         },
         tx,
       );

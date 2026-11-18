@@ -9,12 +9,14 @@ import {
   type LeadImovelInput,
   type MotivoPerdaLead,
   type NivelInteresseImovel,
+  normalizarTelefoneBr,
   type StatusFollowUpLead,
   type StatusSlaLead,
   type TipoFollowUpLead,
   type TipoRegistroLead,
 } from "@pinciara/shared";
 import { type Kysely, sql, type Transaction } from "kysely";
+import { z } from "zod";
 import type { BancoDados } from "../../../db/types.js";
 import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
 
@@ -99,9 +101,63 @@ export interface LeadDto {
   reatribuicoes: LeadReatribuicaoDto[];
   versao: number;
   criado_por: number | null;
+  inquilino_pessoa_id: number | null;
   criado_em: string;
   atualizado_em: string;
   deletado_em: string | null;
+}
+
+export type MotivoContatoInvalido = "nome" | "contato_valido" | "portal" | "imovel";
+
+export interface ContatoInvalidoDto {
+  id: number;
+  codigo: string;
+  tipo_registro: TipoRegistroLead;
+  nome: string;
+  telefone: string | null;
+  email: string | null;
+  portal_origem_id: number | null;
+  corretor_id: number | null;
+  etapa: EtapaFunil;
+  versao: number;
+  qtd_imoveis: number;
+  motivos_invalidos: MotivoContatoInvalido[];
+  criado_em: string;
+}
+
+const EmailValidoSchema = z.string().trim().email();
+
+export function avaliarMotivosInvalidosLead(item: {
+  nome: string;
+  telefone: string | null;
+  email: string | null;
+  portal_origem_id: number | null;
+  qtd_imoveis: number;
+}): MotivoContatoInvalido[] {
+  const motivos: MotivoContatoInvalido[] = [];
+  if (!item.nome || item.nome.trim().length < 2) {
+    motivos.push("nome");
+  }
+  let temTelValido = false;
+  if (item.telefone && item.telefone.trim() !== "") {
+    try {
+      normalizarTelefoneBr(item.telefone);
+      temTelValido = true;
+    } catch {
+      temTelValido = false;
+    }
+  }
+  const temEmailValido = Boolean(item.email && EmailValidoSchema.safeParse(item.email).success);
+  if (!temTelValido && !temEmailValido) {
+    motivos.push("contato_valido");
+  }
+  if (!item.portal_origem_id) {
+    motivos.push("portal");
+  }
+  if (item.qtd_imoveis < 1) {
+    motivos.push("imovel");
+  }
+  return motivos;
 }
 
 export interface MetricasFunilLeads {
@@ -290,6 +346,7 @@ export class LeadsRepository {
         "l.campos",
         "l.versao",
         "l.criado_por",
+        "l.inquilino_pessoa_id",
         "l.criado_em",
         "l.atualizado_em",
         "l.deletado_em",
@@ -458,6 +515,7 @@ export class LeadsRepository {
       })),
       versao: row.versao,
       criado_por: row.criado_por,
+      inquilino_pessoa_id: row.inquilino_pessoa_id,
       criado_em: row.criado_em.toISOString(),
       atualizado_em: row.atualizado_em.toISOString(),
       deletado_em: row.deletado_em ? row.deletado_em.toISOString() : null,
@@ -571,6 +629,27 @@ export class LeadsRepository {
     };
   }
 
+  private async substituirImoveis(
+    tx: Transaction<BancoDados>,
+    leadId: number,
+    imoveis: Array<{ imovel_id: number; prioridade: number; interesse: NivelInteresseImovel }>,
+  ): Promise<void> {
+    await tx.deleteFrom("lead_imoveis").where("lead_id", "=", leadId).execute();
+    if (imoveis.length > 0) {
+      await tx
+        .insertInto("lead_imoveis")
+        .values(
+          imoveis.map((im) => ({
+            lead_id: leadId,
+            imovel_id: im.imovel_id,
+            prioridade: im.prioridade,
+            interesse: im.interesse,
+          })),
+        )
+        .execute();
+    }
+  }
+
   async atualizar(
     id: number,
     versao: number,
@@ -579,7 +658,6 @@ export class LeadsRepository {
       telefone: string | null;
       email: string | null;
       portal_origem_id: number | null;
-      corretor_id: number | null;
       orcamento_centavos: bigint | null;
       preferencias: string | null;
       campos: Record<string, unknown>;
@@ -597,9 +675,6 @@ export class LeadsRepository {
         ...(camposUpdate.email !== undefined ? { email: camposUpdate.email } : {}),
         ...(camposUpdate.portal_origem_id !== undefined
           ? { portal_origem_id: camposUpdate.portal_origem_id }
-          : {}),
-        ...(camposUpdate.corretor_id !== undefined
-          ? { corretor_id: camposUpdate.corretor_id }
           : {}),
         ...(camposUpdate.orcamento_centavos !== undefined
           ? { orcamento_centavos: camposUpdate.orcamento_centavos }
@@ -623,23 +698,110 @@ export class LeadsRepository {
     }
 
     if (imoveis !== undefined) {
-      await tx.deleteFrom("lead_imoveis").where("lead_id", "=", id).execute();
-      if (imoveis.length > 0) {
-        await tx
-          .insertInto("lead_imoveis")
-          .values(
-            imoveis.map((im) => ({
-              lead_id: id,
-              imovel_id: im.imovel_id,
-              prioridade: im.prioridade,
-              interesse: im.interesse,
-            })),
-          )
-          .execute();
-      }
+      await this.substituirImoveis(tx, id, imoveis);
     }
 
     return this.buscarPorId(id, tx);
+  }
+
+  async promoverParaLead(
+    params: {
+      id: number;
+      versao: number;
+      nome: string;
+      telefone: string | null;
+      email: string | null;
+      portalOrigemId: number;
+      corretorId: number;
+      dataLimiteSla: Date;
+      imoveis?: Array<{ imovel_id: number; prioridade: number; interesse: NivelInteresseImovel }>;
+    },
+    tx: Transaction<BancoDados>,
+  ): Promise<LeadDto | null> {
+    const atualizado = await tx
+      .updateTable("leads")
+      .set({
+        tipo_registro: "lead",
+        nome: params.nome,
+        telefone: params.telefone,
+        email: params.email,
+        portal_origem_id: params.portalOrigemId,
+        corretor_id: params.corretorId,
+        etapa: "novo",
+        status_sla: "pendente",
+        data_limite_sla: params.dataLimiteSla,
+        atualizado_em: new Date(),
+      })
+      .where("id", "=", params.id)
+      .where("versao", "=", params.versao)
+      .where("deletado_em", "is", null)
+      .returning("id")
+      .executeTakeFirst();
+
+    if (!atualizado) {
+      return null;
+    }
+
+    if (params.imoveis !== undefined) {
+      await this.substituirImoveis(tx, params.id, params.imoveis);
+    }
+
+    return this.buscarPorId(params.id, tx);
+  }
+
+  async listarContatosInvalidos(): Promise<{ dados: ContatoInvalidoDto[]; total: number }> {
+    const db = this.exigirBanco();
+    const rows = await db
+      .selectFrom("leads as l")
+      .leftJoin("lead_imoveis as li", "li.lead_id", "l.id")
+      .select([
+        "l.id",
+        "l.codigo",
+        "l.tipo_registro",
+        "l.nome",
+        "l.telefone",
+        "l.email",
+        "l.portal_origem_id",
+        "l.corretor_id",
+        "l.etapa",
+        "l.versao",
+        "l.criado_em",
+        sql<number>`count(li.imovel_id)::int`.as("qtd_imoveis"),
+      ])
+      .where("l.deletado_em", "is", null)
+      .groupBy("l.id")
+      .orderBy("l.id", "desc")
+      .execute();
+
+    const invalidos: ContatoInvalidoDto[] = [];
+    for (const r of rows) {
+      const motivos = avaliarMotivosInvalidosLead({
+        nome: r.nome,
+        telefone: r.telefone,
+        email: r.email,
+        portal_origem_id: r.portal_origem_id,
+        qtd_imoveis: r.qtd_imoveis,
+      });
+      if (motivos.length > 0) {
+        invalidos.push({
+          id: r.id,
+          codigo: r.codigo,
+          tipo_registro: r.tipo_registro,
+          nome: r.nome,
+          telefone: r.telefone,
+          email: r.email,
+          portal_origem_id: r.portal_origem_id,
+          corretor_id: r.corretor_id,
+          etapa: r.etapa,
+          versao: r.versao,
+          qtd_imoveis: r.qtd_imoveis,
+          motivos_invalidos: motivos,
+          criado_em: r.criado_em.toISOString(),
+        });
+      }
+    }
+
+    return { dados: invalidos, total: invalidos.length };
   }
 
   async bloquearParaEtapa(
@@ -653,6 +815,7 @@ export class LeadsRepository {
     data_primeiro_contato: Date | null;
     status_sla: StatusSlaLead;
     data_limite_sla: Date | null;
+    inquilino_pessoa_id: number | null;
     versao: number;
   } | null> {
     const row = await tx
@@ -665,6 +828,7 @@ export class LeadsRepository {
         "data_primeiro_contato",
         "status_sla",
         "data_limite_sla",
+        "inquilino_pessoa_id",
         "versao",
       ])
       .where("id", "=", id)
@@ -975,6 +1139,7 @@ export class LeadsRepository {
       motivoDetalhe: string | null;
       historicoMotivo: string | null;
       usuarioId: number | null;
+      inquilinoPessoaId?: number | null;
     },
     tx: Transaction<BancoDados>,
   ): Promise<LeadDto | null> {
@@ -984,6 +1149,9 @@ export class LeadsRepository {
         etapa: params.paraEtapa,
         motivo_perda: params.motivoPerda,
         motivo_detalhe: params.motivoDetalhe,
+        ...(params.inquilinoPessoaId !== undefined
+          ? { inquilino_pessoa_id: params.inquilinoPessoaId }
+          : {}),
         atualizado_em: new Date(),
       })
       .where("id", "=", params.id)

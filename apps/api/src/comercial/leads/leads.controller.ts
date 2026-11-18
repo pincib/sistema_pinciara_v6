@@ -19,6 +19,8 @@ import {
   AlterarEtapaLeadSchema,
   type AtualizarLeadInput,
   AtualizarLeadSchema,
+  type CorrigirLeadInput,
+  CorrigirLeadSchema,
   type CriarFollowUpLeadInput,
   CriarFollowUpLeadSchema,
   type CriarLeadInput,
@@ -27,6 +29,8 @@ import {
   FiltroLeadsSchema,
   type PerderLeadInput,
   PerderLeadSchema,
+  type PromoverLeadInput,
+  PromoverLeadSchema,
   type ReativarLeadInput,
   ReativarLeadSchema,
   type ReatribuirLeadInput,
@@ -159,5 +163,29 @@ export class LeadsController {
     @Req() req: RequisicaoAutenticada,
   ) {
     return this.leads.reatribuir(id, corpo, atorDe(req));
+  }
+
+  @Post(":id/corrigir")
+  @HttpCode(200)
+  @Permite("comercial", "escrever")
+  @Header("Cache-Control", "no-store")
+  async corrigir(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(CorrigirLeadSchema)) corpo: CorrigirLeadInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.leads.corrigir(id, corpo, atorDe(req));
+  }
+
+  @Post(":id/promover")
+  @HttpCode(200)
+  @Permite("comercial", "escrever")
+  @Header("Cache-Control", "no-store")
+  async promover(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(PromoverLeadSchema)) corpo: PromoverLeadInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.leads.promover(id, corpo, atorDe(req));
   }
 }

@@ -72,6 +72,24 @@ export const MANIFESTO_COMERCIAL: ModuleManifest = {
       acao: "gerenciar",
     },
     {
+      metodo: "POST",
+      caminho: "/api/v1/leads/:id/corrigir",
+      modulo: "comercial",
+      acao: "escrever",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/leads/:id/promover",
+      modulo: "comercial",
+      acao: "escrever",
+    },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/comercial/contatos-invalidos",
+      modulo: "comercial",
+      acao: "ler",
+    },
+    {
       metodo: "GET",
       caminho: "/api/v1/comercial/rodizio",
       modulo: "comercial",

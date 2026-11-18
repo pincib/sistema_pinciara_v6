@@ -137,6 +137,60 @@ export const AtualizarLeadSchema = z
 
 export type AtualizarLeadInput = z.infer<typeof AtualizarLeadSchema>;
 
+export const CorrigirLeadSchema = z
+  .object({
+    versao: z.number().int().positive("Versão inválida").optional(),
+    nome: z.string().trim().min(1, "Nome é obrigatório").max(180).optional(),
+    telefone: z.string().trim().nullable().optional(),
+    email: z.string().trim().email("E-mail inválido").nullable().optional(),
+    portal_origem_id: z.number().int().positive("Portal inválido").nullable().optional(),
+    orcamento_centavos: DinheiroStringSchema.nullable().optional(),
+    preferencias: z.string().trim().max(1000).nullable().optional(),
+    imoveis: z.array(LeadImovelInputSchema).optional(),
+    campos: z.record(z.string(), z.unknown()).optional(),
+  })
+  .superRefine((dados, ctx) => {
+    if (dados.imoveis) {
+      validarImoveisUnicos(dados.imoveis, ctx);
+    }
+    validarTelefoneSeInformado(dados.telefone, ctx);
+  })
+  .transform((dados) => ({
+    ...dados,
+    ...(dados.telefone !== undefined
+      ? { telefone: normalizarTelefoneOpcional(dados.telefone) }
+      : {}),
+    ...(dados.email !== undefined ? { email: dados.email ? dados.email.toLowerCase() : null } : {}),
+  }));
+
+export type CorrigirLeadInput = z.infer<typeof CorrigirLeadSchema>;
+
+export const PromoverLeadSchema = z
+  .object({
+    versao: z.number().int().positive("Versão inválida").optional(),
+    nome: z.string().trim().min(1, "Nome é obrigatório").max(180).optional(),
+    telefone: z.string().trim().nullable().optional(),
+    email: z.string().trim().email("E-mail inválido").nullable().optional(),
+    portal_origem_id: z.number().int().positive("Portal inválido").nullable().optional(),
+    corretor_id: z.number().int().positive("Corretor inválido").nullable().optional(),
+    imoveis: z.array(LeadImovelInputSchema).optional(),
+  })
+  .superRefine((dados, ctx) => {
+    if (dados.imoveis) {
+      validarImoveisUnicos(dados.imoveis, ctx);
+    }
+    validarTelefoneSeInformado(dados.telefone, ctx);
+  })
+  .transform((dados) => ({
+    ...dados,
+    ...(dados.telefone !== undefined
+      ? { telefone: normalizarTelefoneOpcional(dados.telefone) }
+      : {}),
+    ...(dados.email !== undefined ? { email: dados.email ? dados.email.toLowerCase() : null } : {}),
+  }));
+
+export type PromoverLeadInput = z.infer<typeof PromoverLeadSchema>;
+
 export const FiltroLeadsSchema = z.object({
   q: z.string().trim().max(120).optional(),
   pagina: z.coerce.number().int().min(1).default(1),

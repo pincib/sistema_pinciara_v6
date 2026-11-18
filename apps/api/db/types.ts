@@ -730,6 +730,7 @@ export interface LeadsTabela {
   campos: Record<string, unknown>;
   versao: Generated<number>;
   criado_por: number | null;
+  inquilino_pessoa_id: number | null;
   deletado_em: Date | null;
   criado_em: Generated<Date>;
   atualizado_em: Generated<Date>;
