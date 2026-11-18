@@ -115,3 +115,116 @@ export const ConcluirManutencaoSchema = z.object({
 });
 
 export type ConcluirManutencaoInput = z.infer<typeof ConcluirManutencaoSchema>;
+
+export const TIPOS_VISTORIA = ["entrada", "saida", "cautelar", "rotina"] as const;
+export type TipoVistoria = (typeof TIPOS_VISTORIA)[number];
+
+export const ESTADOS_VISTORIA = ["rascunho", "emitida", "contestada", "encerrada"] as const;
+export type EstadoVistoria = (typeof ESTADOS_VISTORIA)[number];
+
+export const ESTADOS_ITEM_VISTORIA = [
+  "excelente",
+  "bom",
+  "regular",
+  "ruim",
+  "danificado",
+  "faltante",
+] as const;
+export type EstadoItemVistoria = (typeof ESTADOS_ITEM_VISTORIA)[number];
+
+export const CriarVistoriaSchema = z
+  .object({
+    imovel_id: z.number().int().positive("Imóvel é obrigatório"),
+    contrato_id: z.number().int().positive("Contrato inválido").nullable().optional(),
+    tipo: z.enum(TIPOS_VISTORIA, { error: "Tipo de vistoria inválido" }),
+    data: z.string().refine(ehDataIsoValida, "Data da vistoria inválida (use YYYY-MM-DD)"),
+    observacoes: z.string().trim().max(2000).nullable().optional(),
+  })
+  .superRefine((dados, ctx) => {
+    if ((dados.tipo === "entrada" || dados.tipo === "saida") && !dados.contrato_id) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["contrato_id"],
+        message: `Vistoria de ${dados.tipo} exige contrato vinculado`,
+      });
+    }
+  });
+
+export type CriarVistoriaInput = z.infer<typeof CriarVistoriaSchema>;
+
+export const AtualizarVistoriaSchema = z.object({
+  versao: z.number().int().positive("Versão obrigatória"),
+  data: z.string().refine(ehDataIsoValida, "Data inválida (use YYYY-MM-DD)").optional(),
+  contrato_id: z.number().int().positive().nullable().optional(),
+  estado: z.enum(ESTADOS_VISTORIA).optional(),
+  observacoes: z.string().trim().max(2000).nullable().optional(),
+});
+
+export type AtualizarVistoriaInput = z.infer<typeof AtualizarVistoriaSchema>;
+
+export const FiltroVistoriasSchema = z.object({
+  q: z.string().trim().max(120).optional(),
+  pagina: z.coerce.number().int().min(1).default(1),
+  limite: z.coerce.number().int().min(1).max(100).default(25),
+  lixeira: z
+    .enum(["true", "false"])
+    .transform((v) => v === "true")
+    .default(false),
+  imovel_id: z.coerce.number().int().positive().optional(),
+  contrato_id: z.coerce.number().int().positive().optional(),
+  tipo: z.enum(TIPOS_VISTORIA).optional(),
+  estado: z.enum(ESTADOS_VISTORIA).optional(),
+});
+
+export type FiltroVistoriasInput = z.infer<typeof FiltroVistoriasSchema>;
+
+export const ItemVistoriaInputSchema = z.object({
+  comodo: z.string().trim().min(1, "Cômodo é obrigatório").max(120),
+  item: z.string().trim().min(1, "Item é obrigatório").max(160),
+  estado: z.enum(ESTADOS_ITEM_VISTORIA, { error: "Estado do item inválido" }),
+  observacao: z.string().trim().max(1000).nullable().optional(),
+  anexo_ids: z.array(z.number().int().positive()).max(20).default([]),
+});
+
+export type ItemVistoriaInput = z.infer<typeof ItemVistoriaInputSchema>;
+
+export const AdicionarItensVistoriaSchema = z.union([
+  ItemVistoriaInputSchema.transform((item) => ({ itens: [item] })),
+  z.object({
+    itens: z.array(ItemVistoriaInputSchema).min(1, "Informe ao menos um item").max(200),
+  }),
+]);
+
+export type AdicionarItensVistoriaInput = z.infer<typeof AdicionarItensVistoriaSchema>;
+
+export const ContestarVistoriaSchema = z
+  .object({
+    texto: z
+      .string()
+      .trim()
+      .min(3, "Contestação deve ter ao menos 3 caracteres")
+      .max(3000)
+      .optional(),
+    motivo: z.string().trim().min(3, "Motivo deve ter ao menos 3 caracteres").max(3000).optional(),
+  })
+  .superRefine((dados, ctx) => {
+    if (!dados.texto && !dados.motivo) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["texto"],
+        message: "Texto da contestação é obrigatório",
+      });
+    }
+  })
+  .transform((dados) => ({
+    texto: (dados.texto ?? dados.motivo) as string,
+  }));
+
+export type ContestarVistoriaInput = z.infer<typeof ContestarVistoriaSchema>;
+
+export const CompararVistoriasQuerySchema = z.object({
+  entrada: z.coerce.number().int().positive("ID da vistoria de entrada inválido"),
+  saida: z.coerce.number().int().positive("ID da vistoria de saída inválido"),
+});
+
+export type CompararVistoriasQueryInput = z.infer<typeof CompararVistoriasQuerySchema>;

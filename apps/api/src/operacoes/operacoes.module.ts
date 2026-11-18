@@ -7,11 +7,20 @@ import { ManutencoesController } from "./manutencoes/manutencoes.controller.js";
 import { ManutencoesRepository } from "./manutencoes/manutencoes.repository.js";
 import { ManutencoesService } from "./manutencoes/manutencoes.service.js";
 import { OperacoesProviders } from "./operacoes.providers.js";
+import { VistoriasController } from "./vistorias/vistorias.controller.js";
+import { VistoriasRepository } from "./vistorias/vistorias.repository.js";
+import { VistoriasService } from "./vistorias/vistorias.service.js";
 
 @Module({
   imports: [NucleoModule, CadastrosModule, ContratosModule, FinanceiroModule],
-  controllers: [ManutencoesController],
-  providers: [ManutencoesRepository, ManutencoesService, OperacoesProviders],
-  exports: [ManutencoesRepository, ManutencoesService],
+  controllers: [ManutencoesController, VistoriasController],
+  providers: [
+    ManutencoesRepository,
+    ManutencoesService,
+    VistoriasRepository,
+    VistoriasService,
+    OperacoesProviders,
+  ],
+  exports: [ManutencoesRepository, ManutencoesService, VistoriasRepository, VistoriasService],
 })
 export class OperacoesModule {}

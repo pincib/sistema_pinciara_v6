@@ -855,6 +855,39 @@ export interface ManutencaoOrcamentosTabela {
   criado_em: Generated<Date>;
 }
 
+export interface VistoriasTabela {
+  id: Generated<number>;
+  codigo: string;
+  imovel_id: number;
+  contrato_id: number | null;
+  tipo: "entrada" | "saida" | "cautelar" | "rotina";
+  data: string;
+  laudo_emitido_em: Date | null;
+  prazo_contestacao_ate: string | null;
+  estado: "rascunho" | "emitida" | "contestada" | "encerrada";
+  contestacao_texto: string | null;
+  contestada_em: Date | null;
+  observacoes: string | null;
+  versao: Generated<number>;
+  criado_por: number | null;
+  deletado_em: Date | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface VistoriaItensTabela {
+  id: Generated<number>;
+  vistoria_id: number;
+  comodo: string;
+  item: string;
+  estado: "excelente" | "bom" | "regular" | "ruim" | "danificado" | "faltante";
+  observacao: string | null;
+  anexo_ids: number[];
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -918,4 +951,6 @@ export interface BancoDados {
   modelos_mensagem_versoes: ModelosMensagemVersoesTabela;
   manutencoes: ManutencoesTabela;
   manutencao_orcamentos: ManutencaoOrcamentosTabela;
+  vistorias: VistoriasTabela;
+  vistoria_itens: VistoriaItensTabela;
 }
