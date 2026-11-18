@@ -244,3 +244,27 @@ export const CriarVigenciaIrrfSchema = z
   });
 
 export type CriarVigenciaIrrfInput = z.infer<typeof CriarVigenciaIrrfSchema>;
+
+export const STATUS_REPASSE = ["previsto", "autorizado", "transferido", "cancelado"] as const;
+export type StatusRepasse = (typeof STATUS_REPASSE)[number];
+
+export const FiltroRepassesSchema = z.object({
+  competencia: z.string().refine(ehCompetenciaValida, "Competência inválida").optional(),
+  status: z.enum(STATUS_REPASSE).optional(),
+  proprietarioId: z.coerce.number().int().positive().optional(),
+  cobrancaId: z.coerce.number().int().positive().optional(),
+  pagina: z.coerce.number().int().min(1).default(1),
+  limite: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export type FiltroRepassesInput = z.infer<typeof FiltroRepassesSchema>;
+
+export const TransferirRepasseSchema = z.object({
+  data_transferencia: z
+    .string()
+    .refine(ehDataIsoValida, "Data de transferência inválida")
+    .optional(),
+  observacoes: z.string().trim().max(500).optional(),
+});
+
+export type TransferirRepasseInput = z.infer<typeof TransferirRepasseSchema>;

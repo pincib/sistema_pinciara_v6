@@ -103,5 +103,54 @@ export class FinanceiroExportacaoProvider implements OnModuleInit {
         }));
       },
     });
+
+    this.exportacoes.registrarProvedor({
+      listagem: "repasses",
+      modulo: "financeiro",
+      acao: "ler",
+      titulo: "Repasses a Proprietários",
+      colunas: [
+        { chave: "competencia", titulo: "Competência" },
+        { chave: "proprietario_nome", titulo: "Proprietário" },
+        { chave: "status", titulo: "Status" },
+        { chave: "previsto_para", titulo: "Previsão", tipo: "data" },
+        { chave: "base_centavos", titulo: "Base", tipo: "dinheiro" },
+        { chave: "taxa_administracao_centavos", titulo: "Taxa Adm", tipo: "dinheiro" },
+        { chave: "irrf_centavos", titulo: "IRRF", tipo: "dinheiro" },
+        { chave: "valor_liquido_centavos", titulo: "Líquido", tipo: "dinheiro" },
+      ],
+      consultarLinhas: async (filtros) => {
+        if (!this.db) return [];
+        let q = this.db
+          .selectFrom("repasses as r")
+          .innerJoin("cobrancas as cb", "cb.id", "r.cobranca_id")
+          .innerJoin("pessoas as p", "p.id", "r.proprietario_pessoa_id")
+          .select([
+            "cb.competencia",
+            "p.nome as proprietario_nome",
+            "r.status",
+            "r.previsto_para",
+            "r.base_centavos",
+            "r.taxa_administracao_centavos",
+            "r.irrf_centavos",
+            "r.valor_liquido_centavos",
+          ]);
+        if (filtros.q) {
+          const padrao = `%${filtros.q.toLowerCase()}%`;
+          q = q.where((eb) =>
+            eb.or([
+              eb(sql<boolean>`lower(cb.competencia) LIKE ${padrao}`, "=", true),
+              eb(sql<boolean>`lower(p.nome) LIKE ${padrao}`, "=", true),
+            ]),
+          );
+        }
+        const rows = await q
+          .orderBy("r.previsto_para", "desc")
+          .orderBy("r.id", "desc")
+          .limit(5000)
+          .execute();
+        return rows.map((r) => ({ ...r }));
+      },
+    });
   }
 }

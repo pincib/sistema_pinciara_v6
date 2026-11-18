@@ -97,5 +97,23 @@ export const MANIFESTO_FINANCEIRO: ModuleManifest = {
       acao: "gerenciar",
       somenteGestor: true,
     },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/financeiro/repasses",
+      modulo: "financeiro",
+      acao: "ler",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/financeiro/repasses/:id/autorizar",
+      modulo: "financeiro",
+      acao: "gerenciar",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/financeiro/repasses/:id/transferir",
+      modulo: "financeiro",
+      acao: "gerenciar",
+    },
   ],
 };

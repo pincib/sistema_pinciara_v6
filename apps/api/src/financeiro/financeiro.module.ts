@@ -14,6 +14,8 @@ import { IrrfController } from "./irrf/irrf.controller.js";
 import { IrrfService } from "./irrf/irrf.service.js";
 import { RazaoController } from "./razao/razao.controller.js";
 import { RazaoService } from "./razao/razao.service.js";
+import { RepassesController } from "./repasse/repasses.controller.js";
+import { RepassesService } from "./repasse/repasses.service.js";
 
 @Module({
   imports: [NucleoModule],
@@ -24,6 +26,7 @@ import { RazaoService } from "./razao/razao.service.js";
     BaixasController,
     RazaoController,
     IrrfController,
+    RepassesController,
   ],
   providers: [
     FeriadosRepository,
@@ -33,6 +36,7 @@ import { RazaoService } from "./razao/razao.service.js";
     RazaoService,
     BaixasService,
     IrrfService,
+    RepassesService,
     FinanceiroExportacaoProvider,
   ],
   exports: [
@@ -43,6 +47,7 @@ import { RazaoService } from "./razao/razao.service.js";
     RazaoService,
     BaixasService,
     IrrfService,
+    RepassesService,
   ],
 })
 export class FinanceiroModule {}

@@ -7,6 +7,7 @@ import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
 import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import { calcularEncargos } from "../encargos.js";
 import { RazaoService } from "../razao/razao.service.js";
+import { RepassesService } from "../repasse/repasses.service.js";
 
 export interface BaixaDto {
   id: number;
@@ -58,6 +59,7 @@ export class BaixasService {
     @Inject(BANCO_KYSELY) private readonly db: Kysely<BancoDados>,
     @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
     @Inject(RazaoService) private readonly razaoService: RazaoService,
+    @Inject(RepassesService) private readonly repassesService: RepassesService,
     @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
   ) {}
 
@@ -169,6 +171,12 @@ export class BaixasService {
         referencia_tipo: "baixa",
         referencia_id: BigInt(baixa.id),
         descricao: `Recebimento cobrança #${cobranca.id} (${cobranca.competencia})`,
+      });
+
+      await this.repassesService.gerarPrevistosNaBaixa(tx, {
+        cobranca,
+        baixa,
+        ator,
       });
 
       await this.auditoria.registrar(tx, {

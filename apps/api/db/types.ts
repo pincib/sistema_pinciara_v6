@@ -589,6 +589,28 @@ export interface RazaoTabela {
   hash: string;
 }
 
+export interface RepassesTabela {
+  id: Generated<number>;
+  cobranca_id: number;
+  baixa_id: number;
+  proprietario_pessoa_id: number;
+  cota_pb: number;
+  base_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  taxa_administracao_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  irrf_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  valor_liquido_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  status: Generated<string>;
+  previsto_para: string;
+  autorizado_em: Date | null;
+  autorizado_por: number | null;
+  transferido_em: Date | null;
+  transferido_por: number | null;
+  observacoes: string | null;
+  versao: Generated<number>;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -635,4 +657,5 @@ export interface BancoDados {
   baixas: BaixasTabela;
   creditos_contrato: CreditosContratoTabela;
   razao: RazaoTabela;
+  repasses: RepassesTabela;
 }
