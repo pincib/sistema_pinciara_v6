@@ -1,9 +1,32 @@
-import { Body, Controller, Get, Header, Inject, Post, Req } from "@nestjs/common";
-import { type EnviarArquivoBancarioInput, EnviarArquivoBancarioSchema } from "@pinciara/shared";
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Inject,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query,
+  Req,
+} from "@nestjs/common";
+import {
+  type EnviarArquivoBancarioInput,
+  EnviarArquivoBancarioSchema,
+  type FiltroConciliacaoItensInput,
+  FiltroConciliacaoItensSchema,
+  type ResolverConciliacaoItemInput,
+  ResolverConciliacaoItemSchema,
+} from "@pinciara/shared";
 import type { RequisicaoAutenticada } from "../nucleo/auth/sessao.guard.js";
 import { Modulo, Permite } from "../nucleo/modulos.registry.js";
 import { ZodValidationPipe } from "../shared-kernel/zod-validacao.pipe.js";
 import { ConciliacaoService } from "./conciliacao.service.js";
+
+function atorDe(req: RequisicaoAutenticada) {
+  return { usuarioId: req.usuario?.id ?? null, ip: req.ip ?? null };
+}
 
 @Modulo("conciliacao")
 @Controller("conciliacao")
@@ -24,9 +47,27 @@ export class ConciliacaoController {
     @Body(new ZodValidationPipe(EnviarArquivoBancarioSchema)) corpo: EnviarArquivoBancarioInput,
     @Req() req: RequisicaoAutenticada,
   ) {
-    return this.conciliacao.enviarArquivo(corpo, {
-      usuarioId: req.usuario?.id ?? null,
-      ip: req.ip ?? null,
-    });
+    return this.conciliacao.enviarArquivo(corpo, atorDe(req));
+  }
+
+  @Get("itens")
+  @Permite("conciliacao", "ler")
+  @Header("Cache-Control", "no-store")
+  async listarItens(
+    @Query(new ZodValidationPipe(FiltroConciliacaoItensSchema)) filtro: FiltroConciliacaoItensInput,
+  ) {
+    return this.conciliacao.listarItens(filtro);
+  }
+
+  @Post("itens/:id/resolver")
+  @HttpCode(200)
+  @Permite("conciliacao", "escrever")
+  @Header("Cache-Control", "no-store")
+  async resolverItem(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(ResolverConciliacaoItemSchema)) corpo: ResolverConciliacaoItemInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.conciliacao.resolverItem(id, corpo.justificativa, atorDe(req));
   }
 }

@@ -10,3 +10,32 @@ export const EnviarArquivoBancarioSchema = z.object({
 });
 
 export type EnviarArquivoBancarioInput = z.infer<typeof EnviarArquivoBancarioSchema>;
+
+export const STATUS_CONCILIACAO_ITEM = [
+  "liquidado",
+  "duplicado",
+  "nao_localizado",
+  "divergente",
+  "ignorado",
+  "resolvido",
+] as const;
+export type StatusConciliacaoItem = (typeof STATUS_CONCILIACAO_ITEM)[number];
+
+export const FiltroConciliacaoItensSchema = z.object({
+  arquivoId: z.coerce.number().int().positive().optional(),
+  status: z.enum(STATUS_CONCILIACAO_ITEM).optional(),
+  pagina: z.coerce.number().int().min(1).default(1),
+  limite: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export type FiltroConciliacaoItensInput = z.infer<typeof FiltroConciliacaoItensSchema>;
+
+export const ResolverConciliacaoItemSchema = z.object({
+  justificativa: z
+    .string()
+    .trim()
+    .min(5, "Justificativa deve ter pelo menos 5 caracteres")
+    .max(500),
+});
+
+export type ResolverConciliacaoItemInput = z.infer<typeof ResolverConciliacaoItemSchema>;

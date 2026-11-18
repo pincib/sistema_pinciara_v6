@@ -681,6 +681,27 @@ export interface ArquivosBancariosTabela {
   criado_em: Generated<Date>;
 }
 
+export interface ConciliacaoItensTabela {
+  id: Generated<number>;
+  arquivo_id: number;
+  linha_numero: number;
+  tipo_ocorrencia: string;
+  nosso_numero: string | null;
+  seu_numero: string | null;
+  documento_ref: string | null;
+  data_ocorrencia: string | null;
+  data_credito: string | null;
+  valor_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  status: string;
+  cobranca_id: number | null;
+  baixa_id: number | null;
+  motivo_classificacao: string | null;
+  justificativa_resolucao: string | null;
+  resolvido_por: number | null;
+  resolvido_em: Date | null;
+  criado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -733,4 +754,5 @@ export interface BancoDados {
   fechamentos_mes: FechamentosMesTabela;
   grade_marcas: GradeMarcasTabela;
   arquivos_bancarios: ArquivosBancariosTabela;
+  conciliacao_itens: ConciliacaoItensTabela;
 }

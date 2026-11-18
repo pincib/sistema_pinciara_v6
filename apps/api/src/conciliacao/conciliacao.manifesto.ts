@@ -30,5 +30,17 @@ export const MANIFESTO_CONCILIACAO: ModuleManifest = {
       modulo: "conciliacao",
       acao: "escrever",
     },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/conciliacao/itens",
+      modulo: "conciliacao",
+      acao: "ler",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/conciliacao/itens/:id/resolver",
+      modulo: "conciliacao",
+      acao: "escrever",
+    },
   ],
 };
