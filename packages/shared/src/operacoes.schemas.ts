@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ehDataIsoValida } from "./datas.js";
+import { ehCompetenciaValida, ehDataIsoValida } from "./datas.js";
 import { DinheiroStringSchema } from "./pessoas.schemas.js";
 
 export const PRIORIDADES_MANUTENCAO = ["baixa", "media", "alta", "urgente"] as const;
@@ -351,3 +351,64 @@ export const CancelarSeguroSchema = z.object({
 });
 
 export type CancelarSeguroInput = z.infer<typeof CancelarSeguroSchema>;
+
+export const TIPOS_TRIBUTO_IMOVEL = ["iptu", "taxa_lixo", "funesbom", "condominio"] as const;
+export type TipoTributoImovel = (typeof TIPOS_TRIBUTO_IMOVEL)[number];
+
+export const CriarTributoSchema = z.object({
+  imovel_id: z.number().int().positive("Imóvel é obrigatório"),
+  tipo: z.enum(TIPOS_TRIBUTO_IMOVEL, { error: "Tipo de tributo inválido" }),
+  exercicio: z.number().int().min(2000).max(2100),
+  numero_cota: z.number().int().min(1).max(24).default(1),
+  competencia: z
+    .string()
+    .refine(ehCompetenciaValida, "Competência inválida (use YYYY-MM)")
+    .optional(),
+  vencimento: z.string().refine(ehDataIsoValida, "Vencimento inválido (use YYYY-MM-DD)"),
+  valor_centavos: DinheiroStringSchema.refine(
+    (v) => BigInt(v) > 0n,
+    "Valor do tributo deve ser maior que zero",
+  ),
+  pago_em: z.string().refine(ehDataIsoValida, "Data de pagamento inválida").nullable().optional(),
+  comprovante_anexo_id: z.number().int().positive().nullable().optional(),
+  observacoes: z.string().trim().max(1000).nullable().optional(),
+});
+
+export type CriarTributoInput = z.infer<typeof CriarTributoSchema>;
+
+export const FiltroTributosSchema = z.object({
+  imovel_id: z.coerce.number().int().positive().optional(),
+  tipo: z.enum(TIPOS_TRIBUTO_IMOVEL).optional(),
+  exercicio: z.coerce.number().int().min(2000).max(2100).optional(),
+  competencia: z.string().refine(ehCompetenciaValida).optional(),
+  pagina: z.coerce.number().int().min(1).default(1),
+  limite: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export type FiltroTributosInput = z.infer<typeof FiltroTributosSchema>;
+
+export const CriarIptuParceladoSchema = z.object({
+  imovel_id: z.number().int().positive("Imóvel é obrigatório"),
+  exercicio: z.number().int().min(2000).max(2100),
+  valor_total_centavos: DinheiroStringSchema.refine(
+    (v) => BigInt(v) > 0n,
+    "Valor total do IPTU deve ser maior que zero",
+  ),
+  quantidade_cotas: z.number().int().min(1).max(24),
+  competencia_inicial: z
+    .string()
+    .refine(ehCompetenciaValida, "Competência inicial inválida (use YYYY-MM)"),
+  dia_vencimento: z.number().int().min(1).max(31).default(10),
+  observacoes: z.string().trim().max(1000).nullable().optional(),
+});
+
+export type CriarIptuParceladoInput = z.infer<typeof CriarIptuParceladoSchema>;
+
+export const RelatorioTributosQuerySchema = z.object({
+  competencia: z.string().refine(ehCompetenciaValida).optional(),
+  exercicio: z.coerce.number().int().min(2000).max(2100).optional(),
+  imovel_id: z.coerce.number().int().positive().optional(),
+  tipo: z.enum(TIPOS_TRIBUTO_IMOVEL).optional(),
+});
+
+export type RelatorioTributosQueryInput = z.infer<typeof RelatorioTributosQuerySchema>;

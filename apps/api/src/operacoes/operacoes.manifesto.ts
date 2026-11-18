@@ -110,5 +110,19 @@ export const MANIFESTO_OPERACOES: ModuleManifest = {
       modulo: "operacoes",
       acao: "escrever",
     },
+    { metodo: "GET", caminho: "/api/v1/tributos", modulo: "operacoes", acao: "ler" },
+    { metodo: "POST", caminho: "/api/v1/tributos", modulo: "operacoes", acao: "escrever" },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/tributos/iptu-parcelado",
+      modulo: "operacoes",
+      acao: "escrever",
+    },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/tributos/relatorio.csv",
+      modulo: "operacoes",
+      acao: "ler",
+    },
   ],
 };

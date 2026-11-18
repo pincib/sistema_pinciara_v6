@@ -924,6 +924,23 @@ export interface SeguroSinistrosTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface TributosImovelTabela {
+  id: Generated<number>;
+  imovel_id: number;
+  tipo: "iptu" | "taxa_lixo" | "funesbom" | "condominio";
+  exercicio: number;
+  numero_cota: number;
+  competencia: string;
+  valor_centavos: bigint;
+  vencimento: string;
+  pago_em: string | null;
+  comprovante_anexo_id: number | null;
+  observacoes: string | null;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -991,4 +1008,5 @@ export interface BancoDados {
   vistoria_itens: VistoriaItensTabela;
   seguros: SegurosTabela;
   seguro_sinistros: SeguroSinistrosTabela;
+  tributos_imovel: TributosImovelTabela;
 }

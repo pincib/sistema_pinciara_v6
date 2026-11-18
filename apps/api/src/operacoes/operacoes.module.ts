@@ -10,13 +10,16 @@ import { OperacoesProviders } from "./operacoes.providers.js";
 import { SegurosController } from "./seguros/seguros.controller.js";
 import { SegurosRepository } from "./seguros/seguros.repository.js";
 import { SegurosService } from "./seguros/seguros.service.js";
+import { TributosController } from "./tributos/tributos.controller.js";
+import { TributosRepository } from "./tributos/tributos.repository.js";
+import { TributosService } from "./tributos/tributos.service.js";
 import { VistoriasController } from "./vistorias/vistorias.controller.js";
 import { VistoriasRepository } from "./vistorias/vistorias.repository.js";
 import { VistoriasService } from "./vistorias/vistorias.service.js";
 
 @Module({
   imports: [NucleoModule, CadastrosModule, ContratosModule, FinanceiroModule],
-  controllers: [ManutencoesController, VistoriasController, SegurosController],
+  controllers: [ManutencoesController, VistoriasController, SegurosController, TributosController],
   providers: [
     ManutencoesRepository,
     ManutencoesService,
@@ -24,6 +27,8 @@ import { VistoriasService } from "./vistorias/vistorias.service.js";
     VistoriasService,
     SegurosRepository,
     SegurosService,
+    TributosRepository,
+    TributosService,
     OperacoesProviders,
   ],
   exports: [
@@ -33,6 +38,8 @@ import { VistoriasService } from "./vistorias/vistorias.service.js";
     VistoriasService,
     SegurosRepository,
     SegurosService,
+    TributosRepository,
+    TributosService,
   ],
 })
 export class OperacoesModule {}
