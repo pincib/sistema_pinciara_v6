@@ -395,3 +395,16 @@ export const FiltroReguaSchema = z.object({
 });
 
 export type FiltroReguaInput = z.infer<typeof FiltroReguaSchema>;
+
+export const STATUS_FECHAMENTO = ["aberto", "fechado", "reaberto"] as const;
+export type StatusFechamento = (typeof STATUS_FECHAMENTO)[number];
+
+export const ReabrirMesSchema = z.object({
+  motivo: z
+    .string()
+    .trim()
+    .min(5, "Motivo da reabertura deve ter pelo menos 5 caracteres")
+    .max(500),
+});
+
+export type ReabrirMesInput = z.infer<typeof ReabrirMesSchema>;

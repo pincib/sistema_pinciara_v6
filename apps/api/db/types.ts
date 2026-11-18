@@ -645,6 +645,19 @@ export interface ReguaNotificacoesTabela {
   gerado_em: Generated<Date>;
 }
 
+export interface FechamentosMesTabela {
+  competencia: string;
+  status: Generated<string>;
+  fechado_por: number | null;
+  fechado_em: Date | null;
+  reaberto_por: number | null;
+  reaberto_em: Date | null;
+  motivo_reabertura: string | null;
+  simulacao: unknown;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -694,4 +707,5 @@ export interface BancoDados {
   repasses: RepassesTabela;
   despesas: DespesasTabela;
   regua_notificacoes: ReguaNotificacoesTabela;
+  fechamentos_mes: FechamentosMesTabela;
 }

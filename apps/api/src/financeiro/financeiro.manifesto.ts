@@ -163,5 +163,30 @@ export const MANIFESTO_FINANCEIRO: ModuleManifest = {
       modulo: "financeiro",
       acao: "ler",
     },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/financeiro/fechamentos",
+      modulo: "financeiro",
+      acao: "ler",
+    },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/financeiro/fechamentos/:comp/simulacao",
+      modulo: "financeiro",
+      acao: "ler",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/financeiro/fechamentos/:comp/fechar",
+      modulo: "financeiro",
+      acao: "gerenciar",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/financeiro/fechamentos/:comp/reabrir",
+      modulo: "financeiro",
+      acao: "gerenciar",
+      somenteGestor: true,
+    },
   ],
 };
