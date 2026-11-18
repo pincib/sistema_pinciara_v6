@@ -46,7 +46,7 @@ export interface PessoaDto {
     renda_centavos: string | null;
     garantia_observacao: string | null;
   };
-  dados_corretor?: { creci: string | null };
+  dados_corretor?: { creci: string | null; usuario_id: number | null };
   dados_fornecedor?: { ramo: string | null };
   dados_fiador?: {
     renda_centavos: string | null;
@@ -177,7 +177,7 @@ export class PessoasRepository {
         .where("pessoa_id", "=", id)
         .executeTakeFirst();
       if (cor) {
-        dto.dados_corretor = { creci: cor.creci };
+        dto.dados_corretor = { creci: cor.creci, usuario_id: cor.usuario_id };
       }
     }
     if (papeis.includes("fornecedor")) {
@@ -404,10 +404,17 @@ export class PessoasRepository {
       }
       case "corretor": {
         const d = dados.dados_corretor ?? {};
-        const patch = { ...(d.creci !== undefined ? { creci: d.creci } : {}) };
+        const patch = {
+          ...(d.creci !== undefined ? { creci: d.creci } : {}),
+          ...(d.usuario_id !== undefined ? { usuario_id: d.usuario_id } : {}),
+        };
         await tx
           .insertInto("pessoa_corretor")
-          .values({ pessoa_id: pessoaId, creci: d.creci ?? null })
+          .values({
+            pessoa_id: pessoaId,
+            creci: d.creci ?? null,
+            usuario_id: d.usuario_id ?? null,
+          })
           .onConflict((oc) =>
             Object.keys(patch).length > 0
               ? oc.column("pessoa_id").doUpdateSet(patch)

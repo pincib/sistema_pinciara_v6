@@ -30,6 +30,7 @@ import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import { gerarProximoCodigo } from "../../shared-kernel/sequencias.js";
 import { marcarComoDeletado } from "../../shared-kernel/soft-delete.js";
 import { validarTransicaoFunil } from "../funil.js";
+import { type AtorComercial, LeadPolicy } from "../lead.policy.js";
 import { ModelosMensagemService } from "../modelos-mensagem.service.js";
 import { RodizioService } from "../rodizio.js";
 import { HORAS_PRIMEIRO_CONTATO } from "../sla.js";
@@ -53,6 +54,7 @@ export class LeadsService {
     @Inject(PessoasService) private readonly pessoas: PessoasService,
     @Inject(RodizioService) private readonly rodizio: RodizioService,
     @Inject(ModelosMensagemService) private readonly modelos: ModelosMensagemService,
+    @Inject(LeadPolicy) private readonly leadPolicy: LeadPolicy,
   ) {}
 
   async listar(filtros: FiltroLeadsInput) {
@@ -160,19 +162,19 @@ export class LeadsService {
   async atualizar(
     id: number,
     dados: AtualizarLeadInput,
-    ator: AtorAuditoria = {},
+    ator: AtorComercial = {},
   ): Promise<LeadDto> {
     return this.aplicarCorrecaoDados(id, dados, ator);
   }
 
-  async corrigir(id: number, dados: CorrigirLeadInput, ator: AtorAuditoria = {}): Promise<LeadDto> {
+  async corrigir(id: number, dados: CorrigirLeadInput, ator: AtorComercial = {}): Promise<LeadDto> {
     return this.aplicarCorrecaoDados(id, dados, ator);
   }
 
   private async aplicarCorrecaoDados(
     id: number,
     dados: CorrigirLeadInput | AtualizarLeadInput,
-    ator: AtorAuditoria,
+    ator: AtorComercial,
   ): Promise<LeadDto> {
     const db = this.repo.exigirBanco();
     const imoveisNorm =
@@ -187,6 +189,7 @@ export class LeadsService {
       if (!bloqueado) {
         throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
       }
+      await this.leadPolicy.exigirPermissaoEscritaLead(ator, bloqueado.corretor_id, tx);
       if (dados.versao !== undefined && bloqueado.versao !== dados.versao) {
         throw new DominioErro(
           "CONFLITO_VERSAO",
@@ -266,7 +269,7 @@ export class LeadsService {
     return this.repo.listarContatosInvalidos();
   }
 
-  async promover(id: number, dados: PromoverLeadInput, ator: AtorAuditoria = {}): Promise<LeadDto> {
+  async promover(id: number, dados: PromoverLeadInput, ator: AtorComercial = {}): Promise<LeadDto> {
     const db = this.repo.exigirBanco();
     const agora = this.relogio.agora();
     const imoveisNorm =
@@ -277,6 +280,7 @@ export class LeadsService {
       if (!bloqueado) {
         throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
       }
+      await this.leadPolicy.exigirPermissaoEscritaLead(ator, bloqueado.corretor_id, tx);
       if (dados.versao !== undefined && bloqueado.versao !== dados.versao) {
         throw new DominioErro(
           "CONFLITO_VERSAO",
@@ -388,7 +392,7 @@ export class LeadsService {
       motivoPerda?: MotivoPerdaLead;
       motivoDetalhe?: string;
     },
-    ator: AtorAuditoria = {},
+    ator: AtorComercial = {},
   ): Promise<LeadDto> {
     const db = this.repo.exigirBanco();
     return db.transaction().execute(async (tx) => {
@@ -396,6 +400,7 @@ export class LeadsService {
       if (!bloqueado) {
         throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
       }
+      await this.leadPolicy.exigirPermissaoEscritaLead(ator, bloqueado.corretor_id, tx);
       if (params.versao !== undefined && bloqueado.versao !== params.versao) {
         throw new DominioErro(
           "CONFLITO_VERSAO",
@@ -510,7 +515,7 @@ export class LeadsService {
   async alterarEtapa(
     id: number,
     dados: AlterarEtapaLeadInput,
-    ator: AtorAuditoria = {},
+    ator: AtorComercial = {},
   ): Promise<LeadDto> {
     return this.transicionarEtapa(
       id,
@@ -524,7 +529,7 @@ export class LeadsService {
     );
   }
 
-  async perder(id: number, dados: PerderLeadInput, ator: AtorAuditoria = {}): Promise<LeadDto> {
+  async perder(id: number, dados: PerderLeadInput, ator: AtorComercial = {}): Promise<LeadDto> {
     return this.transicionarEtapa(
       id,
       {
@@ -537,7 +542,7 @@ export class LeadsService {
     );
   }
 
-  async reativar(id: number, dados: ReativarLeadInput, ator: AtorAuditoria = {}): Promise<LeadDto> {
+  async reativar(id: number, dados: ReativarLeadInput, ator: AtorComercial = {}): Promise<LeadDto> {
     return this.transicionarEtapa(
       id,
       {
@@ -551,7 +556,7 @@ export class LeadsService {
   async registrarInteracao(
     id: number,
     dados: RegistrarInteracaoLeadInput,
-    ator: AtorAuditoria = {},
+    ator: AtorComercial = {},
   ) {
     const db = this.repo.exigirBanco();
     const realizadaEm = dados.realizada_em ? new Date(dados.realizada_em) : this.relogio.agora();
@@ -561,6 +566,7 @@ export class LeadsService {
       if (!bloqueado) {
         throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
       }
+      await this.leadPolicy.exigirPermissaoEscritaLead(ator, bloqueado.corretor_id, tx);
 
       const resultado = await this.repo.inserirInteracao(
         {
@@ -593,13 +599,14 @@ export class LeadsService {
     });
   }
 
-  async criarFollowUp(id: number, dados: CriarFollowUpLeadInput, ator: AtorAuditoria = {}) {
+  async criarFollowUp(id: number, dados: CriarFollowUpLeadInput, ator: AtorComercial = {}) {
     const db = this.repo.exigirBanco();
     return db.transaction().execute(async (tx) => {
       const bloqueado = await this.repo.bloquearParaEtapa(id, tx);
       if (!bloqueado) {
         throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
       }
+      await this.leadPolicy.exigirPermissaoEscritaLead(ator, bloqueado.corretor_id, tx);
 
       const resultado = await this.repo.criarOuObterFollowUp(
         {
@@ -634,11 +641,12 @@ export class LeadsService {
   async alterarStatusFollowUp(
     followUpId: number,
     novoStatus: "concluido" | "cancelado",
-    ator: AtorAuditoria = {},
+    ator: AtorComercial = {},
   ) {
     const db = this.repo.exigirBanco();
     const agora = this.relogio.agora();
     return db.transaction().execute(async (tx) => {
+      await this.leadPolicy.exigirPermissaoEscritaPorFollowUp(ator, followUpId, tx);
       const { anterior, atual } = await this.repo.atualizarStatusFollowUp(
         followUpId,
         novoStatus,
@@ -759,7 +767,7 @@ export class LeadsService {
     };
   }
 
-  async registrarWhatsapp(id: number, dados: RegistrarWhatsappLeadInput, ator: AtorAuditoria = {}) {
+  async registrarWhatsapp(id: number, dados: RegistrarWhatsappLeadInput, ator: AtorComercial = {}) {
     const resInteracao = await this.registrarInteracao(
       id,
       {

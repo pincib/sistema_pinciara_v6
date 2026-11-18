@@ -62,6 +62,7 @@ export const DadosInquilinoSchema = z.object({
 
 export const DadosCorretorSchema = z.object({
   creci: z.string().trim().max(40).nullable().optional(),
+  usuario_id: z.number().int().positive("Usuário inválido").nullable().optional(),
 });
 
 export const DadosFornecedorSchema = z.object({

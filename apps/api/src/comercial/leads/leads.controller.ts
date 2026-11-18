@@ -46,10 +46,11 @@ import type { Response } from "express";
 import type { RequisicaoAutenticada } from "../../nucleo/auth/sessao.guard.js";
 import { Modulo, Permite } from "../../nucleo/modulos.registry.js";
 import { ZodValidationPipe } from "../../shared-kernel/zod-validacao.pipe.js";
+import { atorComercialDe } from "../lead.policy.js";
 import { LeadsService } from "./leads.service.js";
 
 function atorDe(req: RequisicaoAutenticada) {
-  return { usuarioId: req.usuario?.id ?? null, ip: req.ip ?? null };
+  return atorComercialDe(req);
 }
 
 @Modulo("comercial")
