@@ -19,6 +19,8 @@ import { ContratosModule } from "./contratos/contratos.module.js";
 import { MANIFESTO_FINANCEIRO } from "./financeiro/financeiro.manifesto.js";
 import { FinanceiroModule } from "./financeiro/financeiro.module.js";
 import { HealthController } from "./health/health.controller.js";
+import { MANIFESTO_INDICADORES } from "./indicadores/indicadores.manifesto.js";
+import { IndicadoresModule } from "./indicadores/indicadores.module.js";
 import { MANIFESTO_INTEGRACOES } from "./integracoes/integracoes.manifesto.js";
 import { IntegracoesModule } from "./integracoes/integracoes.module.js";
 import { SessaoGuard } from "./nucleo/auth/sessao.guard.js";
@@ -148,6 +150,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     ComercialModule,
     OperacoesModule,
     ProdutividadeModule,
+    IndicadoresModule,
   ],
   controllers: [HealthController],
   providers: [
@@ -167,6 +170,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     ComercialModule,
     OperacoesModule,
     ProdutividadeModule,
+    IndicadoresModule,
   ],
 })
 export class AppModule implements NestModule, OnModuleInit {
@@ -187,6 +191,7 @@ export class AppModule implements NestModule, OnModuleInit {
       MANIFESTO_COMERCIAL,
       MANIFESTO_OPERACOES,
       MANIFESTO_PRODUTIVIDADE,
+      MANIFESTO_INDICADORES,
     ]);
   }
 

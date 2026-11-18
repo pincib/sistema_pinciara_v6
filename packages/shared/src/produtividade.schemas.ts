@@ -370,3 +370,38 @@ export const ImportarTabelaLivreCsvSchema = z.object({
 });
 
 export type ImportarTabelaLivreCsvInput = z.infer<typeof ImportarTabelaLivreCsvSchema>;
+
+export const PERIODOS_INDICADORES = ["7d", "30d", "mes", "12m", "personalizado"] as const;
+export type PeriodoIndicador = (typeof PERIODOS_INDICADORES)[number];
+
+export const IndicadoresQuerySchema = z
+  .object({
+    periodo: z.enum(PERIODOS_INDICADORES, { error: "Período inválido" }).default("mes"),
+    inicio: z.string().refine(ehDataIsoValida, "Data inicial inválida (YYYY-MM-DD)").optional(),
+    fim: z.string().refine(ehDataIsoValida, "Data final inválida (YYYY-MM-DD)").optional(),
+    comparar: z
+      .enum(["true", "false"])
+      .transform((v) => v === "true")
+      .default(false),
+  })
+  .superRefine((dados, ctx) => {
+    if (dados.periodo === "personalizado") {
+      if (!dados.inicio || !dados.fim) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["inicio"],
+          message: "Período personalizado exige início e fim",
+        });
+        return;
+      }
+      if (dados.fim < dados.inicio) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["fim"],
+          message: "Data final não pode ser anterior à inicial",
+        });
+      }
+    }
+  });
+
+export type IndicadoresQueryInput = z.infer<typeof IndicadoresQuerySchema>;

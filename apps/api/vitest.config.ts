@@ -13,7 +13,12 @@ export default defineConfig({
     fileParallelism: false,
     isolate: false,
     maxWorkers: 1,
-    execArgv: ["--no-maglev"],
+    execArgv: [
+      "--max-opt=1",
+      "--no-concurrent-recompilation",
+      "--no-concurrent-sparkplug",
+      "--max-old-space-size=4096",
+    ],
     testTimeout: 30000,
     hookTimeout: 45000,
   },

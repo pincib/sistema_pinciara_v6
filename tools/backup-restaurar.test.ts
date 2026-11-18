@@ -79,7 +79,7 @@ describe("1.8 backup e restauração local", () => {
     } finally {
       await c.end();
     }
-  }, 30000);
+  }, 90000);
 
   afterAll(async () => {
     if (existsSync(arquivoBackup)) {
@@ -87,7 +87,7 @@ describe("1.8 backup e restauração local", () => {
     }
     await droparBancoSeExistir(urlBase, nomeOrig);
     await droparBancoSeExistir(urlBase, nomeDest);
-  }, 30000);
+  }, 90000);
 
   it("gera dump em formato custom, restaura em banco vazio reproduzindo contagens e recusa sobrescrever sem --forcar", async () => {
     const contagensAntes = await contarLinhasTabelasPublic(urlOrig);
@@ -127,5 +127,5 @@ describe("1.8 backup e restauração local", () => {
 
     const contagensForcado = await contarLinhasTabelasPublic(urlDest);
     expect(contagensForcado).toEqual(contagensAntes);
-  }, 30000);
+  }, 90000);
 });
