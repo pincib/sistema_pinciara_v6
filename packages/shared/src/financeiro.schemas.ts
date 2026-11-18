@@ -367,3 +367,31 @@ export const CriarDespesasRecorrentesSchema = z
   });
 
 export type CriarDespesasRecorrentesInput = z.infer<typeof CriarDespesasRecorrentesSchema>;
+
+export const ETAPAS_REGUA = ["D-5", "D0", "D+3", "D+10"] as const;
+export type EtapaRegua = (typeof ETAPAS_REGUA)[number];
+
+export const FAIXAS_AGING = ["1-5", "6-15", "16-30", "31-60", "61-120", "121+"] as const;
+export type FaixaAging = (typeof FAIXAS_AGING)[number];
+
+export const FiltroInadimplenciaSchema = z.object({
+  data_referencia: z.string().refine(ehDataIsoValida, "Data de referência inválida").optional(),
+});
+
+export type FiltroInadimplenciaInput = z.infer<typeof FiltroInadimplenciaSchema>;
+
+export const ExecutarReguaSchema = z.object({
+  data_referencia: z.string().refine(ehDataIsoValida, "Data de referência inválida").optional(),
+  competencia: z.string().refine(ehCompetenciaValida, "Competência inválida").optional(),
+});
+
+export type ExecutarReguaInput = z.infer<typeof ExecutarReguaSchema>;
+
+export const FiltroReguaSchema = z.object({
+  etapa: z.enum(ETAPAS_REGUA).optional(),
+  cobrancaId: z.coerce.number().int().positive().optional(),
+  pagina: z.coerce.number().int().min(1).default(1),
+  limite: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export type FiltroReguaInput = z.infer<typeof FiltroReguaSchema>;

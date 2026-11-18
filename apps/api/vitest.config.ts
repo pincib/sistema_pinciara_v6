@@ -9,6 +9,7 @@ export default defineConfig({
   ],
   test: {
     environment: "node",
+    pool: "threads",
     fileParallelism: false,
     isolate: false,
     maxWorkers: 1,

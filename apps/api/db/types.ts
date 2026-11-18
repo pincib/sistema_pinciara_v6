@@ -635,6 +635,16 @@ export interface DespesasTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface ReguaNotificacoesTabela {
+  id: Generated<number>;
+  cobranca_id: number;
+  etapa: string;
+  status: Generated<string>;
+  enviado_realmente: Generated<boolean>;
+  texto: string;
+  gerado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -683,4 +693,5 @@ export interface BancoDados {
   razao: RazaoTabela;
   repasses: RepassesTabela;
   despesas: DespesasTabela;
+  regua_notificacoes: ReguaNotificacoesTabela;
 }
