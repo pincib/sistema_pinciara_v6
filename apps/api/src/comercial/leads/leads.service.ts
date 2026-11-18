@@ -1,0 +1,243 @@
+import { Inject, Injectable } from "@nestjs/common";
+import {
+  type AtualizarLeadInput,
+  type CriarLeadInput,
+  DominioErro,
+  type FiltroLeadsInput,
+  type TipoRegistroLead,
+} from "@pinciara/shared";
+import type { Transaction } from "kysely";
+import type { BancoDados } from "../../../db/types.js";
+import { type AtorAuditoria, AuditoriaService } from "../../nucleo/auditoria/auditoria.service.js";
+import { CamposPersonalizadosService } from "../../nucleo/campos-personalizados/campos-personalizados.service.js";
+import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
+import { gerarProximoCodigo } from "../../shared-kernel/sequencias.js";
+import { marcarComoDeletado } from "../../shared-kernel/soft-delete.js";
+import {
+  type LeadDto,
+  LeadsRepository,
+  normalizarImoveisComPrioridade,
+} from "./leads.repository.js";
+
+export const HORAS_PRIMEIRO_CONTATO = 1;
+const MS_UMA_HORA = HORAS_PRIMEIRO_CONTATO * 60 * 60 * 1000;
+
+@Injectable()
+export class LeadsService {
+  constructor(
+    @Inject(LeadsRepository) private readonly repo: LeadsRepository,
+    @Inject(CamposPersonalizadosService)
+    private readonly camposService: CamposPersonalizadosService,
+    @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
+    @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
+  ) {}
+
+  async listar(filtros: FiltroLeadsInput) {
+    return this.repo.listar(filtros);
+  }
+
+  async buscarPorId(id: number): Promise<LeadDto> {
+    const lead = await this.repo.buscarPorId(id);
+    if (!lead) {
+      throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
+    }
+    return lead;
+  }
+
+  private async validarReferencias(
+    tx: Transaction<BancoDados>,
+    portalId: number | null | undefined,
+    corretorId: number | null | undefined,
+    imovelIds: readonly number[],
+  ): Promise<void> {
+    if (portalId !== undefined && portalId !== null) {
+      const ok = await this.repo.portalExiste(portalId, tx);
+      if (!ok) {
+        throw new DominioErro("VALIDACAO", "Portal de origem inválido", {
+          campos: { portal_origem_id: "Portal não encontrado ou inativo" },
+        });
+      }
+    }
+    if (corretorId !== undefined && corretorId !== null) {
+      const ok = await this.repo.corretorElegivelExiste(corretorId, tx);
+      if (!ok) {
+        throw new DominioErro("VALIDACAO", "Corretor inválido ou pendente", {
+          campos: { corretor_id: "Corretor não encontrado ou inelegível" },
+        });
+      }
+    }
+    if (imovelIds.length > 0) {
+      await this.repo.verificarImoveisExistem(imovelIds, tx);
+    }
+  }
+
+  async criar(dados: CriarLeadInput, ator: AtorAuditoria = {}): Promise<LeadDto> {
+    const db = this.repo.exigirBanco();
+    const imoveisNorm = normalizarImoveisComPrioridade(dados.imoveis);
+    const temCompleto =
+      dados.portal_origem_id != null && dados.corretor_id != null && imoveisNorm.length >= 1;
+
+    if (dados.tipo_registro === "lead" && !temCompleto) {
+      throw new DominioErro(
+        "REGRA_NEGOCIO",
+        "Lead completo exige portal de origem, corretor e ao menos um imóvel de interesse",
+      );
+    }
+
+    const tipoRegistro: TipoRegistroLead =
+      dados.tipo_registro === "contato" ? "contato" : temCompleto ? "lead" : "contato";
+
+    const camposValidados = await this.camposService.validarValores("lead", dados.campos);
+    const agora = this.relogio.agora();
+    const dataLimiteSla = tipoRegistro === "lead" ? new Date(agora.getTime() + MS_UMA_HORA) : null;
+
+    return db.transaction().execute(async (tx) => {
+      await this.validarReferencias(
+        tx,
+        dados.portal_origem_id,
+        dados.corretor_id,
+        imoveisNorm.map((i) => i.imovel_id),
+      );
+      const codigo = await gerarProximoCodigo(tx, "LE");
+      const criado = await this.repo.inserir(tx, {
+        codigo,
+        tipo_registro: tipoRegistro,
+        nome: dados.nome,
+        telefone: dados.telefone ?? null,
+        email: dados.email ?? null,
+        portal_origem_id: dados.portal_origem_id ?? null,
+        corretor_id: dados.corretor_id ?? null,
+        etapa: "novo",
+        status_sla: "pendente",
+        data_limite_sla: dataLimiteSla,
+        orcamento_centavos: dados.orcamento_centavos ? BigInt(dados.orcamento_centavos) : null,
+        preferencias: dados.preferencias ?? null,
+        campos: camposValidados,
+        criado_por: ator.usuarioId ?? null,
+        imoveis: imoveisNorm,
+      });
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "criar",
+        entidade: "lead",
+        entidadeId: String(criado.id),
+        depois: {
+          codigo: criado.codigo,
+          tipo_registro: criado.tipo_registro,
+          etapa: criado.etapa,
+        },
+      });
+
+      return criado;
+    });
+  }
+
+  async atualizar(
+    id: number,
+    dados: AtualizarLeadInput,
+    ator: AtorAuditoria = {},
+  ): Promise<LeadDto> {
+    const db = this.repo.exigirBanco();
+    const imoveisNorm =
+      dados.imoveis !== undefined ? normalizarImoveisComPrioridade(dados.imoveis) : undefined;
+    const camposValidados =
+      dados.campos !== undefined
+        ? await this.camposService.validarValores("lead", dados.campos)
+        : undefined;
+
+    return db.transaction().execute(async (tx) => {
+      const atual = await this.repo.buscarPorId(id, tx);
+      if (!atual) {
+        throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
+      }
+
+      const novoPortal =
+        dados.portal_origem_id !== undefined ? dados.portal_origem_id : atual.portal_origem_id;
+      const novoCorretor = dados.corretor_id !== undefined ? dados.corretor_id : atual.corretor_id;
+      const qtdImoveis = imoveisNorm !== undefined ? imoveisNorm.length : atual.imoveis.length;
+
+      if (atual.tipo_registro === "lead" && (!novoPortal || !novoCorretor || qtdImoveis < 1)) {
+        throw new DominioErro(
+          "REGRA_NEGOCIO",
+          "Lead completo não pode perder portal, corretor ou todos os imóveis de interesse",
+        );
+      }
+
+      await this.validarReferencias(
+        tx,
+        dados.portal_origem_id,
+        dados.corretor_id,
+        imoveisNorm ? imoveisNorm.map((i) => i.imovel_id) : [],
+      );
+
+      const atualizado = await this.repo.atualizar(
+        id,
+        dados.versao,
+        {
+          ...(dados.nome !== undefined ? { nome: dados.nome } : {}),
+          ...(dados.telefone !== undefined ? { telefone: dados.telefone } : {}),
+          ...(dados.email !== undefined ? { email: dados.email } : {}),
+          ...(dados.portal_origem_id !== undefined
+            ? { portal_origem_id: dados.portal_origem_id }
+            : {}),
+          ...(dados.corretor_id !== undefined ? { corretor_id: dados.corretor_id } : {}),
+          ...(dados.orcamento_centavos !== undefined
+            ? {
+                orcamento_centavos:
+                  dados.orcamento_centavos !== null ? BigInt(dados.orcamento_centavos) : null,
+              }
+            : {}),
+          ...(dados.preferencias !== undefined ? { preferencias: dados.preferencias } : {}),
+          ...(camposValidados !== undefined ? { campos: camposValidados } : {}),
+        },
+        imoveisNorm,
+        tx,
+      );
+
+      if (!atualizado) {
+        throw new DominioErro(
+          "CONFLITO_VERSAO",
+          "Lead foi alterado por outro usuário; recarregue os dados",
+        );
+      }
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "alterar",
+        entidade: "lead",
+        entidadeId: String(id),
+        antes: { nome: atual.nome, versao: atual.versao },
+        depois: { nome: atualizado.nome, versao: atualizado.versao },
+      });
+
+      return atualizado;
+    });
+  }
+
+  async remover(id: number, ator: AtorAuditoria = {}): Promise<void> {
+    const db = this.repo.exigirBanco();
+    await db.transaction().execute(async (tx) => {
+      const atual = await this.repo.buscarPorId(id, tx);
+      if (!atual) {
+        throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
+      }
+
+      const ok = await marcarComoDeletado(tx, "leads", id);
+      if (!ok) {
+        throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
+      }
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "apagar",
+        entidade: "lead",
+        entidadeId: String(id),
+        antes: { codigo: atual.codigo, nome: atual.nome },
+      });
+    });
+  }
+}

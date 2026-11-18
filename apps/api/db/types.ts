@@ -189,6 +189,7 @@ export interface PessoaInquilinoTabela {
 export interface PessoaCorretorTabela {
   pessoa_id: number;
   creci: string | null;
+  usuario_id: number | null;
 }
 
 export interface PessoaFornecedorTabela {
@@ -702,6 +703,46 @@ export interface ConciliacaoItensTabela {
   criado_em: Generated<Date>;
 }
 
+export interface LeadsTabela {
+  id: Generated<number>;
+  codigo: string;
+  tipo_registro: "lead" | "contato";
+  nome: string;
+  telefone: string | null;
+  email: string | null;
+  portal_origem_id: number | null;
+  corretor_id: number | null;
+  etapa: "novo" | "contato" | "visita" | "proposta" | "negociacao" | "ganho" | "perdido";
+  motivo_perda:
+    | "preco"
+    | "localizacao"
+    | "comprou_outro"
+    | "desistiu"
+    | "sem_contato"
+    | "outro"
+    | null;
+  motivo_detalhe: string | null;
+  status_sla: "pendente" | "cumprido" | "estourado";
+  data_limite_sla: Date | null;
+  data_primeiro_contato: Date | null;
+  orcamento_centavos: bigint | null;
+  preferencias: string | null;
+  campos: Record<string, unknown>;
+  versao: Generated<number>;
+  criado_por: number | null;
+  deletado_em: Date | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface LeadImoveisTabela {
+  lead_id: number;
+  imovel_id: number;
+  prioridade: number;
+  interesse: "alto" | "medio" | "baixo";
+  criado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -755,4 +796,6 @@ export interface BancoDados {
   grade_marcas: GradeMarcasTabela;
   arquivos_bancarios: ArquivosBancariosTabela;
   conciliacao_itens: ConciliacaoItensTabela;
+  leads: LeadsTabela;
+  lead_imoveis: LeadImoveisTabela;
 }

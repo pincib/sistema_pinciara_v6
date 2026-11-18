@@ -1,0 +1,27 @@
+import type { ModuleManifest } from "../nucleo/modulos.registry.js";
+
+export const MANIFESTO_COMERCIAL: ModuleManifest = {
+  nome: "comercial",
+  dependeDe: ["nucleo", "cadastros"],
+  permissoes: [
+    {
+      acao: "ler",
+      padrao: { gestor: true, financeiro: false, administrativo: true, comercial: true },
+    },
+    {
+      acao: "escrever",
+      padrao: { gestor: true, financeiro: false, administrativo: false, comercial: true },
+    },
+    {
+      acao: "gerenciar",
+      padrao: { gestor: true, financeiro: false, administrativo: false, comercial: false },
+    },
+  ],
+  rotas: [
+    { metodo: "GET", caminho: "/api/v1/leads", modulo: "comercial", acao: "ler" },
+    { metodo: "POST", caminho: "/api/v1/leads", modulo: "comercial", acao: "escrever" },
+    { metodo: "GET", caminho: "/api/v1/leads/:id", modulo: "comercial", acao: "ler" },
+    { metodo: "PATCH", caminho: "/api/v1/leads/:id", modulo: "comercial", acao: "escrever" },
+    { metodo: "DELETE", caminho: "/api/v1/leads/:id", modulo: "comercial", acao: "gerenciar" },
+  ],
+};

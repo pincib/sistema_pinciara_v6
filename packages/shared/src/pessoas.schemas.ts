@@ -25,7 +25,7 @@ export const PREFIXO_POR_PAPEL: Record<PapelPessoa, string> = {
   fornecedor: "FO",
 };
 
-const DinheiroStringSchema = z
+export const DinheiroStringSchema = z
   .string()
   .regex(/^\d+$/, "Valor monetário deve ser string decimal de centavos não negativa");
 
