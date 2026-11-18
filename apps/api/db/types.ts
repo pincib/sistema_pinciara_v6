@@ -1017,6 +1017,40 @@ export interface KanbanCardRotulosTabela {
   rotulo_id: number;
 }
 
+export interface AgendaEventosTabela {
+  id: Generated<number>;
+  usuario_id: number;
+  titulo: string;
+  descricao: string | null;
+  inicio: Date;
+  fim: Date;
+  dia_inteiro: boolean;
+  visibilidade: "privado" | "publico" | "perfis" | "pessoas";
+  visivel_perfis: string[];
+  imovel_id: number | null;
+  lead_id: number | null;
+  regra_recorrencia: "semanal" | "mensal" | "a_cada_n_meses" | null;
+  recorrencia_n: number | null;
+  serie_id: string | null;
+  origem: "manual" | "vencimento" | "visita" | "vistoria" | "followup" | "ciclo_bimestral";
+  origem_ref: string | null;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface AgendaParticipantesTabela {
+  evento_id: number;
+  usuario_id: number;
+}
+
+export interface AgendaTokensTabela {
+  usuario_id: number;
+  token_hash: string;
+  criado_em: Generated<Date>;
+  revogado_em: Date | null;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -1092,4 +1126,7 @@ export interface BancoDados {
   kanban_checklist: KanbanChecklistTabela;
   kanban_rotulos: KanbanRotulosTabela;
   kanban_card_rotulos: KanbanCardRotulosTabela;
+  agenda_eventos: AgendaEventosTabela;
+  agenda_participantes: AgendaParticipantesTabela;
+  agenda_tokens: AgendaTokensTabela;
 }

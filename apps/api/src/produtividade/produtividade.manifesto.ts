@@ -80,5 +80,27 @@ export const MANIFESTO_PRODUTIVIDADE: ModuleManifest = {
       modulo: "produtividade",
       acao: "escrever",
     },
+    { metodo: "GET", caminho: "/api/v1/agenda/eventos", modulo: "produtividade", acao: "ler" },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/agenda/eventos",
+      modulo: "produtividade",
+      acao: "escrever",
+    },
+    {
+      metodo: "PATCH",
+      caminho: "/api/v1/agenda/eventos/:id",
+      modulo: "produtividade",
+      acao: "escrever",
+    },
+    {
+      metodo: "DELETE",
+      caminho: "/api/v1/agenda/eventos/:id",
+      modulo: "produtividade",
+      acao: "escrever",
+    },
+    { metodo: "GET", caminho: "/api/v1/agenda/ics", modulo: "produtividade", acao: "ler" },
+    { metodo: "GET", caminho: "/api/v1/agenda/feed/:token", publica: true },
+    { metodo: "POST", caminho: "/api/v1/agenda/token/revogar", somenteSessao: true },
   ],
 };

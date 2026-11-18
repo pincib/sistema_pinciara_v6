@@ -94,3 +94,89 @@ export const AtualizarChecklistKanbanSchema = z.object({
 });
 
 export type AtualizarChecklistKanbanInput = z.infer<typeof AtualizarChecklistKanbanSchema>;
+
+export const VISIBILIDADES_AGENDA = ["privado", "publico", "perfis", "pessoas"] as const;
+export type VisibilidadeAgenda = (typeof VISIBILIDADES_AGENDA)[number];
+
+export const REGRAS_RECORRENCIA_AGENDA = ["semanal", "mensal", "a_cada_n_meses"] as const;
+export type RegraRecorrenciaAgenda = (typeof REGRAS_RECORRENCIA_AGENDA)[number];
+
+export const ESCOPOS_AGENDA = ["so_esta", "esta_e_seguintes"] as const;
+export type EscopoAgenda = (typeof ESCOPOS_AGENDA)[number];
+
+const DataHoraIsoSchema = z
+  .string()
+  .refine((v) => !Number.isNaN(Date.parse(v)), "Data/hora ISO inválida");
+
+export const ListarAgendaEventosQuerySchema = z.object({
+  inicio: DataHoraIsoSchema.optional(),
+  fim: DataHoraIsoSchema.optional(),
+});
+
+export type ListarAgendaEventosQueryInput = z.infer<typeof ListarAgendaEventosQuerySchema>;
+
+export const CriarAgendaEventoSchema = z
+  .object({
+    titulo: z.string().trim().min(1, "Título obrigatório").max(200),
+    descricao: z.string().trim().max(3000).nullable().optional(),
+    inicio: DataHoraIsoSchema,
+    fim: DataHoraIsoSchema,
+    dia_inteiro: z.boolean().default(false),
+    visibilidade: z.enum(VISIBILIDADES_AGENDA).default("privado"),
+    visivel_perfis: z.array(z.string().trim().min(1)).max(10).default([]),
+    participante_ids: z.array(z.number().int().positive()).max(50).default([]),
+    usuario_id: z.number().int().positive().optional(),
+    imovel_id: z.number().int().positive().nullable().optional(),
+    lead_id: z.number().int().positive().nullable().optional(),
+    regra_recorrencia: z.enum(REGRAS_RECORRENCIA_AGENDA).nullable().optional(),
+    recorrencia_n: z.number().int().min(1).max(24).nullable().optional(),
+    ocorrencias: z.number().int().min(1).max(60).default(12),
+  })
+  .superRefine((dados, ctx) => {
+    if (Date.parse(dados.fim) <= Date.parse(dados.inicio)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["fim"],
+        message: "Fim do evento deve ser posterior ao início",
+      });
+    }
+    if (dados.regra_recorrencia === "a_cada_n_meses" && !dados.recorrencia_n) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["recorrencia_n"],
+        message: "Informe N meses para recorrência periódica",
+      });
+    }
+  });
+
+export type CriarAgendaEventoInput = z.infer<typeof CriarAgendaEventoSchema>;
+
+export const AtualizarAgendaEventoSchema = z
+  .object({
+    titulo: z.string().trim().min(1).max(200).optional(),
+    descricao: z.string().trim().max(3000).nullable().optional(),
+    inicio: DataHoraIsoSchema.optional(),
+    fim: DataHoraIsoSchema.optional(),
+    dia_inteiro: z.boolean().optional(),
+    visibilidade: z.enum(VISIBILIDADES_AGENDA).optional(),
+    visivel_perfis: z.array(z.string().trim().min(1)).max(10).optional(),
+    participante_ids: z.array(z.number().int().positive()).max(50).optional(),
+    escopo: z.enum(ESCOPOS_AGENDA).default("so_esta"),
+  })
+  .superRefine((dados, ctx) => {
+    if (dados.inicio && dados.fim && Date.parse(dados.fim) <= Date.parse(dados.inicio)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["fim"],
+        message: "Fim do evento deve ser posterior ao início",
+      });
+    }
+  });
+
+export type AtualizarAgendaEventoInput = z.infer<typeof AtualizarAgendaEventoSchema>;
+
+export const EscopoAgendaQuerySchema = z.object({
+  escopo: z.enum(ESCOPOS_AGENDA).default("so_esta"),
+});
+
+export type EscopoAgendaQueryInput = z.infer<typeof EscopoAgendaQuerySchema>;
