@@ -5,6 +5,8 @@ import { BaixasService } from "./baixas/baixas.service.js";
 import { CobrancasController } from "./cobrancas/cobrancas.controller.js";
 import { CobrancasRepository } from "./cobrancas/cobrancas.repository.js";
 import { CobrancasService } from "./cobrancas/cobrancas.service.js";
+import { DespesasController } from "./despesas/despesas.controller.js";
+import { DespesasService } from "./despesas/despesas.service.js";
 import { EncargosController } from "./encargos.controller.js";
 import { FeriadosController } from "./feriados/feriados.controller.js";
 import { FeriadosRepository } from "./feriados/feriados.repository.js";
@@ -27,6 +29,7 @@ import { RepassesService } from "./repasse/repasses.service.js";
     RazaoController,
     IrrfController,
     RepassesController,
+    DespesasController,
   ],
   providers: [
     FeriadosRepository,
@@ -37,6 +40,7 @@ import { RepassesService } from "./repasse/repasses.service.js";
     BaixasService,
     IrrfService,
     RepassesService,
+    DespesasService,
     FinanceiroExportacaoProvider,
   ],
   exports: [
@@ -48,6 +52,7 @@ import { RepassesService } from "./repasse/repasses.service.js";
     BaixasService,
     IrrfService,
     RepassesService,
+    DespesasService,
   ],
 })
 export class FinanceiroModule {}

@@ -253,6 +253,49 @@ export class CobrancasRepository {
           criado_por: dados.criadoPor,
         })
         .execute();
+
+      const temDespesas = await sql<{ reg: string | null }>`
+        SELECT to_regclass('public.despesas')::text AS reg
+      `.execute(tx);
+      if (temDespesas.rows[0]?.reg) {
+        const recobrancas = await tx
+          .selectFrom("despesas")
+          .select(["id", "descricao", "valor_centavos"])
+          .where("contrato_id", "=", dados.contratoId)
+          .where("competencia", "=", dados.competencia)
+          .where("recobrar", "=", true)
+          .where("status", "<>", "cancelada")
+          .orderBy("id", "asc")
+          .execute();
+
+        let totalRecobranca = 0n;
+        for (const d of recobrancas) {
+          await tx
+            .insertInto("cobranca_itens")
+            .values({
+              cobranca_id: row.id,
+              tipo: "recobranca_despesa",
+              descricao: `Recobrança: ${d.descricao}`,
+              valor_centavos: d.valor_centavos.toString(),
+              repassavel: false,
+              recobrado_de_despesa_id: d.id,
+              criado_por: dados.criadoPor,
+            })
+            .execute();
+          totalRecobranca += BigInt(d.valor_centavos);
+        }
+
+        if (totalRecobranca > 0n) {
+          await tx
+            .updateTable("cobrancas")
+            .set({
+              valor_nominal_centavos: (dados.valorAluguelCentavos + totalRecobranca).toString(),
+            })
+            .where("id", "=", row.id)
+            .execute();
+        }
+      }
+
       return { criada: true, id: row.id };
     }
 

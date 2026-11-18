@@ -115,5 +115,35 @@ export const MANIFESTO_FINANCEIRO: ModuleManifest = {
       modulo: "financeiro",
       acao: "gerenciar",
     },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/financeiro/despesas",
+      modulo: "financeiro",
+      acao: "ler",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/financeiro/despesas",
+      modulo: "financeiro",
+      acao: "escrever",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/financeiro/despesas/recorrentes",
+      modulo: "financeiro",
+      acao: "escrever",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/financeiro/despesas/:id/pagar",
+      modulo: "financeiro",
+      acao: "escrever",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/financeiro/despesas/:id/cancelar",
+      modulo: "financeiro",
+      acao: "escrever",
+    },
   ],
 };

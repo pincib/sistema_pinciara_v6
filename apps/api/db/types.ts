@@ -611,6 +611,30 @@ export interface RepassesTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface DespesasTabela {
+  id: Generated<number>;
+  codigo: string;
+  imovel_id: number;
+  contrato_id: number | null;
+  categoria: string;
+  descricao: string;
+  valor_centavos: ColumnType<bigint, string | bigint, string | bigint>;
+  vencimento: string;
+  competencia: string;
+  favorecido: string;
+  favorecido_id: number | null;
+  recobrar: Generated<boolean>;
+  recorrencia_id: number | null;
+  status: Generated<string>;
+  paga_em: string | null;
+  motivo_cancelamento: string | null;
+  observacoes: string | null;
+  versao: Generated<number>;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -658,4 +682,5 @@ export interface BancoDados {
   creditos_contrato: CreditosContratoTabela;
   razao: RazaoTabela;
   repasses: RepassesTabela;
+  despesas: DespesasTabela;
 }

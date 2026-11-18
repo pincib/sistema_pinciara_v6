@@ -268,3 +268,102 @@ export const TransferirRepasseSchema = z.object({
 });
 
 export type TransferirRepasseInput = z.infer<typeof TransferirRepasseSchema>;
+
+export const CATEGORIAS_DESPESA = [
+  "iptu",
+  "condominio",
+  "agua",
+  "energia",
+  "seguro",
+  "manutencao",
+  "taxa",
+  "outra",
+] as const;
+export type CategoriaDespesa = (typeof CATEGORIAS_DESPESA)[number];
+
+export const STATUS_DESPESA = ["aberta", "paga", "cancelada"] as const;
+export type StatusDespesa = (typeof STATUS_DESPESA)[number];
+
+export const FiltroDespesasSchema = z.object({
+  imovelId: z.coerce.number().int().positive().optional(),
+  contratoId: z.coerce.number().int().positive().optional(),
+  competencia: z.string().refine(ehCompetenciaValida, "Competência inválida").optional(),
+  status: z.enum(STATUS_DESPESA).optional(),
+  categoria: z.enum(CATEGORIAS_DESPESA).optional(),
+  pagina: z.coerce.number().int().min(1).default(1),
+  limite: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export type FiltroDespesasInput = z.infer<typeof FiltroDespesasSchema>;
+
+const centavosEstritamentePositivo = z
+  .string({ error: "Valor em centavos obrigatório" })
+  .trim()
+  .regex(/^\d+$/, "Valor em centavos deve ser inteiro positivo")
+  .refine((v) => BigInt(v) > 0n, "Valor deve ser maior que zero");
+
+export const CriarDespesaSchema = z
+  .object({
+    imovel_id: z.coerce.number().int().positive("Imóvel obrigatório"),
+    contrato_id: z.coerce.number().int().positive().nullable().optional(),
+    categoria: z.enum(CATEGORIAS_DESPESA, { error: "Categoria de despesa inválida" }),
+    descricao: z.string().trim().min(2, "Descrição obrigatória").max(240),
+    valor_centavos: centavosEstritamentePositivo,
+    vencimento: z.string().refine(ehDataIsoValida, "Data de vencimento inválida"),
+    competencia: z.string().refine(ehCompetenciaValida, "Competência inválida").optional(),
+    favorecido: z.string().trim().min(2, "Favorecido obrigatório").max(160),
+    favorecido_id: z.coerce.number().int().positive().nullable().optional(),
+    recobrar: z.boolean().default(false),
+    observacoes: z.string().trim().max(500).optional(),
+  })
+  .superRefine((dados, ctx) => {
+    if (dados.recobrar && !dados.contrato_id) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["contrato_id"],
+        message: "Contrato obrigatório quando a despesa é marcada para recobrança",
+      });
+    }
+  });
+
+export type CriarDespesaInput = z.infer<typeof CriarDespesaSchema>;
+
+export const PagarDespesaSchema = z.object({
+  data_pagamento: z.string().refine(ehDataIsoValida, "Data de pagamento inválida").optional(),
+  observacoes: z.string().trim().max(500).optional(),
+});
+
+export type PagarDespesaInput = z.infer<typeof PagarDespesaSchema>;
+
+export const CancelarDespesaSchema = z.object({
+  motivo: z.string().trim().min(3, "Motivo deve ter pelo menos 3 caracteres").max(500),
+});
+
+export type CancelarDespesaInput = z.infer<typeof CancelarDespesaSchema>;
+
+export const CriarDespesasRecorrentesSchema = z
+  .object({
+    imovel_id: z.coerce.number().int().positive("Imóvel obrigatório"),
+    contrato_id: z.coerce.number().int().positive().nullable().optional(),
+    categoria: z.enum(CATEGORIAS_DESPESA, { error: "Categoria de despesa inválida" }),
+    descricao: z.string().trim().min(2, "Descrição obrigatória").max(240),
+    valor_centavos: centavosEstritamentePositivo,
+    favorecido: z.string().trim().min(2, "Favorecido obrigatório").max(160),
+    favorecido_id: z.coerce.number().int().positive().nullable().optional(),
+    recobrar: z.boolean().default(false),
+    competencia_inicio: z.string().refine(ehCompetenciaValida, "Competência inicial inválida"),
+    dia_vencimento: z.coerce.number().int().min(1).max(31),
+    quantidade_meses: z.coerce.number().int().min(2).max(24),
+    observacoes: z.string().trim().max(500).optional(),
+  })
+  .superRefine((dados, ctx) => {
+    if (dados.recobrar && !dados.contrato_id) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["contrato_id"],
+        message: "Contrato obrigatório quando a despesa é marcada para recobrança",
+      });
+    }
+  });
+
+export type CriarDespesasRecorrentesInput = z.infer<typeof CriarDespesasRecorrentesSchema>;
