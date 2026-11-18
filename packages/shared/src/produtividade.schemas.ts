@@ -180,3 +180,106 @@ export const EscopoAgendaQuerySchema = z.object({
 });
 
 export type EscopoAgendaQueryInput = z.infer<typeof EscopoAgendaQuerySchema>;
+
+export const ESTADOS_NOTA = ["ativa", "arquivada", "lixeira"] as const;
+export type EstadoNota = (typeof ESTADOS_NOTA)[number];
+
+export interface TiptapBlocoJson {
+  type: string;
+  attrs?: Record<string, unknown> | undefined;
+  marks?: Array<{ type: string; attrs?: Record<string, unknown> | undefined }> | undefined;
+  text?: string | undefined;
+  content?: TiptapBlocoJson[] | undefined;
+}
+
+const TiptapMarkSchema = z.object({
+  type: z.string().trim().min(1).max(60),
+  attrs: z.record(z.string(), z.unknown()).optional(),
+});
+
+const TIPOS_BLOCOS_TIPTAP = new Set([
+  "doc",
+  "paragraph",
+  "heading",
+  "text",
+  "bulletList",
+  "orderedList",
+  "listItem",
+  "taskList",
+  "taskItem",
+  "blockquote",
+  "codeBlock",
+  "horizontalRule",
+  "hardBreak",
+  "table",
+  "tableRow",
+  "tableCell",
+  "tableHeader",
+]);
+
+export const TiptapNodeSchema: z.ZodType<TiptapBlocoJson> = z.lazy(() =>
+  z.object({
+    type: z
+      .string()
+      .trim()
+      .min(1)
+      .max(60)
+      .refine((t) => TIPOS_BLOCOS_TIPTAP.has(t), "Tipo de bloco Tiptap inválido"),
+    attrs: z.record(z.string(), z.unknown()).optional(),
+    marks: z.array(TiptapMarkSchema).optional(),
+    text: z.string().max(100_000).optional(),
+    content: z.array(TiptapNodeSchema).optional(),
+  }),
+);
+
+export const TiptapDocSchema = z.object({
+  type: z.literal("doc", { error: "Conteúdo deve possuir raiz type='doc'" }),
+  content: z.array(TiptapNodeSchema).default([]),
+});
+
+export type TiptapDocInput = z.infer<typeof TiptapDocSchema>;
+
+export const CriarNotaSchema = z.object({
+  parent_id: z.number().int().positive().nullable().optional(),
+  titulo: z.string().trim().min(1, "Título da nota é obrigatório").max(240),
+  conteudo: TiptapDocSchema.default({ type: "doc", content: [] }),
+  favorita: z.boolean().default(false),
+  imovel_id: z.number().int().positive().nullable().optional(),
+});
+
+export type CriarNotaInput = z.infer<typeof CriarNotaSchema>;
+
+export const AtualizarNotaSchema = z.object({
+  versao: z.number().int().positive("Versão obrigatória"),
+  titulo: z.string().trim().min(1).max(240).optional(),
+  conteudo: TiptapDocSchema.optional(),
+  imovel_id: z.number().int().positive().nullable().optional(),
+});
+
+export type AtualizarNotaInput = z.infer<typeof AtualizarNotaSchema>;
+
+export const MoverNotaSchema = z.object({
+  parentId: z.number().int().positive().nullable(),
+  posicao: z.union([z.number().int().positive(), z.string().regex(/^\d+$/)]).optional(),
+});
+
+export type MoverNotaInput = z.infer<typeof MoverNotaSchema>;
+
+export const FavoritarNotaSchema = z.object({
+  favorita: z.boolean().optional(),
+});
+
+export type FavoritarNotaInput = z.infer<typeof FavoritarNotaSchema>;
+
+export const FiltroNotasSchema = z.object({
+  q: z.string().trim().max(120).optional(),
+  estado: z.enum(ESTADOS_NOTA).optional(),
+  favorita: z
+    .enum(["true", "false"])
+    .transform((v) => v === "true")
+    .optional(),
+  imovel_id: z.coerce.number().int().positive().optional(),
+  parentId: z.coerce.number().int().positive().optional(),
+});
+
+export type FiltroNotasInput = z.infer<typeof FiltroNotasSchema>;

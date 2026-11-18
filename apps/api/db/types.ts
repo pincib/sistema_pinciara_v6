@@ -1051,6 +1051,33 @@ export interface AgendaTokensTabela {
   revogado_em: Date | null;
 }
 
+export interface NotasTabela {
+  id: Generated<number>;
+  parent_id: number | null;
+  titulo: string;
+  conteudo: Record<string, unknown>;
+  favorita: boolean;
+  estado: "ativa" | "arquivada" | "lixeira";
+  arquivado_em: Date | null;
+  imovel_id: number | null;
+  versao: Generated<number>;
+  posicao: bigint;
+  criado_por: number | null;
+  deletado_em: Date | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface NotaVersoesTabela {
+  id: Generated<number>;
+  nota_id: number;
+  versao: number;
+  titulo: string;
+  conteudo: Record<string, unknown>;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -1129,4 +1156,6 @@ export interface BancoDados {
   agenda_eventos: AgendaEventosTabela;
   agenda_participantes: AgendaParticipantesTabela;
   agenda_tokens: AgendaTokensTabela;
+  notas: NotasTabela;
+  nota_versoes: NotaVersoesTabela;
 }
