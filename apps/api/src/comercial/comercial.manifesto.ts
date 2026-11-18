@@ -85,9 +85,33 @@ export const MANIFESTO_COMERCIAL: ModuleManifest = {
     },
     {
       metodo: "GET",
+      caminho: "/api/v1/leads/:id/whatsapp",
+      modulo: "comercial",
+      acao: "ler",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/leads/:id/whatsapp/registro",
+      modulo: "comercial",
+      acao: "escrever",
+    },
+    {
+      metodo: "GET",
       caminho: "/api/v1/comercial/contatos-invalidos",
       modulo: "comercial",
       acao: "ler",
+    },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/comercial/modelos/followup",
+      modulo: "comercial",
+      acao: "ler",
+    },
+    {
+      metodo: "PUT",
+      caminho: "/api/v1/comercial/modelos/followup",
+      modulo: "comercial",
+      acao: "escrever",
     },
     {
       metodo: "GET",

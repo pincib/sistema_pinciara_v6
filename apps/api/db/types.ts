@@ -790,6 +790,28 @@ export interface LeadReatribuicoesTabela {
   criado_em: Generated<Date>;
 }
 
+export interface ModelosMensagemTabela {
+  id: Generated<number>;
+  chave: "followup_lead" | "atualizacao_bimestral";
+  titulo: string;
+  texto_original: string;
+  texto: string;
+  versao: number;
+  autor_id: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface ModelosMensagemVersoesTabela {
+  id: Generated<number>;
+  modelo_id: number;
+  chave: "followup_lead" | "atualizacao_bimestral";
+  versao: number;
+  texto: string;
+  autor_id: number | null;
+  criado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -849,4 +871,6 @@ export interface BancoDados {
   lead_interacoes: LeadInteracoesTabela;
   lead_followups: LeadFollowupsTabela;
   lead_reatribuicoes: LeadReatribuicoesTabela;
+  modelos_mensagem: ModelosMensagemTabela;
+  modelos_mensagem_versoes: ModelosMensagemVersoesTabela;
 }

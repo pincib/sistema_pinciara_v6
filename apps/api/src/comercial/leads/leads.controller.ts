@@ -31,12 +31,16 @@ import {
   PerderLeadSchema,
   type PromoverLeadInput,
   PromoverLeadSchema,
+  type QueryWhatsappLeadInput,
+  QueryWhatsappLeadSchema,
   type ReativarLeadInput,
   ReativarLeadSchema,
   type ReatribuirLeadInput,
   ReatribuirLeadSchema,
   type RegistrarInteracaoLeadInput,
   RegistrarInteracaoLeadSchema,
+  type RegistrarWhatsappLeadInput,
+  RegistrarWhatsappLeadSchema,
 } from "@pinciara/shared";
 import type { Response } from "express";
 import type { RequisicaoAutenticada } from "../../nucleo/auth/sessao.guard.js";
@@ -187,5 +191,26 @@ export class LeadsController {
     @Req() req: RequisicaoAutenticada,
   ) {
     return this.leads.promover(id, corpo, atorDe(req));
+  }
+
+  @Get(":id/whatsapp")
+  @Permite("comercial", "ler")
+  @Header("Cache-Control", "no-store")
+  async gerarWhatsapp(
+    @Param("id", ParseIntPipe) id: number,
+    @Query(new ZodValidationPipe(QueryWhatsappLeadSchema)) query: QueryWhatsappLeadInput,
+  ) {
+    return this.leads.gerarWhatsapp(id, query);
+  }
+
+  @Post(":id/whatsapp/registro")
+  @Permite("comercial", "escrever")
+  @Header("Cache-Control", "no-store")
+  async registrarWhatsapp(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(RegistrarWhatsappLeadSchema)) corpo: RegistrarWhatsappLeadInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.leads.registrarWhatsapp(id, corpo, atorDe(req));
   }
 }

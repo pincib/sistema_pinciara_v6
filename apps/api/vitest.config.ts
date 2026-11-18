@@ -13,6 +13,7 @@ export default defineConfig({
     fileParallelism: false,
     isolate: false,
     maxWorkers: 1,
+    execArgv: ["--no-maglev"],
     testTimeout: 30000,
     hookTimeout: 45000,
   },

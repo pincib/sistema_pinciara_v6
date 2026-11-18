@@ -191,6 +191,51 @@ export const PromoverLeadSchema = z
 
 export type PromoverLeadInput = z.infer<typeof PromoverLeadSchema>;
 
+export const QueryWhatsappLeadSchema = z.object({
+  texto: z.string().trim().max(2000).optional(),
+  ddd: z
+    .string()
+    .trim()
+    .regex(/^\d{2}$/, "DDD deve ter 2 dígitos")
+    .optional(),
+  ddi: z
+    .string()
+    .trim()
+    .regex(/^\d{1,3}$/, "DDI inválido")
+    .optional(),
+});
+
+export type QueryWhatsappLeadInput = z.infer<typeof QueryWhatsappLeadSchema>;
+
+export const RegistrarWhatsappLeadSchema = z.object({
+  resultado: z.string().trim().min(1).max(1000).optional(),
+  realizada_em: z.string().datetime({ message: "Data/hora inválida (use ISO 8601)" }).optional(),
+});
+
+export type RegistrarWhatsappLeadInput = z.infer<typeof RegistrarWhatsappLeadSchema>;
+
+export const AtualizarModeloMensagemSchema = z
+  .object({
+    texto: z
+      .string()
+      .trim()
+      .min(3, "Texto do modelo deve ter ao menos 3 caracteres")
+      .max(4000)
+      .optional(),
+    restaurar_original: z.boolean().optional(),
+  })
+  .superRefine((dados, ctx) => {
+    if (!dados.restaurar_original && !dados.texto) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["texto"],
+        message: "Informe o texto do modelo ou restaurar_original = true",
+      });
+    }
+  });
+
+export type AtualizarModeloMensagemInput = z.infer<typeof AtualizarModeloMensagemSchema>;
+
 export const FiltroLeadsSchema = z.object({
   q: z.string().trim().max(120).optional(),
   pagina: z.coerce.number().int().min(1).default(1),

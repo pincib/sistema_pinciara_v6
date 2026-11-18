@@ -7,14 +7,18 @@ import {
   type CriarLeadInput,
   CriarPessoaSchema,
   DominioErro,
+  dataHojeSaoPaulo,
   type EtapaFunil,
   type FiltroLeadsInput,
   type MotivoPerdaLead,
   type PerderLeadInput,
   type PromoverLeadInput,
+  type QueryWhatsappLeadInput,
   type ReativarLeadInput,
   type ReatribuirLeadInput,
   type RegistrarInteracaoLeadInput,
+  type RegistrarWhatsappLeadInput,
+  somarDias,
   type TipoRegistroLead,
 } from "@pinciara/shared";
 import type { Transaction } from "kysely";
@@ -26,8 +30,10 @@ import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import { gerarProximoCodigo } from "../../shared-kernel/sequencias.js";
 import { marcarComoDeletado } from "../../shared-kernel/soft-delete.js";
 import { validarTransicaoFunil } from "../funil.js";
+import { ModelosMensagemService } from "../modelos-mensagem.service.js";
 import { RodizioService } from "../rodizio.js";
 import { HORAS_PRIMEIRO_CONTATO } from "../sla.js";
+import { montarLinkWaMe, renderizarModeloMensagem } from "../whatsapp.js";
 import {
   type LeadDto,
   LeadsRepository,
@@ -46,6 +52,7 @@ export class LeadsService {
     @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
     @Inject(PessoasService) private readonly pessoas: PessoasService,
     @Inject(RodizioService) private readonly rodizio: RodizioService,
+    @Inject(ModelosMensagemService) private readonly modelos: ModelosMensagemService,
   ) {}
 
   async listar(filtros: FiltroLeadsInput) {
@@ -718,5 +725,60 @@ export class LeadsService {
 
       return atualizado;
     });
+  }
+
+  async gerarWhatsapp(id: number, query: QueryWhatsappLeadInput) {
+    const lead = await this.buscarPorId(id);
+    if (!lead.telefone) {
+      throw new DominioErro("REGRA_NEGOCIO", "Lead sem telefone cadastrado para abrir WhatsApp");
+    }
+
+    const modelo = await this.modelos.obterModelo("followup_lead");
+    const imovelPrincipal = lead.imoveis[0];
+    const imovelDescricao = imovelPrincipal
+      ? `${imovelPrincipal.imovel_codigo} (${imovelPrincipal.imovel_endereco})`
+      : "imóvel de seu interesse";
+
+    const templateBase = query.texto ?? modelo.texto;
+    const mensagem = renderizarModeloMensagem(templateBase, {
+      nome: lead.nome,
+      imovel: imovelDescricao,
+      codigo: lead.codigo,
+    });
+
+    const link = montarLinkWaMe({
+      telefone: lead.telefone,
+      mensagem,
+      ddd: query.ddd,
+      ddi: query.ddi,
+    });
+
+    return {
+      ...link,
+      modelo_versao: modelo.versao,
+    };
+  }
+
+  async registrarWhatsapp(id: number, dados: RegistrarWhatsappLeadInput, ator: AtorAuditoria = {}) {
+    const resInteracao = await this.registrarInteracao(
+      id,
+      {
+        canal: "whatsapp",
+        direcao: "realizada",
+        resultado: dados.resultado ?? "Contato iniciado via link do WhatsApp",
+        ...(dados.realizada_em ? { realizada_em: dados.realizada_em } : {}),
+      },
+      ator,
+    );
+
+    const hoje = dataHojeSaoPaulo(this.relogio.agora());
+    return {
+      ...resInteracao,
+      sugestao_followup: {
+        tipo: "whatsapp" as const,
+        data_agendada: somarDias(hoje, 2),
+        observacao: "Retornar contato enviado pelo WhatsApp",
+      },
+    };
   }
 }
