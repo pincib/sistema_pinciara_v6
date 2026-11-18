@@ -1078,6 +1078,35 @@ export interface NotaVersoesTabela {
   criado_em: Generated<Date>;
 }
 
+export interface ColunaTabelaLivreEsquema {
+  id: string;
+  nome: string;
+  tipo: "texto" | "inteiro" | "dinheiro" | "booleano" | "data" | "selecao";
+  opcoes?: string[] | undefined;
+  ativa: boolean;
+}
+
+export interface TabelasLivresTabela {
+  id: Generated<number>;
+  nome: string;
+  esquema: ColunaTabelaLivreEsquema[];
+  imovel_id: number | null;
+  criado_por: number | null;
+  deletado_em: Date | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface TabelaLivreLinhasTabela {
+  id: Generated<number>;
+  tabela_id: number;
+  dados: Record<string, unknown>;
+  versao: Generated<number>;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -1158,4 +1187,6 @@ export interface BancoDados {
   agenda_tokens: AgendaTokensTabela;
   notas: NotasTabela;
   nota_versoes: NotaVersoesTabela;
+  tabelas_livres: TabelasLivresTabela;
+  tabela_livre_linhas: TabelaLivreLinhasTabela;
 }

@@ -283,3 +283,90 @@ export const FiltroNotasSchema = z.object({
 });
 
 export type FiltroNotasInput = z.infer<typeof FiltroNotasSchema>;
+
+export const TIPOS_COLUNA_TABELA_LIVRE = [
+  "texto",
+  "inteiro",
+  "dinheiro",
+  "booleano",
+  "data",
+  "selecao",
+] as const;
+export type TipoColunaTabelaLivre = (typeof TIPOS_COLUNA_TABELA_LIVRE)[number];
+
+export const ColunaTabelaLivreSchema = z
+  .object({
+    id: z.string().trim().min(1, "ID da coluna obrigatório").max(80),
+    nome: z.string().trim().min(1, "Nome da coluna obrigatório").max(120),
+    tipo: z.enum(TIPOS_COLUNA_TABELA_LIVRE, { error: "Tipo de coluna inválido" }),
+    opcoes: z.array(z.string().trim().min(1)).max(100).default([]),
+    ativa: z.boolean().default(true),
+  })
+  .superRefine((col, ctx) => {
+    if (col.tipo === "selecao" && col.opcoes.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["opcoes"],
+        message: "Coluna do tipo seleção exige ao menos uma opção",
+      });
+    }
+  });
+
+export type ColunaTabelaLivreInput = z.infer<typeof ColunaTabelaLivreSchema>;
+
+export const CriarTabelaLivreSchema = z.object({
+  nome: z.string().trim().min(1, "Nome da tabela é obrigatório").max(160),
+  esquema: z.array(ColunaTabelaLivreSchema).max(60).default([]),
+  imovel_id: z.number().int().positive().nullable().optional(),
+});
+
+export type CriarTabelaLivreInput = z.infer<typeof CriarTabelaLivreSchema>;
+
+export const AtualizarTabelaLivreSchema = z.object({
+  nome: z.string().trim().min(1).max(160).optional(),
+  imovel_id: z.number().int().positive().nullable().optional(),
+});
+
+export type AtualizarTabelaLivreInput = z.infer<typeof AtualizarTabelaLivreSchema>;
+
+export const AtualizarEsquemaTabelaLivreSchema = z
+  .object({
+    esquema: z.array(ColunaTabelaLivreSchema).max(60).optional(),
+    colunas: z.array(ColunaTabelaLivreSchema).max(60).optional(),
+    purgar_removidas: z.boolean().default(false),
+  })
+  .superRefine((dados, ctx) => {
+    if (!dados.esquema && !dados.colunas) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["esquema"],
+        message: "Informe o esquema atualizado da tabela",
+      });
+    }
+  })
+  .transform((dados) => ({
+    esquema: (dados.esquema ?? dados.colunas) as ColunaTabelaLivreInput[],
+    purgar_removidas: dados.purgar_removidas,
+  }));
+
+export type AtualizarEsquemaTabelaLivreInput = z.infer<typeof AtualizarEsquemaTabelaLivreSchema>;
+
+export const CriarLinhaTabelaLivreSchema = z.object({
+  dados: z.record(z.string(), z.unknown()),
+});
+
+export type CriarLinhaTabelaLivreInput = z.infer<typeof CriarLinhaTabelaLivreSchema>;
+
+export const AtualizarLinhaTabelaLivreSchema = z.object({
+  versao: z.number().int().positive("Versão obrigatória"),
+  dados: z.record(z.string(), z.unknown()),
+});
+
+export type AtualizarLinhaTabelaLivreInput = z.infer<typeof AtualizarLinhaTabelaLivreSchema>;
+
+export const ImportarTabelaLivreCsvSchema = z.object({
+  conteudo_csv: z.string().min(1, "CSV obrigatório").max(2_000_000),
+  separador: z.enum([";", ","]).optional(),
+});
+
+export type ImportarTabelaLivreCsvInput = z.infer<typeof ImportarTabelaLivreCsvSchema>;
