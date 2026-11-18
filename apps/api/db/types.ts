@@ -812,6 +812,49 @@ export interface ModelosMensagemVersoesTabela {
   criado_em: Generated<Date>;
 }
 
+export interface ManutencoesTabela {
+  id: Generated<number>;
+  codigo: string;
+  imovel_id: number;
+  contrato_id: number | null;
+  categoria: string;
+  descricao: string;
+  prioridade: "baixa" | "media" | "alta" | "urgente";
+  responsavel_custo: "proprietario" | "inquilino" | "imobiliaria";
+  estado:
+    | "aberta"
+    | "aguardando_aprovacao"
+    | "aprovada"
+    | "em_execucao"
+    | "concluida"
+    | "cancelada";
+  teto_aplicado_centavos: bigint;
+  prestador_id: number | null;
+  despesa_id: number | null;
+  cobranca_id: number | null;
+  recorrente: boolean;
+  observacoes: string | null;
+  versao: Generated<number>;
+  criado_por: number | null;
+  deletado_em: Date | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface ManutencaoOrcamentosTabela {
+  id: Generated<number>;
+  manutencao_id: number;
+  fornecedor_pessoa_id: number;
+  valor_centavos: bigint;
+  descricao: string | null;
+  aprovado: boolean;
+  aprovado_por: "sistema" | "proprietario" | null;
+  justificativa: string | null;
+  aprovado_em: Date | null;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -873,4 +916,6 @@ export interface BancoDados {
   lead_reatribuicoes: LeadReatribuicoesTabela;
   modelos_mensagem: ModelosMensagemTabela;
   modelos_mensagem_versoes: ModelosMensagemVersoesTabela;
+  manutencoes: ManutencoesTabela;
+  manutencao_orcamentos: ManutencaoOrcamentosTabela;
 }

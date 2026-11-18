@@ -6,6 +6,8 @@ import {
   type FiltroCobrancasInput,
   ultimoDiaDoMes,
 } from "@pinciara/shared";
+import type { Transaction } from "kysely";
+import type { BancoDados } from "../../../db/types.js";
 import { type AtorAuditoria, AuditoriaService } from "../../nucleo/auditoria/auditoria.service.js";
 import { FeriadosService } from "../feriados/feriados.service.js";
 import { type CobrancaDto, CobrancasRepository } from "./cobrancas.repository.js";
@@ -150,5 +152,134 @@ export class CobrancasService {
 
       return atualizada;
     });
+  }
+
+  async garantirReembolsoManutencaoNaTransacao(
+    tx: Transaction<BancoDados>,
+    params: {
+      contratoId: number;
+      competencia: string;
+      despesaId: number;
+      descricao: string;
+      valorCentavos: string;
+    },
+    ator: AtorAuditoria = {},
+  ): Promise<number> {
+    const existente = await tx
+      .selectFrom("cobrancas")
+      .select(["id", "status"])
+      .where("contrato_id", "=", params.contratoId)
+      .where("competencia", "=", params.competencia)
+      .forUpdate()
+      .executeTakeFirst();
+
+    if (existente) {
+      if (existente.status !== "aberta" && existente.status !== "atrasada") {
+        throw new DominioErro(
+          "REGRA_NEGOCIO",
+          `Não é possível lançar reembolso na competência ${params.competencia}: cobrança já está ${existente.status}`,
+        );
+      }
+
+      const jaTem = await tx
+        .selectFrom("cobranca_itens")
+        .select("id")
+        .where("cobranca_id", "=", existente.id)
+        .where("recobrado_de_despesa_id", "=", params.despesaId)
+        .executeTakeFirst();
+
+      if (!jaTem) {
+        await this.repo.adicionarRubricaERecalcularTotal(
+          existente.id,
+          {
+            tipo: "reembolso_manutencao",
+            descricao: params.descricao,
+            valor_centavos: params.valorCentavos,
+            repassavel: false,
+            recobradoDeDespesaId: params.despesaId,
+            criadoPor: ator.usuarioId ?? null,
+          },
+          tx,
+        );
+      }
+      return existente.id;
+    }
+
+    const ct = await tx
+      .selectFrom("contratos")
+      .select(["id", "inicio", "fim", "dia_vencimento", "aluguel_centavos", "status"])
+      .where("id", "=", params.contratoId)
+      .where("deletado_em", "is", null)
+      .executeTakeFirst();
+
+    if (!ct) {
+      throw new DominioErro("NAO_ENCONTRADO", "Contrato não encontrado para cobrança de reembolso");
+    }
+
+    const [anoStr = "2026", mesStr = "01"] = params.competencia.split("-");
+    const diasMes = ultimoDiaDoMes(Number.parseInt(anoStr, 10), Number.parseInt(mesStr, 10));
+    const prop = calcularAluguelProRataCompetencia({
+      aluguelCentavos: BigInt(ct.aluguel_centavos),
+      inicioContratoIso: ct.inicio,
+      fimContratoIso: ct.fim,
+      competencia: params.competencia,
+    });
+
+    const vencimentoBase = calcularDataVencimentoBase(params.competencia, ct.dia_vencimento);
+    const vencimentoEfetivo = await this.feriados.calcularVencimentoEfetivoDb(
+      params.competencia,
+      ct.dia_vencimento,
+    );
+
+    if (prop) {
+      const criada = await this.repo.tentarInserirCobrancaIdempotente(
+        {
+          contratoId: ct.id,
+          competencia: params.competencia,
+          vencimentoBase,
+          vencimentoEfetivo,
+          valorAluguelCentavos: prop.valorCentavos,
+          proRata: prop.proRata,
+          diasVigencia: prop.diasVigencia,
+          diasMes: prop.diasMes,
+          criadoPor: ator.usuarioId ?? null,
+        },
+        tx,
+      );
+      return criada.id;
+    }
+
+    const cobAvulsa = await tx
+      .insertInto("cobrancas")
+      .values({
+        contrato_id: ct.id,
+        competencia: params.competencia,
+        vencimento_base: vencimentoBase,
+        vencimento_efetivo: vencimentoEfetivo,
+        valor_nominal_centavos: params.valorCentavos,
+        pro_rata: false,
+        dias_vigencia: 1,
+        dias_mes: diasMes,
+        status: "aberta",
+        observacoes: "Reembolso de manutenção",
+        criado_por: ator.usuarioId ?? null,
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+
+    await tx
+      .insertInto("cobranca_itens")
+      .values({
+        cobranca_id: cobAvulsa.id,
+        tipo: "reembolso_manutencao",
+        descricao: params.descricao,
+        valor_centavos: params.valorCentavos,
+        repassavel: false,
+        recobrado_de_despesa_id: params.despesaId,
+        criado_por: ator.usuarioId ?? null,
+      })
+      .execute();
+
+    return cobAvulsa.id;
   }
 }

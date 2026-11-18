@@ -169,6 +169,7 @@ export class DespesasService {
     tx: Transaction<BancoDados>,
     dados: CriarDespesaInput & { recorrencia_id?: number | null },
     ator: AtorAuditoria,
+    opcoes: { anexarCobranca?: boolean } = {},
   ): Promise<DespesaDto> {
     const competencia = dados.competencia ?? extrairCompetencia(dados.vencimento);
 
@@ -208,7 +209,9 @@ export class DespesasService {
       .returningAll()
       .executeTakeFirstOrThrow();
 
-    await this.anexarRecobrancaSeHouverCobranca(tx, inserida, ator.usuarioId ?? null);
+    if (opcoes.anexarCobranca !== false) {
+      await this.anexarRecobrancaSeHouverCobranca(tx, inserida, ator.usuarioId ?? null);
+    }
 
     await this.auditoria.registrar(tx, {
       usuarioId: ator.usuarioId,
@@ -229,11 +232,18 @@ export class DespesasService {
     return mapearDespesa(inserida, duplicada?.id ?? null);
   }
 
+  async criarNaTransacao(
+    tx: Transaction<BancoDados>,
+    dados: CriarDespesaInput,
+    ator: AtorAuditoria = {},
+    opcoes: { anexarCobranca?: boolean } = {},
+  ): Promise<DespesaDto> {
+    await this.validarImovelEContrato(tx, dados.imovel_id, dados.contrato_id);
+    return this.criarInterna(tx, dados, ator, opcoes);
+  }
+
   async criar(dados: CriarDespesaInput, ator: AtorAuditoria): Promise<DespesaDto> {
-    return this.db.transaction().execute(async (tx) => {
-      await this.validarImovelEContrato(tx, dados.imovel_id, dados.contrato_id);
-      return this.criarInterna(tx, dados, ator);
-    });
+    return this.db.transaction().execute((tx) => this.criarNaTransacao(tx, dados, ator));
   }
 
   async gerarRecorrentes(

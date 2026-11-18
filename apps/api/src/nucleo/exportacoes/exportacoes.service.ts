@@ -93,6 +93,20 @@ const DEFINICOES_PADRAO: Record<ListagemExportacao, DefinicaoFallbackExportacao>
       { chave: "criado_em", titulo: "Criado em", tipo: "data" },
     ],
   },
+  manutencoes: {
+    modulo: "operacoes",
+    acao: "ler",
+    titulo: "Manutenções",
+    colunas: [
+      { chave: "codigo", titulo: "Código" },
+      { chave: "categoria", titulo: "Categoria" },
+      { chave: "descricao", titulo: "Descrição" },
+      { chave: "prioridade", titulo: "Prioridade" },
+      { chave: "responsavel_custo", titulo: "Responsável" },
+      { chave: "estado", titulo: "Estado" },
+      { chave: "recorrente", titulo: "Recorrente", tipo: "booleano" },
+    ],
+  },
   cobrancas: {
     modulo: "financeiro",
     acao: "ler",

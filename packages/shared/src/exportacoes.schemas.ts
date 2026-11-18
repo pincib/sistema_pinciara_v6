@@ -5,6 +5,7 @@ export const LISTAGENS_EXPORTACAO = [
   "pessoas",
   "contratos",
   "leads",
+  "manutencoes",
   "cobrancas",
   "repasses",
   "razao",

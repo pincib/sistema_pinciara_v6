@@ -15,6 +15,7 @@ export * from "./listas-configuracoes.js";
 export * from "./lixeira-busca.js";
 export * from "./mascaramento.js";
 export * from "./nucleo.schemas.js";
+export * from "./operacoes.schemas.js";
 export * from "./percentual.js";
 export * from "./pessoas.schemas.js";
 export * from "./placas.schemas.js";

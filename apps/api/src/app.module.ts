@@ -29,6 +29,8 @@ import {
 } from "./nucleo/modulos.registry.js";
 import { NucleoModule } from "./nucleo/nucleo.module.js";
 import { PermissoesGuard } from "./nucleo/perfis/permissoes.guard.js";
+import { MANIFESTO_OPERACOES } from "./operacoes/operacoes.manifesto.js";
+import { OperacoesModule } from "./operacoes/operacoes.module.js";
 import { MANIFESTO_PLACAS } from "./placas/placas.manifesto.js";
 import { PlacasModule } from "./placas/placas.module.js";
 import { BancoModule } from "./shared-kernel/banco.module.js";
@@ -142,6 +144,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     ConciliacaoModule,
     IntegracoesModule,
     ComercialModule,
+    OperacoesModule,
   ],
   controllers: [HealthController],
   providers: [
@@ -159,6 +162,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     ConciliacaoModule,
     IntegracoesModule,
     ComercialModule,
+    OperacoesModule,
   ],
 })
 export class AppModule implements NestModule, OnModuleInit {
@@ -177,6 +181,7 @@ export class AppModule implements NestModule, OnModuleInit {
       MANIFESTO_CONCILIACAO,
       MANIFESTO_INTEGRACOES,
       MANIFESTO_COMERCIAL,
+      MANIFESTO_OPERACOES,
     ]);
   }
 
