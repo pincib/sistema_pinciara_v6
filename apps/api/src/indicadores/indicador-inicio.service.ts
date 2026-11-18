@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { DominioErro, type PerfilUsuario } from "@pinciara/shared";
 import type { Kysely } from "kysely";
 import type { BancoDados } from "../../db/types.js";
+import { PermissoesService } from "../nucleo/perfis/permissoes.service.js";
 import { BANCO_KYSELY } from "../shared-kernel/banco.module.js";
 import { IndicadorAdministrativoService } from "./indicador-administrativo.service.js";
 import { IndicadorComercialService } from "./indicador-comercial.service.js";
@@ -12,6 +13,7 @@ import type { PeriodoResolvido } from "./periodo.helper.js";
 export class IndicadorInicioService {
   constructor(
     @Inject(BANCO_KYSELY) private readonly db: Kysely<BancoDados> | null,
+    @Inject(PermissoesService) private readonly permissoes: PermissoesService,
     @Inject(IndicadorFinanceiroService) private readonly financeiro: IndicadorFinanceiroService,
     @Inject(IndicadorComercialService) private readonly comercial: IndicadorComercialService,
     @Inject(IndicadorAdministrativoService)
@@ -71,30 +73,42 @@ export class IndicadorInicioService {
       return { perfil: "administrativo" as const, ...adm };
     }
 
-    // Perfil comercial: vê somente os próprios leads e follow-ups (além da agenda de hoje)
-    const corretor = await db
-      .selectFrom("pessoa_corretor")
-      .select("pessoa_id")
-      .where("usuario_id", "=", usuario.id)
-      .executeTakeFirst();
-    const corretorId = corretor?.pessoa_id ?? -1;
+    // Perfil comercial: vê só os próprios leads e follow-ups (ou todos se a matriz permitir comercial.gerenciar)
+    const podeVerTodos = await this.permissoes.temPermissao(
+      usuario.perfil,
+      "comercial",
+      "gerenciar",
+    );
+    let corretorId: number | undefined;
+    if (!podeVerTodos) {
+      const corretor = await db
+        .selectFrom("pessoa_corretor")
+        .select("pessoa_id")
+        .where("usuario_id", "=", usuario.id)
+        .executeTakeFirst();
+      corretorId = corretor?.pessoa_id ?? -1;
+    }
 
     const hojeIni = new Date(`${periodo.referencia}T00:00:00.000-03:00`);
     const hojeFim = new Date(`${periodo.referencia}T23:59:59.999-03:00`);
 
+    let qFollowUps = db
+      .selectFrom("lead_followups as f")
+      .innerJoin("leads as l", "l.id", "f.lead_id")
+      .select(["f.id", "f.lead_id", "l.nome as lead_nome", "f.data_agendada", "f.tipo"])
+      .where("l.tipo_registro", "=", "lead")
+      .where("l.deletado_em", "is", null)
+      .where("f.status", "=", "pendente")
+      .orderBy("f.data_agendada", "asc")
+      .limit(20);
+
+    if (corretorId !== undefined) {
+      qFollowUps = qFollowUps.where("l.corretor_id", "=", corretorId);
+    }
+
     const [com, meusFollowUps, agendaHoje] = await Promise.all([
       this.comercial.calcular(periodo, { comparar: false, corretorId }),
-      db
-        .selectFrom("lead_followups as f")
-        .innerJoin("leads as l", "l.id", "f.lead_id")
-        .select(["f.id", "f.lead_id", "l.nome as lead_nome", "f.data_agendada", "f.tipo"])
-        .where("l.corretor_id", "=", corretorId)
-        .where("l.tipo_registro", "=", "lead")
-        .where("l.deletado_em", "is", null)
-        .where("f.status", "=", "pendente")
-        .orderBy("f.data_agendada", "asc")
-        .limit(20)
-        .execute(),
+      qFollowUps.execute(),
       db
         .selectFrom("agenda_eventos")
         .select(["id", "titulo", "inicio", "fim"])
