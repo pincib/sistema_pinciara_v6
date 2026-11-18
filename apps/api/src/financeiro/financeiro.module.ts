@@ -14,6 +14,8 @@ import { FeriadosController } from "./feriados/feriados.controller.js";
 import { FeriadosRepository } from "./feriados/feriados.repository.js";
 import { FeriadosService } from "./feriados/feriados.service.js";
 import { FinanceiroExportacaoProvider } from "./financeiro-exportacao.provider.js";
+import { GradeController } from "./grade/grade.controller.js";
+import { GradeService } from "./grade/grade.service.js";
 import { IrrfController } from "./irrf/irrf.controller.js";
 import { IrrfService } from "./irrf/irrf.service.js";
 import { RazaoController } from "./razao/razao.controller.js";
@@ -36,6 +38,7 @@ import { RepassesService } from "./repasse/repasses.service.js";
     DespesasController,
     ReguaController,
     FechamentosController,
+    GradeController,
   ],
   providers: [
     FeriadosRepository,
@@ -49,6 +52,7 @@ import { RepassesService } from "./repasse/repasses.service.js";
     DespesasService,
     ReguaService,
     FechamentosService,
+    GradeService,
     FinanceiroExportacaoProvider,
   ],
   exports: [
@@ -63,6 +67,7 @@ import { RepassesService } from "./repasse/repasses.service.js";
     DespesasService,
     ReguaService,
     FechamentosService,
+    GradeService,
   ],
 })
 export class FinanceiroModule {}

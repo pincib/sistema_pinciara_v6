@@ -408,3 +408,21 @@ export const ReabrirMesSchema = z.object({
 });
 
 export type ReabrirMesInput = z.infer<typeof ReabrirMesSchema>;
+
+export const MARCAS_GRADE = ["PROP", "NT", "DAP"] as const;
+export type MarcaGrade = (typeof MARCAS_GRADE)[number];
+
+export const FiltroGradeQuerySchema = z.object({
+  ano: z.coerce.number().int().min(2000).max(2100).optional(),
+});
+
+export type FiltroGradeQueryInput = z.infer<typeof FiltroGradeQuerySchema>;
+
+export const MarcarGradeSchema = z.object({
+  contrato_id: z.coerce.number().int().positive("Contrato inválido"),
+  competencia: z.string().refine(ehCompetenciaValida, "Competência deve estar no formato AAAA-MM"),
+  marca: z.enum(MARCAS_GRADE, { error: "Marca deve ser PROP, NT ou DAP" }).nullable(),
+  observacao: z.string().trim().max(240).optional(),
+});
+
+export type MarcarGradeInput = z.infer<typeof MarcarGradeSchema>;

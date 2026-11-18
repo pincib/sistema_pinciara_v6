@@ -11,7 +11,7 @@ export default defineConfig({
     environment: "node",
     pool: "threads",
     fileParallelism: false,
-    isolate: false,
+    isolate: true,
     maxWorkers: 1,
     testTimeout: 30000,
     hookTimeout: 45000,

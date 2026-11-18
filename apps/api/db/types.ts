@@ -658,6 +658,16 @@ export interface FechamentosMesTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface GradeMarcasTabela {
+  id: Generated<number>;
+  contrato_id: number;
+  competencia: string;
+  marca: string;
+  observacao: string | null;
+  marcado_por: number | null;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -708,4 +718,5 @@ export interface BancoDados {
   despesas: DespesasTabela;
   regua_notificacoes: ReguaNotificacoesTabela;
   fechamentos_mes: FechamentosMesTabela;
+  grade_marcas: GradeMarcasTabela;
 }
