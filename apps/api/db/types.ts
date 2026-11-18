@@ -955,6 +955,68 @@ export interface TrocasTitularidadeTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface KanbanQuadrosTabela {
+  id: Generated<number>;
+  nome: string;
+  tipo: "tarefas" | "funil_interno" | "geral";
+  imovel_id: number | null;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface KanbanColunasTabela {
+  id: Generated<number>;
+  quadro_id: number;
+  nome: string;
+  posicao: bigint;
+  regra: "motivo_obrigatorio" | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface KanbanCardsTabela {
+  id: Generated<number>;
+  quadro_id: number;
+  coluna_id: number;
+  titulo: string;
+  descricao: string | null;
+  responsavel_id: number | null;
+  prazo: string | null;
+  prioridade: "baixa" | "media" | "alta" | "urgente";
+  imovel_id: number | null;
+  lead_id: number | null;
+  motivo_perda: string | null;
+  posicao: bigint;
+  versao: Generated<number>;
+  campos: Record<string, unknown>;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface KanbanChecklistTabela {
+  id: Generated<number>;
+  card_id: number;
+  texto: string;
+  feito: boolean;
+  posicao: bigint;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface KanbanRotulosTabela {
+  id: Generated<number>;
+  quadro_id: number;
+  nome: string;
+  cor: string;
+}
+
+export interface KanbanCardRotulosTabela {
+  card_id: number;
+  rotulo_id: number;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -1024,4 +1086,10 @@ export interface BancoDados {
   seguro_sinistros: SeguroSinistrosTabela;
   tributos_imovel: TributosImovelTabela;
   trocas_titularidade: TrocasTitularidadeTabela;
+  kanban_quadros: KanbanQuadrosTabela;
+  kanban_colunas: KanbanColunasTabela;
+  kanban_cards: KanbanCardsTabela;
+  kanban_checklist: KanbanChecklistTabela;
+  kanban_rotulos: KanbanRotulosTabela;
+  kanban_card_rotulos: KanbanCardRotulosTabela;
 }

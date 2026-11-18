@@ -33,6 +33,8 @@ import { MANIFESTO_OPERACOES } from "./operacoes/operacoes.manifesto.js";
 import { OperacoesModule } from "./operacoes/operacoes.module.js";
 import { MANIFESTO_PLACAS } from "./placas/placas.manifesto.js";
 import { PlacasModule } from "./placas/placas.module.js";
+import { MANIFESTO_PRODUTIVIDADE } from "./produtividade/produtividade.manifesto.js";
+import { ProdutividadeModule } from "./produtividade/produtividade.module.js";
 import { BancoModule } from "./shared-kernel/banco.module.js";
 import { CorrelacaoMiddleware } from "./shared-kernel/correlacao.middleware.js";
 import { RelogioModule } from "./shared-kernel/relogio.js";
@@ -145,6 +147,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     IntegracoesModule,
     ComercialModule,
     OperacoesModule,
+    ProdutividadeModule,
   ],
   controllers: [HealthController],
   providers: [
@@ -163,6 +166,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     IntegracoesModule,
     ComercialModule,
     OperacoesModule,
+    ProdutividadeModule,
   ],
 })
 export class AppModule implements NestModule, OnModuleInit {
@@ -182,6 +186,7 @@ export class AppModule implements NestModule, OnModuleInit {
       MANIFESTO_INTEGRACOES,
       MANIFESTO_COMERCIAL,
       MANIFESTO_OPERACOES,
+      MANIFESTO_PRODUTIVIDADE,
     ]);
   }
 

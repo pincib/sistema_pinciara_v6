@@ -19,3 +19,4 @@ export * from "./operacoes.schemas.js";
 export * from "./percentual.js";
 export * from "./pessoas.schemas.js";
 export * from "./placas.schemas.js";
+export * from "./produtividade.schemas.js";
