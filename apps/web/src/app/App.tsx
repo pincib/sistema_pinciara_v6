@@ -56,6 +56,9 @@ const ContratoFormPage = lazy(() =>
 const ContratoFichaPage = lazy(() =>
   import("../contratos/ContratoFichaPage.js").then((m) => ({ default: m.ContratoFichaPage })),
 );
+const FinanceiroPage = lazy(() =>
+  import("../financeiro/FinanceiroPage.js").then((m) => ({ default: m.FinanceiroPage })),
+);
 
 function MolduraSimples({ children }: { children: ReactNode }) {
   const { efetivo, alternar } = useTema();
@@ -217,6 +220,9 @@ function calcularMigalhas(pathname: string): ItemMigalha[] {
           ? [{ texto: "Ficha" }]
           : []),
     ];
+  }
+  if (pathname.startsWith("/financeiro")) {
+    return [{ texto: "Início", para: "/" }, { texto: "Financeiro" }];
   }
   return [{ texto: "Início", para: "/" }, { texto: pathname.slice(1) }];
 }
@@ -430,6 +436,14 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
             element={
               <GuardaRota sessao={sessao} modulo="contratos">
                 <ContratoFichaPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/financeiro"
+            element={
+              <GuardaRota sessao={sessao} modulo="financeiro">
+                <FinanceiroPage sessao={sessao} />
               </GuardaRota>
             }
           />
