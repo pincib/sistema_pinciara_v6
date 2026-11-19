@@ -74,6 +74,11 @@ const LeadFichaPage = lazy(() =>
 const OperacoesPage = lazy(() =>
   import("../operacoes/OperacoesPage.js").then((m) => ({ default: m.OperacoesPage })),
 );
+const ProdutividadePage = lazy(() =>
+  import("../produtividade/ProdutividadePage.js").then((m) => ({
+    default: m.ProdutividadePage,
+  })),
+);
 
 function MolduraSimples({ children }: { children: ReactNode }) {
   const { efetivo, alternar } = useTema();
@@ -262,6 +267,9 @@ function calcularMigalhas(pathname: string): ItemMigalha[] {
   }
   if (pathname.startsWith("/operacoes")) {
     return [{ texto: "Início", para: "/" }, { texto: "Operações" }];
+  }
+  if (pathname.startsWith("/produtividade")) {
+    return [{ texto: "Início", para: "/" }, { texto: "Produtividade" }];
   }
   return [{ texto: "Início", para: "/" }, { texto: pathname.slice(1) }];
 }
@@ -523,6 +531,14 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
             element={
               <GuardaRota sessao={sessao} modulo="operacoes">
                 <OperacoesPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/produtividade"
+            element={
+              <GuardaRota sessao={sessao} modulo="produtividade">
+                <ProdutividadePage sessao={sessao} />
               </GuardaRota>
             }
           />
