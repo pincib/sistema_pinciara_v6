@@ -180,6 +180,58 @@ export class PlacasService {
     return this.repo.listarMinimos();
   }
 
+  async obterQuadro() {
+    const [minimos, placas] = await Promise.all([
+      this.repo.listarMinimos(),
+      this.repo.listarAtivasQuadro(),
+    ]);
+
+    const estoque = placas.filter((p) => p.estado === "estoque");
+    const aFazer = placas.filter((p) => p.estado === "a_fazer");
+    const utilizadas = placas.filter((p) => p.estado === "utilizada");
+    const manutencao = placas.filter((p) => p.estado === "manutencao");
+
+    const minimo = minimos.map((m) => {
+      const corresponde = (p: PlacaDto) =>
+        p.material === m.material &&
+        p.altura_cm === m.altura_cm &&
+        p.comprimento_cm === m.comprimento_cm;
+      const quantidadeEstoque = estoque.filter(corresponde).length;
+      const quantidadeAFazer = aFazer.filter(corresponde).length;
+      const quantidadeDisponivel = quantidadeEstoque + quantidadeAFazer;
+      const falta = Math.max(m.quantidade_minima - quantidadeDisponivel, 0);
+      return {
+        ...m,
+        quantidade_estoque: quantidadeEstoque,
+        quantidade_a_fazer: quantidadeAFazer,
+        quantidade_disponivel: quantidadeDisponivel,
+        falta,
+      };
+    });
+
+    const faltas = minimo.filter((m) => m.falta > 0);
+    const totalFaltas = faltas.reduce((acc, item) => acc + item.falta, 0);
+
+    return {
+      colunas: {
+        minimo,
+        estoque,
+        a_fazer: aFazer,
+        utilizadas,
+        manutencao,
+      },
+      faltas,
+      contadores: {
+        minimo: minimo.length,
+        faltas: totalFaltas,
+        estoque: estoque.length,
+        a_fazer: aFazer.length,
+        utilizadas: utilizadas.length,
+        manutencao: manutencao.length,
+      },
+    };
+  }
+
   async salvarMinimos(itens: readonly ItemMinimoPlacaInput[], ator: AtorAuditoria = {}) {
     const db = this.repo.exigirBanco();
     return db.transaction().execute(async (tx) => {

@@ -78,5 +78,17 @@ export const MANIFESTO_NEGOCIOS: ModuleManifest = {
       modulo: "negocios",
       acao: "gerenciar",
     },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/negocios/placas/quadro",
+      modulo: "placas",
+      acao: "ler",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/negocios/placas/:id/mover",
+      modulo: "placas",
+      acao: "escrever",
+    },
   ],
 };

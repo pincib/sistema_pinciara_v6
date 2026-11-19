@@ -157,6 +157,17 @@ export class PlacasRepository {
     };
   }
 
+  async listarAtivasQuadro(): Promise<PlacaDto[]> {
+    const db = this.exigirBanco();
+    const rows = await db
+      .selectFrom("placas")
+      .selectAll()
+      .where("deletado_em", "is", null)
+      .orderBy("id", "desc")
+      .execute();
+    return rows.map(mapearPlaca);
+  }
+
   async buscarPorId(
     id: number,
     executor?: Kysely<BancoDados> | Transaction<BancoDados>,

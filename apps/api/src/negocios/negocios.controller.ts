@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Header,
+  HttpCode,
   Inject,
   Param,
   ParseIntPipe,
@@ -21,6 +22,8 @@ import {
   AtualizarModeloMensagemSchema,
   type MoverCartaoBimestralInput,
   MoverCartaoBimestralSchema,
+  type MoverPlacaInput,
+  MoverPlacaSchema,
   type QueryWhatsappLeadInput,
   QueryWhatsappLeadSchema,
   type ReativarImovelProprietarioInput,
@@ -29,6 +32,7 @@ import {
 import { ModelosMensagemService } from "../comercial/modelos-mensagem.service.js";
 import type { RequisicaoAutenticada } from "../nucleo/auth/sessao.guard.js";
 import { Modulo, Permite } from "../nucleo/modulos.registry.js";
+import { PlacasService } from "../placas/placas.service.js";
 import { ZodValidationPipe } from "../shared-kernel/zod-validacao.pipe.js";
 import { AtualizacaoBimestralService } from "./atualizacao-bimestral.service.js";
 
@@ -47,6 +51,8 @@ export class NegociosController {
     private readonly atualizacao: AtualizacaoBimestralService,
     @Inject(ModelosMensagemService)
     private readonly modelos: ModelosMensagemService,
+    @Inject(PlacasService)
+    private readonly placas: PlacasService,
   ) {}
 
   @Get("atualizacao/quadro")
@@ -140,5 +146,23 @@ export class NegociosController {
     @Req() req: RequisicaoAutenticada,
   ) {
     return this.modelos.atualizarModelo("atualizacao_bimestral", corpo, atorDe(req));
+  }
+
+  @Get("placas/quadro")
+  @Permite("placas", "ler")
+  @Header("Cache-Control", "no-store")
+  async obterQuadroPlacas() {
+    return this.placas.obterQuadro();
+  }
+
+  @Post("placas/:id/mover")
+  @HttpCode(200)
+  @Permite("placas", "escrever")
+  async moverPlacaQuadro(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(MoverPlacaSchema)) corpo: MoverPlacaInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.placas.mover(id, corpo, atorDe(req));
   }
 }
