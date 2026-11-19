@@ -47,6 +47,15 @@ const PessoasListPage = lazy(() =>
 const PlacasPage = lazy(() =>
   import("../placas/PlacasPage.js").then((m) => ({ default: m.PlacasPage })),
 );
+const ContratosListPage = lazy(() =>
+  import("../contratos/ContratosListPage.js").then((m) => ({ default: m.ContratosListPage })),
+);
+const ContratoFormPage = lazy(() =>
+  import("../contratos/ContratoFormPage.js").then((m) => ({ default: m.ContratoFormPage })),
+);
+const ContratoFichaPage = lazy(() =>
+  import("../contratos/ContratoFichaPage.js").then((m) => ({ default: m.ContratoFichaPage })),
+);
 
 function MolduraSimples({ children }: { children: ReactNode }) {
   const { efetivo, alternar } = useTema();
@@ -197,6 +206,17 @@ function calcularMigalhas(pathname: string): ItemMigalha[] {
   }
   if (pathname.startsWith("/cadastros/placas")) {
     return [{ texto: "Início", para: "/" }, { texto: "Placas" }];
+  }
+  if (pathname.startsWith("/contratos")) {
+    return [
+      { texto: "Início", para: "/" },
+      { texto: "Contratos", para: "/contratos" },
+      ...(pathname.endsWith("/novo")
+        ? [{ texto: "Novo contrato" }]
+        : pathname !== "/contratos"
+          ? [{ texto: "Ficha" }]
+          : []),
+    ];
   }
   return [{ texto: "Início", para: "/" }, { texto: pathname.slice(1) }];
 }
@@ -386,6 +406,30 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
             element={
               <GuardaRota sessao={sessao} modulo="cadastros" acao="escrever">
                 <ImportacaoPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/contratos"
+            element={
+              <GuardaRota sessao={sessao} modulo="contratos">
+                <ContratosListPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/contratos/novo"
+            element={
+              <GuardaRota sessao={sessao} modulo="contratos" acao="escrever">
+                <ContratoFormPage />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/contratos/:id"
+            element={
+              <GuardaRota sessao={sessao} modulo="contratos">
+                <ContratoFichaPage sessao={sessao} />
               </GuardaRota>
             }
           />
