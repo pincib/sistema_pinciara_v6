@@ -228,7 +228,7 @@ describe("10.8 — Conciliação CNAB/OFX e Integrações desligadas", () => {
     expect(
       await screen.findByRole("heading", { name: "Integrações externas" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Gateway Boleto e Pix")).toBeInTheDocument();
+    expect(await screen.findByText("Gateway Boleto e Pix")).toBeInTheDocument();
     expect(screen.getByText("WhatsApp API Oficial")).toBeInTheDocument();
     expect(screen.getAllByText("Desligado").length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText(/enviado/i)).not.toBeInTheDocument();

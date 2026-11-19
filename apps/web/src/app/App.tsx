@@ -65,6 +65,12 @@ const ConciliacaoPage = lazy(() =>
 const IntegracoesPage = lazy(() =>
   import("../integracoes/IntegracoesPage.js").then((m) => ({ default: m.IntegracoesPage })),
 );
+const ComercialPage = lazy(() =>
+  import("../comercial/ComercialPage.js").then((m) => ({ default: m.ComercialPage })),
+);
+const LeadFichaPage = lazy(() =>
+  import("../comercial/LeadFichaPage.js").then((m) => ({ default: m.LeadFichaPage })),
+);
 
 function MolduraSimples({ children }: { children: ReactNode }) {
   const { efetivo, alternar } = useTema();
@@ -242,6 +248,13 @@ function calcularMigalhas(pathname: string): ItemMigalha[] {
       { texto: "Início", para: "/" },
       { texto: "Administração", para: "/admin" },
       { texto: "Integrações" },
+    ];
+  }
+  if (pathname.startsWith("/comercial")) {
+    return [
+      { texto: "Início", para: "/" },
+      { texto: "Comercial", para: "/comercial" },
+      ...(pathname !== "/comercial" ? [{ texto: "Ficha do lead" }] : []),
     ];
   }
   return [{ texto: "Início", para: "/" }, { texto: pathname.slice(1) }];
@@ -480,6 +493,22 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
             element={
               <GuardaRota sessao={sessao} modulo="integracoes" acao="gerenciar">
                 <IntegracoesPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/comercial"
+            element={
+              <GuardaRota sessao={sessao} modulo="comercial">
+                <ComercialPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/comercial/leads/:id"
+            element={
+              <GuardaRota sessao={sessao} modulo="comercial">
+                <LeadFichaPage sessao={sessao} />
               </GuardaRota>
             }
           />
