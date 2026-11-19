@@ -1167,6 +1167,12 @@ export interface PreferenciasAvisosTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface AjudaMarcasTabela {
+  usuario_id: number;
+  bloco: string;
+  visto_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -1255,4 +1261,5 @@ export interface BancoDados {
   jobs_execucoes: JobsExecucoesTabela;
   avisos: AvisosTabela;
   preferencias_avisos: PreferenciasAvisosTabela;
+  ajuda_marcas: AjudaMarcasTabela;
 }

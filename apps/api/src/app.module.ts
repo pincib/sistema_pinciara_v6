@@ -6,6 +6,8 @@ import {
   type OnModuleInit,
 } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
+import { MANIFESTO_AJUDA } from "./ajuda/ajuda.manifesto.js";
+import { AjudaModule } from "./ajuda/ajuda.module.js";
 import { MANIFESTO_ANEXOS } from "./anexos/anexos.manifesto.js";
 import { AnexosModule } from "./anexos/anexos.module.js";
 import { MANIFESTO_AVISOS } from "./avisos/avisos.manifesto.js";
@@ -159,6 +161,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     IndicadoresModule,
     NegociosModule,
     AvisosModule,
+    AjudaModule,
     JobsModule,
   ],
   controllers: [HealthController],
@@ -182,6 +185,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     IndicadoresModule,
     NegociosModule,
     AvisosModule,
+    AjudaModule,
     JobsModule,
   ],
 })
@@ -206,6 +210,7 @@ export class AppModule implements NestModule, OnModuleInit {
       MANIFESTO_INDICADORES,
       MANIFESTO_NEGOCIOS,
       MANIFESTO_AVISOS,
+      MANIFESTO_AJUDA,
       MANIFESTO_JOBS,
     ]);
   }
