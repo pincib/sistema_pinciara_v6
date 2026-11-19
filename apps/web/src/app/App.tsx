@@ -44,6 +44,9 @@ const PessoaFichaPage = lazy(() =>
 const PessoasListPage = lazy(() =>
   import("../cadastros/PessoasListPage.js").then((m) => ({ default: m.PessoasListPage })),
 );
+const PlacasPage = lazy(() =>
+  import("../placas/PlacasPage.js").then((m) => ({ default: m.PlacasPage })),
+);
 
 function MolduraSimples({ children }: { children: ReactNode }) {
   const { efetivo, alternar } = useTema();
@@ -191,6 +194,9 @@ function calcularMigalhas(pathname: string): ItemMigalha[] {
   }
   if (pathname.startsWith("/cadastros/importacao")) {
     return [{ texto: "Início", para: "/" }, { texto: "Importação CSV" }];
+  }
+  if (pathname.startsWith("/cadastros/placas")) {
+    return [{ texto: "Início", para: "/" }, { texto: "Placas" }];
   }
   return [{ texto: "Início", para: "/" }, { texto: pathname.slice(1) }];
 }
@@ -356,6 +362,14 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
             element={
               <GuardaRota sessao={sessao} modulo="cadastros">
                 <EdificiosPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/cadastros/placas"
+            element={
+              <GuardaRota sessao={sessao} modulo="placas">
+                <PlacasPage sessao={sessao} />
               </GuardaRota>
             }
           />
