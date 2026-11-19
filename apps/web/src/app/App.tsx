@@ -1,16 +1,49 @@
+import type { AcaoPermissaoSistema } from "@pinciara/shared";
 import { formatarReais } from "@pinciara/shared";
 import { CheckCircle2, Moon, Sun } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate } from "react-router";
-import { obterSessao, type RespostaSessao } from "../api/cliente.js";
-import { EstadoTela, ProvedorToast } from "../design/index.js";
+import {
+  moduloAtivoSessao,
+  obterSessao,
+  type RespostaSessao,
+  temPermissaoSessao,
+} from "../api/cliente.js";
+import { EstadoTela, FaixaDesligado, ProvedorToast } from "../design/index.js";
 import { useTema } from "../design/tema.js";
 import { VitrineDesignPage } from "../design/VitrineDesignPage.js";
-import { AdminPage } from "../nucleo/AdminPage.js";
 import { LoginPage } from "../nucleo/LoginPage.js";
 import { TrocarSenhaPage } from "../nucleo/TrocarSenhaPage.js";
 import type { ItemMigalha } from "../shell/Migalhas.js";
 import { ShellApp } from "../shell/ShellApp.js";
+
+const AdminPage = lazy(() =>
+  import("../nucleo/AdminPage.js").then((m) => ({ default: m.AdminPage })),
+);
+const EdificiosPage = lazy(() =>
+  import("../cadastros/EdificiosPage.js").then((m) => ({ default: m.EdificiosPage })),
+);
+const ImoveisListPage = lazy(() =>
+  import("../cadastros/ImoveisListPage.js").then((m) => ({ default: m.ImoveisListPage })),
+);
+const ImovelFichaPage = lazy(() =>
+  import("../cadastros/ImovelFichaPage.js").then((m) => ({ default: m.ImovelFichaPage })),
+);
+const ImovelFormPage = lazy(() =>
+  import("../cadastros/ImovelFormPage.js").then((m) => ({ default: m.ImovelFormPage })),
+);
+const ImportacaoPage = lazy(() =>
+  import("../cadastros/ImportacaoPage.js").then((m) => ({ default: m.ImportacaoPage })),
+);
+const PendentesPage = lazy(() =>
+  import("../cadastros/PendentesPage.js").then((m) => ({ default: m.PendentesPage })),
+);
+const PessoaFichaPage = lazy(() =>
+  import("../cadastros/PessoaFichaPage.js").then((m) => ({ default: m.PessoaFichaPage })),
+);
+const PessoasListPage = lazy(() =>
+  import("../cadastros/PessoasListPage.js").then((m) => ({ default: m.PessoasListPage })),
+);
 
 function MolduraSimples({ children }: { children: ReactNode }) {
   const { efetivo, alternar } = useTema();
@@ -90,12 +123,74 @@ const SESSAO_VITRINE_SHELL: RespostaSessao = {
   csrf: "vitrine",
 };
 
+function GuardaRota({
+  sessao,
+  modulo,
+  acao = "ler",
+  children,
+}: {
+  sessao: RespostaSessao;
+  modulo: string;
+  acao?: AcaoPermissaoSistema;
+  children: ReactNode;
+}) {
+  if (!moduloAtivoSessao(sessao, modulo)) {
+    return (
+      <FaixaDesligado
+        titulo={`Módulo ${modulo} desligado`}
+        motivo="Ative o módulo na administração para acessar esta funcionalidade."
+      />
+    );
+  }
+  if (!temPermissaoSessao(sessao, modulo, acao)) {
+    return (
+      <EstadoTela
+        estado="sem_permissao"
+        titulo="Permissão insuficiente"
+        explicacao={`Seu perfil não possui permissão de ${acao} em ${modulo}.`}
+      />
+    );
+  }
+  return <>{children}</>;
+}
+
 function calcularMigalhas(pathname: string): ItemMigalha[] {
   if (pathname === "/" || pathname === "") {
     return [{ texto: "Início" }];
   }
   if (pathname.startsWith("/admin")) {
     return [{ texto: "Início", para: "/" }, { texto: "Administração" }];
+  }
+  if (pathname.startsWith("/cadastros/imoveis")) {
+    return [
+      { texto: "Início", para: "/" },
+      { texto: "Imóveis", para: "/cadastros/imoveis" },
+      ...(pathname.endsWith("/novo")
+        ? [{ texto: "Novo imóvel" }]
+        : pathname !== "/cadastros/imoveis"
+          ? [{ texto: "Ficha" }]
+          : []),
+    ];
+  }
+  if (pathname.startsWith("/cadastros/pessoas")) {
+    return [
+      { texto: "Início", para: "/" },
+      { texto: "Pessoas", para: "/cadastros/pessoas" },
+      ...(pathname.endsWith("/nova")
+        ? [{ texto: "Nova pessoa" }]
+        : pathname !== "/cadastros/pessoas"
+          ? [{ texto: "Ficha" }]
+          : []),
+    ];
+  }
+  if (pathname.startsWith("/cadastros/edificios")) {
+    return [{ texto: "Início", para: "/" }, { texto: "Edifícios" }];
+  }
+  if (pathname.startsWith("/cadastros/pendentes")) {
+    return [{ texto: "Início", para: "/" }, { texto: "Pendentes" }];
+  }
+  if (pathname.startsWith("/cadastros/importacao")) {
+    return [{ texto: "Início", para: "/" }, { texto: "Importação CSV" }];
   }
   return [{ texto: "Início", para: "/" }, { texto: pathname.slice(1) }];
 }
@@ -196,34 +291,116 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
         navigate("/login", { replace: true });
       }}
     >
-      <Routes>
-        <Route path="/" element={<PaginaInicio sessao={sessao} />} />
-        <Route path="/admin" element={<AdminPage sessao={sessao} />} />
-        <Route
-          path="/trocar-senha"
-          element={
-            <TrocarSenhaPage
-              sessao={sessao}
-              ocultarCabecalho
-              onConcluido={() => navigate("/", { replace: true })}
-              onLogout={() => {
-                setSessao(null);
-                navigate("/login", { replace: true });
-              }}
-            />
-          }
-        />
-        <Route
-          path="*"
-          element={
-            <EstadoTela
-              estado="vazio"
-              titulo="Tela em implantação"
-              descricao="Este módulo está preparado no shell e será liberado nas próximas etapas."
-            />
-          }
-        />
-      </Routes>
+      <Suspense fallback={<EstadoTela estado="carregando" titulo="Carregando módulo..." />}>
+        <Routes>
+          <Route path="/" element={<PaginaInicio sessao={sessao} />} />
+          <Route path="/admin" element={<AdminPage sessao={sessao} />} />
+          <Route
+            path="/cadastros/imoveis"
+            element={
+              <GuardaRota sessao={sessao} modulo="cadastros">
+                <ImoveisListPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/cadastros/imoveis/novo"
+            element={
+              <GuardaRota sessao={sessao} modulo="cadastros" acao="escrever">
+                <ImovelFormPage />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/cadastros/imoveis/:id/editar"
+            element={
+              <GuardaRota sessao={sessao} modulo="cadastros" acao="escrever">
+                <ImovelFormPage />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/cadastros/imoveis/:id"
+            element={
+              <GuardaRota sessao={sessao} modulo="cadastros">
+                <ImovelFichaPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/cadastros/pessoas"
+            element={
+              <GuardaRota sessao={sessao} modulo="cadastros">
+                <PessoasListPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/cadastros/pessoas/nova"
+            element={
+              <GuardaRota sessao={sessao} modulo="cadastros" acao="escrever">
+                <PessoaFichaPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/cadastros/pessoas/:id"
+            element={
+              <GuardaRota sessao={sessao} modulo="cadastros">
+                <PessoaFichaPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/cadastros/edificios"
+            element={
+              <GuardaRota sessao={sessao} modulo="cadastros">
+                <EdificiosPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/cadastros/pendentes"
+            element={
+              <GuardaRota sessao={sessao} modulo="cadastros">
+                <PendentesPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/cadastros/importacao"
+            element={
+              <GuardaRota sessao={sessao} modulo="cadastros" acao="escrever">
+                <ImportacaoPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/trocar-senha"
+            element={
+              <TrocarSenhaPage
+                sessao={sessao}
+                ocultarCabecalho
+                onConcluido={() => navigate("/", { replace: true })}
+                onLogout={() => {
+                  setSessao(null);
+                  navigate("/login", { replace: true });
+                }}
+              />
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <EstadoTela
+                estado="vazio"
+                titulo="Tela em implantação"
+                descricao="Este módulo está preparado no shell e será liberado nas próximas etapas."
+              />
+            }
+          />
+        </Routes>
+      </Suspense>
     </ShellApp>
   );
 }

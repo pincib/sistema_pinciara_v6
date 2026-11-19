@@ -35,7 +35,7 @@
 
 .shell-nav-link[aria-current="page"] {
   background-color: var(--nav-active);
-  color: var(--on-primary);
+  color: var(--nav-on-active);
   font-weight: 600;
 }
 
@@ -52,7 +52,7 @@
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-md);
+  box-shadow: 0 8px 20px var(--overlay);
 }
 
 .shell-submenu-item {
@@ -70,11 +70,11 @@
 
 .shell-submenu-item:hover,
 .shell-submenu-item:focus-visible {
-  background-color: var(--bg-soft);
+  background-color: var(--surface-2);
 }
 
 .shell-submenu-item[aria-current="page"] {
-  background-color: var(--primary-soft);
+  background-color: var(--surface-2);
   color: var(--primary);
   font-weight: 600;
 }
@@ -133,7 +133,7 @@
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 12px 28px var(--overlay);
 }
 
 .shell-popover-cabecalho {
@@ -167,7 +167,7 @@
 }
 
 .shell-aviso-item:hover {
-  background-color: var(--bg-soft);
+  background-color: var(--surface-2);
 }
 
 .shell-usuario {
@@ -219,11 +219,11 @@
   border-radius: var(--radius);
   background-color: var(--surface);
   color: var(--text);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 12px 28px var(--overlay);
 }
 
 .modal-busca::backdrop {
-  background-color: var(--backdrop);
+  background-color: var(--overlay);
 }
 
 .busca-global-corpo {
@@ -285,7 +285,7 @@
 
 .busca-resultado-btn:hover,
 .busca-resultado-btn:focus-visible {
-  background-color: var(--bg-soft);
+  background-color: var(--surface-2);
 }
 
 .busca-resultado-meta {
