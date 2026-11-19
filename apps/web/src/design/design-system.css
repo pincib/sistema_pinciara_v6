@@ -536,6 +536,8 @@ dialog.modal-confirmacao[open] {
 .kanban-quadro {
   display: flex;
   gap: 16px;
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
   padding-bottom: 8px;
 }

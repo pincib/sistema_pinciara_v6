@@ -54,7 +54,13 @@ const ABAS_PLACAS = [
   { id: "minimos", rotulo: "Mínimos" },
 ] as const;
 
-export function PlacasPage({ sessao }: { sessao: RespostaSessao }) {
+export function PlacasPage({
+  sessao,
+  ocultaCabecalho = false,
+}: {
+  sessao: RespostaSessao;
+  ocultaCabecalho?: boolean;
+}) {
   const { notificar } = useToast();
   const podeEscrever = temPermissaoSessao(sessao, "placas", "escrever");
   const podeGerenciar = temPermissaoSessao(sessao, "placas", "gerenciar");
@@ -370,37 +376,52 @@ export function PlacasPage({ sessao }: { sessao: RespostaSessao }) {
     },
   ];
 
-  return (
-    <section aria-labelledby="titulo-placas">
-      <header className="lista-cabecalho" style={{ marginBottom: 16 }}>
-        <div>
-          <h1 id="titulo-placas" className="titulo-pagina" style={{ margin: 0 }}>
-            Placas e Quadro de Estoque
-          </h1>
-          <p className="texto-apoio">
-            Controle de placas em cm, estoque mínimo, movimentação e histórico append-only.
-          </p>
-        </div>
+  const acoesToolbar = (
+    <div
+      className="lista-acoes"
+      style={ocultaCabecalho ? { justifyContent: "flex-end", marginBottom: 12 } : undefined}
+    >
+      <Botao
+        variante="secundario"
+        icone={<RefreshCw size={15} aria-hidden="true" />}
+        onClick={() => void carregar()}
+      >
+        Atualizar
+      </Botao>
+      {podeEscrever ? (
+        <Botao
+          variante="primario"
+          icone={<Plus size={15} aria-hidden="true" />}
+          onClick={abrirNova}
+        >
+          Nova placa
+        </Botao>
+      ) : null}
+    </div>
+  );
 
-        <div className="lista-acoes">
-          <Botao
-            variante="secundario"
-            icone={<RefreshCw size={15} aria-hidden="true" />}
-            onClick={() => void carregar()}
-          >
-            Atualizar
-          </Botao>
-          {podeEscrever ? (
-            <Botao
-              variante="primario"
-              icone={<Plus size={15} aria-hidden="true" />}
-              onClick={abrirNova}
-            >
-              Nova placa
-            </Botao>
-          ) : null}
-        </div>
-      </header>
+  return (
+    <section
+      style={{ minWidth: 0 }}
+      {...(ocultaCabecalho
+        ? { "aria-label": "Placas e quadro de estoque" }
+        : { "aria-labelledby": "titulo-placas" })}
+    >
+      {ocultaCabecalho ? (
+        acoesToolbar
+      ) : (
+        <header className="lista-cabecalho" style={{ marginBottom: 16 }}>
+          <div>
+            <h1 id="titulo-placas" className="titulo-pagina" style={{ margin: 0 }}>
+              Placas e Quadro de Estoque
+            </h1>
+            <p className="texto-apoio">
+              Controle de placas em cm, estoque mínimo, movimentação e histórico append-only.
+            </p>
+          </div>
+          {acoesToolbar}
+        </header>
+      )}
 
       {avisoConflito ? (
         <div style={{ marginBottom: 12 }}>

@@ -212,7 +212,8 @@ export function KanbanDnd<T extends CardKanbanDnd>({
 
   return (
     <DndContext sensors={sensors} onDragEnd={aoSoltar}>
-      <section className="kanban-quadro" aria-label={ariaLabel}>
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: região rolável precisa de foco por teclado (WCAG scrollable-region-focusable) */}
+      <section className="kanban-quadro" aria-label={ariaLabel} tabIndex={0}>
         {colunas.map((col) => (
           <ColunaDroppable
             key={col.chave}

@@ -29,7 +29,12 @@ export function KanbanBase<T extends CardKanbanBase>({
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
 
   return (
-    <section className="kanban-quadro" aria-label="Quadro Kanban">
+    <section
+      className="kanban-quadro"
+      aria-label="Quadro Kanban"
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: região rolável precisa de foco por teclado (WCAG scrollable-region-focusable)
+      tabIndex={0}
+    >
       {colunas.map((col) => (
         <section
           key={col.chave}

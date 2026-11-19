@@ -79,6 +79,14 @@ const ProdutividadePage = lazy(() =>
     default: m.ProdutividadePage,
   })),
 );
+const NegociosPage = lazy(() =>
+  import("../negocios/NegociosPage.js").then((m) => ({ default: m.NegociosPage })),
+);
+const ProprietarioNegociosPage = lazy(() =>
+  import("../negocios/ProprietarioNegociosPainel.js").then((m) => ({
+    default: m.ProprietarioNegociosPage,
+  })),
+);
 
 function MolduraSimples({ children }: { children: ReactNode }) {
   const { efetivo, alternar } = useTema();
@@ -270,6 +278,13 @@ function calcularMigalhas(pathname: string): ItemMigalha[] {
   }
   if (pathname.startsWith("/produtividade")) {
     return [{ texto: "Início", para: "/" }, { texto: "Produtividade" }];
+  }
+  if (pathname.startsWith("/negocios")) {
+    return [
+      { texto: "Início", para: "/" },
+      { texto: "Negócios", para: "/negocios" },
+      ...(pathname !== "/negocios" ? [{ texto: "Proprietário" }] : []),
+    ];
   }
   return [{ texto: "Início", para: "/" }, { texto: pathname.slice(1) }];
 }
@@ -539,6 +554,22 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
             element={
               <GuardaRota sessao={sessao} modulo="produtividade">
                 <ProdutividadePage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/negocios"
+            element={
+              <GuardaRota sessao={sessao} modulo="negocios">
+                <NegociosPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/negocios/proprietarios/:id"
+            element={
+              <GuardaRota sessao={sessao} modulo="negocios">
+                <ProprietarioNegociosPage sessao={sessao} />
               </GuardaRota>
             }
           />
