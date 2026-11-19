@@ -1,4 +1,9 @@
-import type { CodigoErroDominio } from "@pinciara/shared";
+import type {
+  AcaoPermissaoSistema,
+  CodigoErroDominio,
+  ItemBuscaGlobalDto,
+  PerfilUsuario,
+} from "@pinciara/shared";
 
 let tokenCsrfEmMemoria: string | null = null;
 
@@ -96,13 +101,83 @@ export async function requisitarApi<TResposta>(
 }
 
 export interface RespostaSessao {
-  usuario: { id: number; nome: string; email: string; perfil: string };
+  usuario: {
+    id: number;
+    nome: string;
+    email: string;
+    perfil: PerfilUsuario | string;
+    trocar_senha?: boolean;
+  };
   modulos: string[];
+  permissoes?: Record<string, AcaoPermissaoSistema[]>;
   csrf: string;
+}
+
+export function moduloAtivoSessao(sessao: RespostaSessao, modulo: string): boolean {
+  return sessao.modulos.includes(modulo);
+}
+
+export function temPermissaoSessao(
+  sessao: RespostaSessao,
+  modulo: string,
+  acao: AcaoPermissaoSistema,
+): boolean {
+  if (!moduloAtivoSessao(sessao, modulo)) {
+    return false;
+  }
+  if (sessao.usuario.perfil === "gestor") {
+    return true;
+  }
+  const acoes = sessao.permissoes?.[modulo] ?? [];
+  if (acao === "ler") {
+    return acoes.includes("ler") || acoes.includes("escrever") || acoes.includes("gerenciar");
+  }
+  if (acao === "escrever") {
+    return acoes.includes("escrever") || acoes.includes("gerenciar");
+  }
+  return acoes.includes("gerenciar");
 }
 
 export async function obterSessao(): Promise<RespostaSessao> {
   const sessao = await requisitarApi<RespostaSessao>("/auth/sessao");
   definirTokenCsrf(sessao.csrf);
   return sessao;
+}
+
+export async function fazerLogout(): Promise<void> {
+  await requisitarApi("/auth/logout", { metodo: "POST" });
+  definirTokenCsrf(null);
+}
+
+export async function buscarGlobal(
+  q: string,
+  limite = 10,
+): Promise<{ dados: ItemBuscaGlobalDto[]; total: number }> {
+  const qs = new URLSearchParams({ q, limite: String(limite) });
+  return requisitarApi<{ dados: ItemBuscaGlobalDto[]; total: number }>(`/busca?${qs.toString()}`);
+}
+
+export interface AvisoResumoDto {
+  id: number;
+  tipo: string;
+  mensagem: string;
+  link: string | null;
+  lido_em: string | null;
+  criado_em: string;
+}
+
+export async function obterContadorAvisos(): Promise<{ nao_lidos: number }> {
+  return requisitarApi<{ nao_lidos: number }>("/avisos/contador");
+}
+
+export async function listarAvisosResumo(limite = 5): Promise<{
+  dados: AvisoResumoDto[];
+  nao_lidos: number;
+  total: number;
+}> {
+  return requisitarApi(`/avisos?lido=false&pagina=1&limite=${String(limite)}`);
+}
+
+export async function marcarTodosAvisosLidos(): Promise<{ marcados: number }> {
+  return requisitarApi("/avisos/lidos", { metodo: "POST" });
 }

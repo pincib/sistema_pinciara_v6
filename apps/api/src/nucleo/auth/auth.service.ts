@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
-import { DominioErro } from "@pinciara/shared";
+import { type AcaoPermissaoSistema, DominioErro } from "@pinciara/shared";
 import { registrarLog } from "../../shared-kernel/logger.js";
 import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import {
@@ -10,6 +10,7 @@ import {
 } from "../../shared-kernel/senha.js";
 import { type AtorAuditoria, AuditoriaService } from "../auditoria/auditoria.service.js";
 import { ModulosRegistryService } from "../modulos.registry.js";
+import { PermissoesService } from "../perfis/permissoes.service.js";
 import { type UsuarioPublico, UsuariosRepository } from "../usuarios/usuarios.repository.js";
 import {
   hashTokenSessao,
@@ -27,6 +28,7 @@ export class AuthService {
     @Inject(UsuariosRepository) private readonly usuariosRepo: UsuariosRepository,
     @Inject(SessoesRepository) private readonly sessoesRepo: SessoesRepository,
     @Inject(ModulosRegistryService) private readonly modulosRegistry: ModulosRegistryService,
+    @Inject(PermissoesService) private readonly permissoesService: PermissoesService,
     @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
     @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
   ) {}
@@ -46,6 +48,7 @@ export class AuthService {
     csrf: string;
     usuario: UsuarioPublico;
     modulos: string[];
+    permissoes: Record<string, AcaoPermissaoSistema[]>;
   }> {
     const db = this.usuariosRepo.exigirBanco();
     const emailLower = entrada.email.trim().toLowerCase();
@@ -104,13 +107,17 @@ export class AuthService {
     });
 
     const { senha_hash: _omitido, ...usuarioPublico } = usuario;
-    const modulos = await this.listarNomesModulosAtivos();
+    const [modulos, permissoes] = await Promise.all([
+      this.listarNomesModulosAtivos(),
+      this.permissoesService.obterMapaPermissoesPerfil(usuarioPublico.perfil),
+    ]);
 
     return {
       token,
       csrf,
       usuario: usuarioPublico,
       modulos,
+      permissoes,
     };
   }
 
@@ -134,13 +141,18 @@ export class AuthService {
     usuario: UsuarioPublico;
     perfil: UsuarioPublico["perfil"];
     modulos: string[];
+    permissoes: Record<string, AcaoPermissaoSistema[]>;
     csrf: string;
   }> {
-    const modulos = await this.listarNomesModulosAtivos();
+    const [modulos, permissoes] = await Promise.all([
+      this.listarNomesModulosAtivos(),
+      this.permissoesService.obterMapaPermissoesPerfil(sessao.usuario.perfil),
+    ]);
     return {
       usuario: sessao.usuario,
       perfil: sessao.usuario.perfil,
       modulos,
+      permissoes,
       csrf: sessao.csrf,
     };
   }

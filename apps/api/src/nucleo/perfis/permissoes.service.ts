@@ -52,6 +52,35 @@ export class PermissoesService {
     return permitidas.some((acao) => suficientes.has(acao));
   }
 
+  async obterMapaPermissoesPerfil(
+    perfil: PerfilUsuario,
+  ): Promise<Record<string, AcaoPermissaoSistema[]>> {
+    if (perfil === "gestor") {
+      return {};
+    }
+    const todas = await this.repo.listarTodas();
+    const mapa: Record<string, Set<AcaoPermissaoSistema>> = {};
+    for (const item of todas) {
+      if (
+        item.perfil !== perfil ||
+        !item.permitido ||
+        MODULOS_INDICADORES_GESTOR.has(item.modulo)
+      ) {
+        continue;
+      }
+      const conjunto = mapa[item.modulo] ?? new Set<AcaoPermissaoSistema>();
+      conjunto.add(item.acao);
+      if (item.acao === "gerenciar") {
+        conjunto.add("escrever");
+        conjunto.add("ler");
+      } else if (item.acao === "escrever") {
+        conjunto.add("ler");
+      }
+      mapa[item.modulo] = conjunto;
+    }
+    return Object.fromEntries(Object.entries(mapa).map(([modulo, acoes]) => [modulo, [...acoes]]));
+  }
+
   async obterMatriz(): Promise<{
     perfis: readonly PerfilUsuario[];
     acoes: readonly AcaoPermissaoSistema[];

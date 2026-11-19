@@ -2,9 +2,11 @@ import { formatarReais } from "@pinciara/shared";
 import { CheckCircle2, Moon, Sun } from "lucide-react";
 import type { ReactNode } from "react";
 import { BrowserRouter, Link, Route, Routes } from "react-router";
+import type { RespostaSessao } from "../api/cliente.js";
 import { ProvedorToast } from "../design/index.js";
 import { useTema } from "../design/tema.js";
 import { VitrineDesignPage } from "../design/VitrineDesignPage.js";
+import { ShellApp } from "../shell/ShellApp.js";
 
 function MolduraSimples({ children }: { children: ReactNode }) {
   const { efetivo, alternar } = useTema();
@@ -61,6 +63,31 @@ function PaginaInicialExemplo() {
   );
 }
 
+const SESSAO_VITRINE_SHELL: RespostaSessao = {
+  usuario: {
+    id: 1,
+    nome: "Gestão Pinciara",
+    email: "gestor@pinciara.local",
+    perfil: "gestor",
+  },
+  modulos: [
+    "nucleo",
+    "cadastros",
+    "placas",
+    "comercial",
+    "contratos",
+    "financeiro",
+    "operacoes",
+    "produtividade",
+    "negocios",
+    "indicadores",
+    "avisos",
+    "ajuda",
+  ],
+  permissoes: {},
+  csrf: "vitrine",
+};
+
 export function RotasApp() {
   return (
     <ProvedorToast>
@@ -72,6 +99,24 @@ export function RotasApp() {
             <MolduraSimples>
               <VitrineDesignPage />
             </MolduraSimples>
+          }
+        />
+        <Route
+          path="/design/shell"
+          element={
+            <ShellApp
+              sessao={SESSAO_VITRINE_SHELL}
+              migalhas={[{ texto: "Início", para: "/" }, { texto: "Shell" }]}
+            >
+              <section className="cartao" aria-labelledby="titulo-vitrine-shell">
+                <h1 id="titulo-vitrine-shell" className="titulo-pagina">
+                  Shell de Navegação Desktop
+                </h1>
+                <p className="texto-apoio">
+                  Demonstração do shell com menu por permissão, busca Ctrl+K e sino de avisos.
+                </p>
+              </section>
+            </ShellApp>
           }
         />
         <Route path="*" element={<PaginaInicialExemplo />} />

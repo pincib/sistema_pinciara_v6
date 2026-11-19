@@ -39,7 +39,12 @@ export class AuthController {
     @Body(new ZodValidationPipe(LoginSchema)) corpo: LoginInput,
     @Req() req: RequisicaoAutenticada,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<{ usuario: UsuarioPublico; csrf: string; modulos: string[] }> {
+  ): Promise<{
+    usuario: UsuarioPublico;
+    csrf: string;
+    modulos: string[];
+    permissoes: Record<string, ("ler" | "escrever" | "gerenciar")[]>;
+  }> {
     const ip = req.ip ?? null;
     const userAgent = req.header("user-agent") ?? null;
     const resultado = await this.authService.login({
@@ -56,6 +61,7 @@ export class AuthController {
       usuario: resultado.usuario,
       csrf: resultado.csrf,
       modulos: resultado.modulos,
+      permissoes: resultado.permissoes,
     };
   }
 
@@ -93,6 +99,7 @@ export class AuthController {
     usuario: UsuarioPublico;
     perfil: UsuarioPublico["perfil"];
     modulos: string[];
+    permissoes: Record<string, ("ler" | "escrever" | "gerenciar")[]>;
     csrf: string;
   }> {
     if (!req.sessao) {

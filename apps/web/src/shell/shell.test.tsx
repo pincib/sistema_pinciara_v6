@@ -1,0 +1,241 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { RespostaSessao } from "../api/cliente.js";
+import { ProvedorToast } from "../design/index.js";
+import { ShellApp } from "./ShellApp.js";
+
+function criarSessaoTeste(parcial: Partial<RespostaSessao> = {}): RespostaSessao {
+  return {
+    usuario: {
+      id: 1,
+      nome: "Maria Gestora",
+      email: "gestor@pinciara.local",
+      perfil: "gestor",
+    },
+    modulos: [
+      "nucleo",
+      "cadastros",
+      "placas",
+      "comercial",
+      "contratos",
+      "financeiro",
+      "operacoes",
+      "produtividade",
+      "negocios",
+      "indicadores",
+      "avisos",
+      "ajuda",
+    ],
+    permissoes: {},
+    csrf: "csrf-teste",
+    ...parcial,
+  };
+}
+
+describe("10.2 — Shell (menu por permissão/módulo, teclado, Mais, Ctrl+K mascarado, migalhas, sino)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("oculta itens sem permissão ou de módulo desligado e exibe Dashboards/Administração só para gestor", () => {
+    const sessaoComercial = criarSessaoTeste({
+      usuario: {
+        id: 2,
+        nome: "João Corretor",
+        email: "joao@pinciara.local",
+        perfil: "comercial",
+      },
+      modulos: ["nucleo", "cadastros", "comercial", "ajuda", "avisos"],
+      permissoes: {
+        comercial: ["ler", "escrever"],
+      },
+    });
+
+    const { rerender } = render(
+      <MemoryRouter initialEntries={["/comercial"]}>
+        <ProvedorToast>
+          <ShellApp sessao={sessaoComercial} onLogout={vi.fn()}>
+            <h1>Leads</h1>
+          </ShellApp>
+        </ProvedorToast>
+      </MemoryRouter>,
+    );
+
+    const nav = screen.getByRole("navigation", { name: /Principal/i });
+    expect(within(nav).getByRole("menuitem", { name: "Início" })).toBeInTheDocument();
+    expect(within(nav).getByRole("menuitem", { name: "Comercial" })).toBeInTheDocument();
+    expect(within(nav).getByRole("menuitem", { name: "Ajuda" })).toBeInTheDocument();
+
+    // Sem permissão ou módulo desligado -> não aparece
+    expect(within(nav).queryByRole("menuitem", { name: "Financeiro" })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole("menuitem", { name: "Cadastros" })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole("menuitem", { name: "Dashboards" })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole("menuitem", { name: "Administração" })).not.toBeInTheDocument();
+
+    // Gestor vê Dashboards e Administração
+    const sessaoGestor = criarSessaoTeste();
+    rerender(
+      <MemoryRouter initialEntries={["/"]}>
+        <ProvedorToast>
+          <ShellApp sessao={sessaoGestor} maxItensDiretos={12} onLogout={vi.fn()}>
+            <h1>Início</h1>
+          </ShellApp>
+        </ProvedorToast>
+      </MemoryRouter>,
+    );
+
+    expect(within(nav).getByRole("menuitem", { name: "Dashboards" })).toBeInTheDocument();
+    expect(within(nav).getByRole("menuitem", { name: "Administração" })).toBeInTheDocument();
+  });
+
+  it("navega pelo menu via teclado (setas, Home/End, Esc), agrupa excedentes em Mais e renderiza migalhas fora da barra", () => {
+    const sessaoGestor = criarSessaoTeste();
+
+    render(
+      <MemoryRouter initialEntries={["/cadastros/imoveis"]}>
+        <ProvedorToast>
+          <ShellApp
+            sessao={sessaoGestor}
+            maxItensDiretos={6}
+            migalhas={[
+              { texto: "Início", para: "/" },
+              { texto: "Cadastros", para: "/cadastros/imoveis" },
+              { texto: "Imóveis" },
+            ]}
+            onLogout={vi.fn()}
+          >
+            <h1>Imóveis</h1>
+          </ShellApp>
+        </ProvedorToast>
+      </MemoryRouter>,
+    );
+
+    // Skip link presente
+    expect(screen.getByRole("link", { name: "Ir para o conteúdo" })).toHaveAttribute(
+      "href",
+      "#main-content",
+    );
+
+    // Migalhas estão no cabeçalho da página (main), NÃO dentro da banner (.topbar)
+    const banner = screen.getByRole("banner");
+    expect(
+      within(banner).queryByRole("navigation", { name: /Localização/i }),
+    ).not.toBeInTheDocument();
+    const migalhaNav = screen.getByRole("navigation", { name: /Localização/i });
+    expect(within(migalhaNav).getByText("Imóveis")).toBeInTheDocument();
+
+    // Overflow em "Mais"
+    const nav = screen.getByRole("navigation", { name: /Principal/i });
+    const btnMais = within(nav).getByRole("menuitem", { name: "Mais" });
+    expect(btnMais).toBeInTheDocument();
+
+    // Teclado no menubar: ArrowRight, End, Home, ArrowDown abre submenu, Esc fecha e devolve foco
+    const itemInicio = within(nav).getByRole("menuitem", { name: "Início" });
+    const itemCadastros = within(nav).getByRole("menuitem", { name: "Cadastros" });
+    itemInicio.focus();
+    fireEvent.keyDown(itemInicio, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(itemCadastros);
+
+    fireEvent.keyDown(itemCadastros, { key: "ArrowDown" });
+    const subImoveis = screen.getByRole("menuitem", { name: "Imóveis" });
+    expect(document.activeElement).toBe(subImoveis);
+
+    fireEvent.keyDown(subImoveis, { key: "Escape" });
+    expect(document.activeElement).toBe(itemCadastros);
+
+    fireEvent.keyDown(itemCadastros, { key: "End" });
+    expect(document.activeElement).toBe(btnMais);
+
+    fireEvent.keyDown(btnMais, { key: "Home" });
+    expect(document.activeElement).toBe(itemInicio);
+  });
+
+  it("abre busca global com Ctrl+K mostrando CPF mascarado e exibe contador no sino de avisos", async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (String(url).includes("/avisos/contador")) {
+        return {
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify({ nao_lidos: 3 }),
+        };
+      }
+      if (String(url).includes("/avisos?")) {
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({
+              dados: [
+                {
+                  id: 10,
+                  tipo: "vencimento",
+                  mensagem: "Seguro SE00001 vence em 20 dias",
+                  link: "/operacoes",
+                  lido_em: null,
+                  criado_em: "2026-11-18T12:00:00.000Z",
+                },
+              ],
+              nao_lidos: 3,
+              total: 1,
+            }),
+        };
+      }
+      if (String(url).includes("/busca?")) {
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({
+              dados: [
+                {
+                  entidade: "pessoa",
+                  id: 7,
+                  codigo: "PE00007",
+                  titulo: "Carlos Silva",
+                  subtitulo: "Proprietário",
+                  documentoMascarado: "***.456.789-**",
+                  rota: "/cadastros/pessoas/7",
+                },
+              ],
+              total: 1,
+            }),
+        };
+      }
+      return { ok: true, status: 200, text: async () => JSON.stringify({}) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const sessaoGestor = criarSessaoTeste();
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <ProvedorToast>
+          <ShellApp sessao={sessaoGestor} onLogout={vi.fn()}>
+            <h1>Início</h1>
+          </ShellApp>
+        </ProvedorToast>
+      </MemoryRouter>,
+    );
+
+    // Sino mostra contador carregado
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Avisos \(3 não lidos\)/i })).toBeInTheDocument();
+    });
+
+    // Abre Ctrl+K
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+    const modalBusca = document.querySelector("dialog.modal-busca");
+    expect(modalBusca).toHaveAttribute("open");
+
+    const inputBusca = within(modalBusca as HTMLElement).getByRole("searchbox");
+    fireEvent.change(inputBusca, { target: { value: "Carlos" } });
+
+    await waitFor(() => {
+      expect(within(modalBusca as HTMLElement).getByText("PE00007")).toBeInTheDocument();
+      expect(
+        within(modalBusca as HTMLElement).getByText(/\*\*\*\.456\.789-\*\*/),
+      ).toBeInTheDocument();
+    });
+  });
+});
