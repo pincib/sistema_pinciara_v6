@@ -23,6 +23,10 @@ import { MANIFESTO_INDICADORES } from "./indicadores/indicadores.manifesto.js";
 import { IndicadoresModule } from "./indicadores/indicadores.module.js";
 import { MANIFESTO_INTEGRACOES } from "./integracoes/integracoes.manifesto.js";
 import { IntegracoesModule } from "./integracoes/integracoes.module.js";
+import { MANIFESTO_JOBS } from "./jobs/jobs.manifesto.js";
+import { JobsModule } from "./jobs/jobs.module.js";
+import { MANIFESTO_NEGOCIOS } from "./negocios/negocios.manifesto.js";
+import { NegociosModule } from "./negocios/negocios.module.js";
 import { SessaoGuard } from "./nucleo/auth/sessao.guard.js";
 import {
   type ModuleManifest,
@@ -151,6 +155,8 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     OperacoesModule,
     ProdutividadeModule,
     IndicadoresModule,
+    NegociosModule,
+    JobsModule,
   ],
   controllers: [HealthController],
   providers: [
@@ -171,6 +177,8 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
     OperacoesModule,
     ProdutividadeModule,
     IndicadoresModule,
+    NegociosModule,
+    JobsModule,
   ],
 })
 export class AppModule implements NestModule, OnModuleInit {
@@ -192,6 +200,8 @@ export class AppModule implements NestModule, OnModuleInit {
       MANIFESTO_OPERACOES,
       MANIFESTO_PRODUTIVIDADE,
       MANIFESTO_INDICADORES,
+      MANIFESTO_NEGOCIOS,
+      MANIFESTO_JOBS,
     ]);
   }
 

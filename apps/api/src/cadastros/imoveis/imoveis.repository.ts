@@ -58,6 +58,8 @@ export interface ImovelDto {
   observacoes: string | null;
   condicoes_comerciais: string | null;
   pendente: boolean;
+  ativo: boolean;
+  inativado_em: string | null;
   campos: Record<string, unknown>;
   versao: number;
   criado_em: string;
@@ -170,6 +172,8 @@ export class ImoveisRepository {
       observacoes: base.observacoes,
       condicoes_comerciais: base.condicoes_comerciais,
       pendente: base.pendente,
+      ativo: base.ativo,
+      inativado_em: base.inativado_em ? base.inativado_em.toISOString() : null,
       campos:
         base.campos && typeof base.campos === "object"
           ? (base.campos as Record<string, unknown>)

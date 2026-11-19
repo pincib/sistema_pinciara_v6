@@ -1,0 +1,96 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Inject,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Req,
+} from "@nestjs/common";
+import {
+  type AbrirCicloBimestralInput,
+  AbrirCicloBimestralSchema,
+  type AtualizarCicloBimestralInput,
+  AtualizarCicloBimestralSchema,
+  type MoverCartaoBimestralInput,
+  MoverCartaoBimestralSchema,
+  type ReativarImovelProprietarioInput,
+  ReativarImovelProprietarioSchema,
+} from "@pinciara/shared";
+import type { RequisicaoAutenticada } from "../nucleo/auth/sessao.guard.js";
+import { Modulo, Permite } from "../nucleo/modulos.registry.js";
+import { ZodValidationPipe } from "../shared-kernel/zod-validacao.pipe.js";
+import { AtualizacaoBimestralService } from "./atualizacao-bimestral.service.js";
+
+function atorDe(req: RequisicaoAutenticada) {
+  return {
+    usuarioId: req.usuario?.id ?? null,
+    ip: req.ip ?? null,
+  };
+}
+
+@Modulo("negocios")
+@Controller("negocios")
+export class NegociosController {
+  constructor(
+    @Inject(AtualizacaoBimestralService)
+    private readonly atualizacao: AtualizacaoBimestralService,
+  ) {}
+
+  @Get("atualizacao/quadro")
+  @Permite("negocios", "ler")
+  async obterQuadro() {
+    return this.atualizacao.obterQuadro();
+  }
+
+  @Get("atualizacao/ciclo")
+  @Permite("negocios", "ler")
+  async obterCiclo() {
+    return this.atualizacao.obterCiclo();
+  }
+
+  @Post("atualizacao/ciclos")
+  @Permite("negocios", "gerenciar")
+  async abrirCiclo(
+    @Body(new ZodValidationPipe(AbrirCicloBimestralSchema)) corpo: AbrirCicloBimestralInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.atualizacao.abrirCicloManual(corpo, atorDe(req));
+  }
+
+  @Patch("atualizacao/ciclo")
+  @Permite("negocios", "gerenciar")
+  async atualizarDuracaoCiclo(
+    @Body(new ZodValidationPipe(AtualizarCicloBimestralSchema)) corpo: AtualizarCicloBimestralInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.atualizacao.atualizarDuracaoCiclo(corpo, atorDe(req));
+  }
+
+  @Post("atualizacao/cartoes/:id/mover")
+  @Permite("negocios", "escrever")
+  async moverCartao(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(MoverCartaoBimestralSchema)) corpo: MoverCartaoBimestralInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.atualizacao.moverCartao(id, corpo, atorDe(req));
+  }
+
+  @Post("atualizacao/proprietarios/:id/reativar-imoveis")
+  @Permite("negocios", "escrever")
+  async reativarImovel(
+    @Param("id", ParseIntPipe) proprietarioPessoaId: number,
+    @Body(new ZodValidationPipe(ReativarImovelProprietarioSchema))
+    corpo: ReativarImovelProprietarioInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.atualizacao.reativarImovelProprietario(
+      proprietarioPessoaId,
+      corpo.imovel_id,
+      atorDe(req),
+    );
+  }
+}

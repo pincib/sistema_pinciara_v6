@@ -1,5 +1,6 @@
 import type {
   CategoriaAnexo,
+  ColunaAtualizacaoBimestral,
   EntidadeAnexo,
   EntidadeImportacao,
   EstadoPlaca,
@@ -254,6 +255,8 @@ export interface ImoveisTabela {
   observacoes: string | null;
   condicoes_comerciais: string | null;
   pendente: boolean;
+  ativo: Generated<boolean>;
+  inativado_em: Date | null;
   campos: unknown;
   versao: Generated<number>;
   criado_por: number | null;
@@ -1107,6 +1110,45 @@ export interface TabelaLivreLinhasTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface NegociosCiclosTabela {
+  id: Generated<number>;
+  inicio: string;
+  duracao_dias: number;
+  estado: "aberto" | "encerrado";
+  encerrado_em: Date | null;
+  criado_por: number | null;
+  criado_em: Generated<Date>;
+}
+
+export interface NegociosCartoesTabela {
+  id: Generated<number>;
+  ciclo_id: number;
+  proprietario_pessoa_id: number;
+  coluna: ColunaAtualizacaoBimestral;
+  ultimo_contato_em: Date | null;
+  ultimo_atualizado_em: Date | null;
+  versao: Generated<number>;
+  criado_em: Generated<Date>;
+  atualizado_em: Generated<Date>;
+}
+
+export interface NegociosContatosTabela {
+  id: Generated<number>;
+  cartao_id: number;
+  canal: "whatsapp";
+  usuario_id: number | null;
+  criado_em: Generated<Date>;
+}
+
+export interface JobsExecucoesTabela {
+  id: Generated<number>;
+  nome: string;
+  iniciado_em: Generated<Date>;
+  terminado_em: Date | null;
+  resultado: Record<string, unknown> | null;
+  erro: string | null;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -1189,4 +1231,8 @@ export interface BancoDados {
   nota_versoes: NotaVersoesTabela;
   tabelas_livres: TabelasLivresTabela;
   tabela_livre_linhas: TabelaLivreLinhasTabela;
+  negocios_ciclos: NegociosCiclosTabela;
+  negocios_cartoes: NegociosCartoesTabela;
+  negocios_contatos: NegociosContatosTabela;
+  jobs_execucoes: JobsExecucoesTabela;
 }
