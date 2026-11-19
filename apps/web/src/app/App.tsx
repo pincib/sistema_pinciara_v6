@@ -59,6 +59,12 @@ const ContratoFichaPage = lazy(() =>
 const FinanceiroPage = lazy(() =>
   import("../financeiro/FinanceiroPage.js").then((m) => ({ default: m.FinanceiroPage })),
 );
+const ConciliacaoPage = lazy(() =>
+  import("../conciliacao/ConciliacaoPage.js").then((m) => ({ default: m.ConciliacaoPage })),
+);
+const IntegracoesPage = lazy(() =>
+  import("../integracoes/IntegracoesPage.js").then((m) => ({ default: m.IntegracoesPage })),
+);
 
 function MolduraSimples({ children }: { children: ReactNode }) {
   const { efetivo, alternar } = useTema();
@@ -223,6 +229,20 @@ function calcularMigalhas(pathname: string): ItemMigalha[] {
   }
   if (pathname.startsWith("/financeiro")) {
     return [{ texto: "Início", para: "/" }, { texto: "Financeiro" }];
+  }
+  if (pathname.startsWith("/conciliacao")) {
+    return [
+      { texto: "Início", para: "/" },
+      { texto: "Financeiro", para: "/financeiro" },
+      { texto: "Conciliação bancária" },
+    ];
+  }
+  if (pathname.startsWith("/integracoes")) {
+    return [
+      { texto: "Início", para: "/" },
+      { texto: "Administração", para: "/admin" },
+      { texto: "Integrações" },
+    ];
   }
   return [{ texto: "Início", para: "/" }, { texto: pathname.slice(1) }];
 }
@@ -444,6 +464,22 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
             element={
               <GuardaRota sessao={sessao} modulo="financeiro">
                 <FinanceiroPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/conciliacao"
+            element={
+              <GuardaRota sessao={sessao} modulo="conciliacao">
+                <ConciliacaoPage sessao={sessao} />
+              </GuardaRota>
+            }
+          />
+          <Route
+            path="/integracoes"
+            element={
+              <GuardaRota sessao={sessao} modulo="integracoes" acao="gerenciar">
+                <IntegracoesPage sessao={sessao} />
               </GuardaRota>
             }
           />

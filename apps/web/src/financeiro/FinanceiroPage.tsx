@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { type RespostaSessao, temPermissaoSessao } from "../api/cliente.js";
 import { ComoFunciona } from "../design/index.js";
 import "./financeiro.css";
@@ -55,6 +56,11 @@ export function FinanceiroPage({ sessao }: { sessao: RespostaSessao }) {
             anual.
           </p>
         </div>
+        {temPermissaoSessao(sessao, "conciliacao", "ler") ? (
+          <Link to="/conciliacao" className="btn btn-secundario">
+            Conciliação bancária (CNAB/OFX)
+          </Link>
+        ) : null}
       </header>
 
       <ComoFunciona

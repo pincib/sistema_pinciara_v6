@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useRef, useState } from "react";
 import type { RespostaSessao } from "../api/cliente.js";
 import { EstadoTela } from "../design/index.js";
+import { IntegracoesPainel } from "../integracoes/IntegracoesPage.js";
 import { AdminAuditoriaTab } from "./admin/AdminAuditoriaTab.js";
 import { AdminCamposTab } from "./admin/AdminCamposTab.js";
 import { AdminListasCadastrosTab } from "./admin/AdminListasCadastrosTab.js";
@@ -17,6 +18,7 @@ const ABAS_ADMIN = [
   { id: "campos", rotulo: "Campos personalizados" },
   { id: "listas", rotulo: "Listas e Cadastros" },
   { id: "lixeira", rotulo: "Lixeira" },
+  { id: "integracoes", rotulo: "Integrações" },
 ] as const;
 
 type IdAbaAdmin = (typeof ABAS_ADMIN)[number]["id"];
@@ -103,6 +105,7 @@ export function AdminPage({ sessao }: { sessao: RespostaSessao }) {
         {abaAtiva === "campos" ? <AdminCamposTab /> : null}
         {abaAtiva === "listas" ? <AdminListasCadastrosTab /> : null}
         {abaAtiva === "lixeira" ? <AdminLixeiraTab /> : null}
+        {abaAtiva === "integracoes" ? <IntegracoesPainel /> : null}
       </div>
     </section>
   );
