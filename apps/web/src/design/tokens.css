@@ -19,6 +19,7 @@
   --ok: #36701b;
   --warn: #a3480a;
   --danger: #b3261e;
+  --on-danger: #ffffff;
   --info: #005f8e;
 
   --s1: #0466c8;
@@ -73,6 +74,7 @@
     --ok: #8fd46b;
     --warn: #ff8a3d;
     --danger: #ff6b5e;
+    --on-danger: #001233;
     --info: #48cae4;
 
     --s1: #3d8fe0;
@@ -118,6 +120,7 @@
   --ok: #8fd46b;
   --warn: #ff8a3d;
   --danger: #ff6b5e;
+  --on-danger: #001233;
   --info: #48cae4;
 
   --s1: #3d8fe0;

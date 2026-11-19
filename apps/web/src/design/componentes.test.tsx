@@ -1,0 +1,122 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RotasApp } from "../app/App.js";
+
+function listarArquivosCodigo(diretorio: string): string[] {
+  const saida: string[] = [];
+  for (const entrada of readdirSync(diretorio)) {
+    const completo = resolve(diretorio, entrada);
+    const st = statSync(completo);
+    if (st.isDirectory()) {
+      saida.push(...listarArquivosCodigo(completo));
+    } else if (/\.(ts|tsx|css)$/.test(entrada) && !completo.endsWith("componentes.test.tsx")) {
+      saida.push(completo);
+    }
+  }
+  return saida;
+}
+
+describe("10.1 — Design System (DESIGN §5, /design, anti-emoji e estados)", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    delete document.documentElement.dataset.theme;
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("proíbe emojis e símbolos decorativos (▲ ▼ ● ✓ ✗ ⚠ →) em todo código de apps/web/src", () => {
+    const srcDir = resolve(process.cwd(), "src");
+    const arquivos = listarArquivosCodigo(srcDir);
+    const proibidos = /[\p{Extended_Pictographic}\u25B2\u25BC\u25CF\u2713\u2717\u26A0\u2192]/u;
+    const violacoes: string[] = [];
+
+    for (const arq of arquivos) {
+      const conteudo = readFileSync(arq, "utf8");
+      if (proibidos.test(conteudo)) {
+        violacoes.push(arq);
+      }
+    }
+
+    expect(violacoes).toEqual([]);
+  });
+
+  it("renderiza a página /design nos modos claro e escuro e interage com drawer, confirmação, kanban, árvore e toast", () => {
+    render(
+      <MemoryRouter initialEntries={["/design"]}>
+        <RotasApp />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: /Sistema de Design — Plataforma Pinciara/i }),
+    ).toBeInTheDocument();
+
+    // Presença dos blocos do DESIGN §5: KPI com seta+texto, selos, tabela .data-table, faixa Desligado, 4 estados, formulário, kanban, árvore
+    expect(screen.getByText(/Taxa de ocupação/i)).toBeInTheDocument();
+    expect(screen.getByText(/\+4,2 pp vs mês anterior/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Em dia/i).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/Sem credencial configurada/i)).toBeInTheDocument();
+
+    // 4 estados obrigatórios na vitrine
+    expect(screen.getByText(/Carregando dados/i)).toBeInTheDocument();
+    expect(screen.getByText(/Nenhum registro encontrado/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tentar de novo/i })).toBeInTheDocument();
+    expect(screen.getByText(/Acesso restrito para este perfil/i)).toBeInTheDocument();
+
+    // Tabela .data-table com seleção em lote
+    const tabela = document.querySelector("table.data-table");
+    expect(tabela).not.toBeNull();
+    const checks = within(tabela as HTMLElement).getAllByRole("checkbox");
+    expect(checks.length).toBeGreaterThanOrEqual(2);
+    if (checks[1]) {
+      fireEvent.click(checks[1]);
+    }
+    expect(screen.getByText(/1 selecionado/i)).toBeInTheDocument();
+
+    // Kanban acessível via <select> alternativo
+    const selectMover = screen.getByLabelText(/Mover cartão Revisar contrato CT0001/i);
+    fireEvent.change(selectMover, { target: { value: "em_andamento" } });
+    expect(
+      screen.getAllByText(/Cartão #1 movido para em_andamento/i).length,
+    ).toBeGreaterThanOrEqual(1);
+
+    // Árvore operável por clique/teclado
+    const itemArvore = screen.getByRole("treeitem", { name: /Contratos ativos/i });
+    expect(itemArvore).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(itemArvore);
+    expect(itemArvore).toHaveAttribute("aria-expanded", "true");
+
+    // Drawer 440px abre e fecha com Esc
+    const btnDrawer = screen.getByRole("button", { name: /Abrir drawer 440 px/i });
+    fireEvent.click(btnDrawer);
+    const dialogDrawer = document.querySelector("dialog.drawer-440");
+    expect(dialogDrawer).not.toBeNull();
+    expect(dialogDrawer).toHaveAttribute("open");
+    fireEvent.click(within(dialogDrawer as HTMLElement).getByRole("button", { name: /Fechar/i }));
+    expect(dialogDrawer).not.toHaveAttribute("open");
+
+    // Confirmação destrutiva cita nome do objeto
+    fireEvent.click(screen.getByRole("button", { name: /Abrir confirmação destrutiva/i }));
+    const modalConf = document.querySelector("dialog.modal-confirmacao");
+    expect(modalConf).toHaveAttribute("open");
+    expect(
+      within(modalConf as HTMLElement).getByText(/Isto apaga Imóvel IM00042: vai para a lixeira/i),
+    ).toBeInTheDocument();
+    fireEvent.click(within(modalConf as HTMLElement).getByRole("button", { name: /Cancelar/i }));
+
+    // Toast explícito
+    fireEvent.click(screen.getByRole("button", { name: /Exibir toast de sucesso/i }));
+    expect(screen.getAllByText(/Alteração salva com sucesso/i).length).toBeGreaterThanOrEqual(1);
+
+    // Alternar para tema escuro na própria /design
+    const btnTema = screen.getByRole("button", { name: /Tema/i });
+    fireEvent.click(btnTema);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+  });
+});
