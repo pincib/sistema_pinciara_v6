@@ -91,6 +91,7 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
   const [novoTel, setNovoTel] = useState("");
   const [novoPortal, setNovoPortal] = useState("");
   const [novoImovelId, setNovoImovelId] = useState("");
+  const [novoCorretorId, setNovoCorretorId] = useState("");
 
   const [corrigirAlvo, setCorrigirAlvo] = useState<ContatoInvalidoDto | null>(null);
   const [corrNome, setCorrNome] = useState("");
@@ -235,17 +236,20 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
     }
     const imovelIdNum = novoImovelId ? Number.parseInt(novoImovelId, 10) : null;
     const portalIdNum = novoPortal ? Number.parseInt(novoPortal, 10) : null;
+    const corretorIdNum = novoCorretorId ? Number.parseInt(novoCorretorId, 10) : null;
     try {
       await criarLeadApi({
         nome: novoNome.trim(),
         telefone: novoTel.trim() || null,
         portal_origem_id: portalIdNum,
+        ...(corretorIdNum ? { corretor_id: corretorIdNum } : {}),
         imoveis: imovelIdNum ? [{ imovel_id: imovelIdNum, prioridade: 1, interesse: "alto" }] : [],
       });
       notificar("sucesso", "Lead cadastrado.");
       setDrawerNovo(false);
       setNovoNome("");
       setNovoTel("");
+      setNovoCorretorId("");
       await carregar();
     } catch (causa) {
       notificar("erro", causa instanceof ErroApiCliente ? causa.message : "Erro ao criar lead.");
@@ -555,69 +559,88 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
       </Drawer>
 
       <Drawer aberto={drawerNovo} titulo="Novo lead" onFechar={() => setDrawerNovo(false)}>
-        <form onSubmit={(e) => void criarNovoLead(e)} style={{ display: "grid", gap: 12 }}>
-          <CampoForm
-            rotulo="Nome"
-            obrigatorio
-            renderControle={({ id, required }) => (
-              <input
-                id={id}
-                type="text"
-                value={novoNome}
-                onChange={(e) => setNovoNome(e.target.value)}
-                required={required}
-              />
-            )}
-          />
-          <CampoForm
-            rotulo="Telefone"
-            renderControle={({ id }) => (
-              <input
-                id={id}
-                type="text"
-                value={novoTel}
-                onChange={(e) => setNovoTel(e.target.value)}
-                placeholder="21999990000"
-              />
-            )}
-          />
-          <CampoForm
-            rotulo="Portal de origem"
-            renderControle={({ id }) => (
-              <select id={id} value={novoPortal} onChange={(e) => setNovoPortal(e.target.value)}>
-                <option value="">Opcional</option>
-                {portais.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nome}
-                  </option>
-                ))}
-              </select>
-            )}
-          />
-          <CampoForm
-            rotulo="Imóvel de interesse"
-            renderControle={({ id }) => (
-              <select
-                id={id}
-                value={novoImovelId}
-                onChange={(e) => setNovoImovelId(e.target.value)}
-              >
-                <option value="">Opcional</option>
-                {imoveis.map((i) => (
-                  <option key={i.id} value={i.id}>
-                    {i.codigo} — {i.logradouro}, {i.numero}
-                  </option>
-                ))}
-              </select>
-            )}
-          />
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-            <Botao type="button" variante="secundario" onClick={() => setDrawerNovo(false)}>
-              Cancelar
-            </Botao>
-            <Botao type="submit">Salvar lead</Botao>
-          </div>
-        </form>
+        {drawerNovo ? (
+          <form onSubmit={(e) => void criarNovoLead(e)} style={{ display: "grid", gap: 12 }}>
+            <CampoForm
+              rotulo="Nome"
+              obrigatorio
+              renderControle={({ id, required }) => (
+                <input
+                  id={id}
+                  type="text"
+                  value={novoNome}
+                  onChange={(e) => setNovoNome(e.target.value)}
+                  required={required}
+                />
+              )}
+            />
+            <CampoForm
+              rotulo="Telefone"
+              renderControle={({ id }) => (
+                <input
+                  id={id}
+                  type="text"
+                  value={novoTel}
+                  onChange={(e) => setNovoTel(e.target.value)}
+                  placeholder="21999990000"
+                />
+              )}
+            />
+            <CampoForm
+              rotulo="Portal de origem"
+              renderControle={({ id }) => (
+                <select id={id} value={novoPortal} onChange={(e) => setNovoPortal(e.target.value)}>
+                  <option value="">Opcional</option>
+                  {portais.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nome}
+                    </option>
+                  ))}
+                </select>
+              )}
+            />
+            <CampoForm
+              rotulo="Imóvel de interesse"
+              renderControle={({ id }) => (
+                <select
+                  id={id}
+                  value={novoImovelId}
+                  onChange={(e) => setNovoImovelId(e.target.value)}
+                >
+                  <option value="">Opcional</option>
+                  {imoveis.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.codigo} — {i.logradouro}, {i.numero}
+                    </option>
+                  ))}
+                </select>
+              )}
+            />
+            <CampoForm
+              rotulo="Corretor responsável"
+              renderControle={({ id }) => (
+                <select
+                  id={id}
+                  value={novoCorretorId}
+                  onChange={(e) => setNovoCorretorId(e.target.value)}
+                >
+                  <option value="">Opcional</option>
+                  {corretores.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.codigo} — {c.nome}
+                    </option>
+                  ))}
+                </select>
+              )}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <Botao type="button" variante="secundario" onClick={() => setDrawerNovo(false)}>
+                Cancelar
+              </Botao>
+              <Botao type="submit">Salvar lead</Botao>
+            </div>
+          </form>
+        ) : null}
       </Drawer>
 
       <Drawer

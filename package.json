@@ -9,6 +9,7 @@
     "typecheck": "pnpm -r --if-present typecheck && tsc --noEmit -p tsconfig.tools.json",
     "test": "pnpm -r --workspace-concurrency=1 --if-present test && vitest run tools",
     "test:e2e": "playwright test",
+    "test:e2e:reais": "playwright test --config=playwright.reais.config.ts",
     "check:float": "node tools/check-no-float.ts",
     "qualidade": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:float",
     "db:criar-teste": "node tools/db-criar-teste.ts",

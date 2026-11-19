@@ -4,5 +4,11 @@
     "types": ["node"],
     "allowImportingTsExtensions": true
   },
-  "include": ["tools/**/*.ts", "e2e/**/*.ts", "playwright.config.ts"]
+  "include": [
+    "tools/**/*.ts",
+    "e2e/**/*.ts",
+    "e2e-reais/**/*.ts",
+    "playwright.config.ts",
+    "playwright.reais.config.ts"
+  ]
 }

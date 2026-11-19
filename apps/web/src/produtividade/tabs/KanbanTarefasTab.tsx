@@ -16,6 +16,7 @@ import {
   atualizarChecklistCardApi,
   buscarQuadroApi,
   criarCardKanbanApi,
+  criarColunaKanbanApi,
   criarQuadroApi,
   type KanbanCardDto,
   type KanbanQuadroDto,
@@ -65,6 +66,11 @@ export function KanbanTarefasTab({ podeEscrever }: { podeEscrever: boolean }) {
   async function criarQuadroPadrao() {
     try {
       const criado = await criarQuadroApi({ nome: "Tarefas Gerais", tipo: "tarefas" });
+      if (criado.colunas.length === 0) {
+        for (const nomeCol of ["A fazer", "Em andamento", "Concluído"]) {
+          await criarColunaKanbanApi(criado.id, { nome: nomeCol });
+        }
+      }
       setQuadroId(criado.id);
       notificar("sucesso", `Quadro "${criado.nome}" criado.`);
       await carregar();
