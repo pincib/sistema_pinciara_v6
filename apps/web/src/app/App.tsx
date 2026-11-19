@@ -1,6 +1,5 @@
 import type { AcaoPermissaoSistema } from "@pinciara/shared";
-import { formatarReais } from "@pinciara/shared";
-import { CheckCircle2, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate } from "react-router";
 import {
@@ -87,6 +86,12 @@ const ProprietarioNegociosPage = lazy(() =>
     default: m.ProprietarioNegociosPage,
   })),
 );
+const InicioPage = lazy(() =>
+  import("../dashboards/InicioPage.js").then((m) => ({ default: m.InicioPage })),
+);
+const DashboardsPage = lazy(() =>
+  import("../dashboards/DashboardsPage.js").then((m) => ({ default: m.DashboardsPage })),
+);
 
 function MolduraSimples({ children }: { children: ReactNode }) {
   const { efetivo, alternar } = useTema();
@@ -120,24 +125,6 @@ function MolduraSimples({ children }: { children: ReactNode }) {
         {children}
       </main>
     </div>
-  );
-}
-
-function PaginaInicio({ sessao }: { sessao: RespostaSessao }) {
-  return (
-    <section className="cartao" aria-labelledby="titulo-inicio">
-      <h1 id="titulo-inicio" className="titulo-pagina">
-        Bem-vindo, {sessao.usuario.nome}
-      </h1>
-      <p className="texto-apoio">
-        Plataforma Pinciara v6 autenticada (perfil: {sessao.usuario.perfil}). Exemplo monetário:{" "}
-        <span className="num">{formatarReais(150000n)}</span>.
-      </p>
-      <div className="selo-ok">
-        <CheckCircle2 size={16} aria-hidden="true" />
-        <span>Sessão ativa</span>
-      </div>
-    </section>
   );
 }
 
@@ -286,6 +273,9 @@ function calcularMigalhas(pathname: string): ItemMigalha[] {
       ...(pathname !== "/negocios" ? [{ texto: "Proprietário" }] : []),
     ];
   }
+  if (pathname.startsWith("/dashboards")) {
+    return [{ texto: "Início", para: "/" }, { texto: "Dashboards" }];
+  }
   return [{ texto: "Início", para: "/" }, { texto: pathname.slice(1) }];
 }
 
@@ -387,7 +377,20 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
     >
       <Suspense fallback={<EstadoTela estado="carregando" titulo="Carregando módulo..." />}>
         <Routes>
-          <Route path="/" element={<PaginaInicio sessao={sessao} />} />
+          <Route path="/" element={<InicioPage sessao={sessao} />} />
+          <Route
+            path="/dashboards"
+            element={
+              moduloAtivoSessao(sessao, "indicadores") ? (
+                <DashboardsPage sessao={sessao} />
+              ) : (
+                <FaixaDesligado
+                  titulo="Módulo indicadores desligado"
+                  motivo="Ative o módulo na administração para acessar esta funcionalidade."
+                />
+              )
+            }
+          />
           <Route path="/admin" element={<AdminPage sessao={sessao} />} />
           <Route
             path="/cadastros/imoveis"

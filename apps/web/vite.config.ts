@@ -35,6 +35,13 @@ export default defineConfig({
           if (id.includes("node_modules/@tiptap") || id.includes("node_modules/prosemirror")) {
             return "vendor-tiptap";
           }
+          if (
+            id.includes("node_modules/recharts") ||
+            id.includes("node_modules/d3-") ||
+            id.includes("node_modules/victory-vendor")
+          ) {
+            return "vendor-recharts";
+          }
           return undefined;
         },
       },

@@ -22,8 +22,8 @@
 | P11 | Caução: regra de devolução e correção monetária | 3.2, 3.4 | Exibir texto "regra a definir" na tela; sem cálculo automático | Usuário | Aberta |
 | P12 | Taxa mínima de administração (havia na v3) | 4.7 | Sem taxa mínima; apenas percentual sobre o aluguel | Usuário | Aberta |
 | P13 | Sino e e-mail (decidido: e-mail fora; apenas sino in-app) | 9.4 | Apenas sino in-app; sem configuração ou envio de e-mail | Usuário | Resolvida |
-| P14 | Gráficos além dos mínimos necessários nos dashboards | 10.13 | Conjunto mínimo de 2 a 4 gráficos por painel | Usuário | Aberta |
-| P15 | Lista exata de novos gráficos dos dashboards (layout bklit.com) | 10.13 | **Parada obrigatória antes de 10.13** para aprovação do usuário | Usuário | Aberta |
+| P14 | Gráficos além dos mínimos necessários nos dashboards | 10.13 | Conjunto aprovado de 2 a 3 gráficos por painel (Início por perfil; Financeiro, Comercial e Administrativo 3 gráficos cada para gestor) | Usuário | Resolvida |
+| P15 | Lista exata de novos gráficos dos dashboards (layout bklit.com) | 10.13 | Aprovados em 2026-11-19: Início adaptado por perfil; Financeiro (Previsto x Atrasado, Composição R$, Taxas %); Comercial (Funil 7 etapas, SLA 1º contato, Desfecho/Conversão); Administrativo (Carteira de imóveis, Carga operacional aberta, Cadastros pendentes) | Usuário | Resolvida |
 | P16 | Domínio final de produção | 12.1 | Usar domínio gratuito `*.vercel.app` inicialmente | Usuário | Aberta |
 | P17 | Leitura linha a linha de partes secundárias da v3/v4/v5 feitas por inventário | Fase 4 (opcional) | Seguir regras consolidadas em `03` §5 e §1.3 | Usuário | Aberta |
 | P18 | Google Agenda (havia na v4) | — | Fora desta versão; apenas feed ICS com token revogável | Usuário | Resolvida |
