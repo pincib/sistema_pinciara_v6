@@ -54,5 +54,29 @@ export const MANIFESTO_NEGOCIOS: ModuleManifest = {
       modulo: "negocios",
       acao: "escrever",
     },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/negocios/atualizacao/proprietarios/:id/whatsapp",
+      modulo: "negocios",
+      acao: "ler",
+    },
+    {
+      metodo: "POST",
+      caminho: "/api/v1/negocios/atualizacao/proprietarios/:id/whatsapp/registro",
+      modulo: "negocios",
+      acao: "escrever",
+    },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/negocios/modelos/atualizacao-bimestral",
+      modulo: "negocios",
+      acao: "ler",
+    },
+    {
+      metodo: "PUT",
+      caminho: "/api/v1/negocios/modelos/atualizacao-bimestral",
+      modulo: "negocios",
+      acao: "gerenciar",
+    },
   ],
 };

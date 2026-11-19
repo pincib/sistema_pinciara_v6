@@ -8,10 +8,13 @@ import {
   dataHojeSaoPaulo,
   diferencaDias,
   type MoverCartaoBimestralInput,
+  type QueryWhatsappLeadInput,
   somarDias,
 } from "@pinciara/shared";
 import type { Kysely, Transaction } from "kysely";
 import type { BancoDados } from "../../db/types.js";
+import { ModelosMensagemService } from "../comercial/modelos-mensagem.service.js";
+import { montarLinkWaMe, renderizarModeloMensagem } from "../comercial/whatsapp.js";
 import { type AtorAuditoria, AuditoriaService } from "../nucleo/auditoria/auditoria.service.js";
 import { BANCO_KYSELY } from "../shared-kernel/banco.module.js";
 import { RELOGIO_TOKEN, type Relogio } from "../shared-kernel/relogio.js";
@@ -56,6 +59,7 @@ export class AtualizacaoBimestralService {
     @Inject(BANCO_KYSELY) private readonly db: Kysely<BancoDados> | null,
     @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
     @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
+    @Inject(ModelosMensagemService) private readonly modelos: ModelosMensagemService,
   ) {}
 
   private exigirBanco(): Kysely<BancoDados> {
@@ -611,6 +615,113 @@ export class AtualizacaoBimestralService {
       });
 
       return { id: vinculo.id, codigo: vinculo.codigo, ativo: true };
+    });
+  }
+
+  async gerarWhatsappProprietario(proprietarioPessoaId: number, query: QueryWhatsappLeadInput) {
+    const db = this.exigirBanco();
+    const prop = await db
+      .selectFrom("pessoas as p")
+      .innerJoin("pessoa_papeis as pp", "pp.pessoa_id", "p.id")
+      .select(["p.id", "p.nome", "p.telefone"])
+      .where("p.id", "=", proprietarioPessoaId)
+      .where("pp.papel", "=", "proprietario")
+      .where("p.deletado_em", "is", null)
+      .executeTakeFirst();
+
+    if (!prop) {
+      throw new DominioErro("NAO_ENCONTRADO", "Proprietário não encontrado");
+    }
+    if (!prop.telefone) {
+      throw new DominioErro("REGRA_NEGOCIO", "Proprietário não possui telefone cadastrado");
+    }
+
+    const mensagem =
+      query.texto !== undefined
+        ? query.texto
+        : renderizarModeloMensagem(
+            (await this.modelos.obterModelo("atualizacao_bimestral")).texto,
+            { nome: prop.nome },
+          );
+
+    const ddi = query.ddi ?? "55";
+    const link = montarLinkWaMe({
+      telefone: prop.telefone,
+      mensagem,
+      ddd: query.ddd,
+      ddi,
+    });
+
+    return {
+      proprietario_pessoa_id: prop.id,
+      ddi_aplicado: ddi,
+      ddd_aplicado: query.ddd ?? null,
+      ...link,
+    };
+  }
+
+  async registrarContatoWhatsapp(proprietarioPessoaId: number, ator: AtorAuditoria = {}) {
+    const db = this.exigirBanco();
+    const agora = this.relogio.agora();
+
+    return db.transaction().execute(async (tx) => {
+      const cartao = await tx
+        .selectFrom("negocios_cartoes as nc")
+        .innerJoin("negocios_ciclos as c", "c.id", "nc.ciclo_id")
+        .select(["nc.id", "nc.coluna", "nc.versao", "nc.ciclo_id"])
+        .where("c.estado", "=", "aberto")
+        .where("nc.proprietario_pessoa_id", "=", proprietarioPessoaId)
+        .executeTakeFirst();
+
+      if (!cartao) {
+        throw new DominioErro(
+          "NAO_ENCONTRADO",
+          "Cartão do proprietário no ciclo aberto não encontrado",
+        );
+      }
+
+      const contato = await tx
+        .insertInto("negocios_contatos")
+        .values({
+          cartao_id: cartao.id,
+          canal: "whatsapp",
+          usuario_id: ator.usuarioId ?? null,
+          criado_em: agora,
+        })
+        .returningAll()
+        .executeTakeFirstOrThrow();
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "criar",
+        entidade: "negocios_contatos",
+        entidadeId: String(contato.id),
+        antes: null,
+        depois: {
+          cartao_id: cartao.id,
+          canal: "whatsapp",
+          proprietario_pessoa_id: proprietarioPessoaId,
+        },
+      });
+
+      return {
+        contato: {
+          id: contato.id,
+          cartao_id: contato.cartao_id,
+          canal: contato.canal,
+          usuario_id: contato.usuario_id,
+          criado_em: contato.criado_em.toISOString(),
+        },
+        sugestao_mover:
+          cartao.coluna === "atualizar"
+            ? {
+                cartao_id: cartao.id,
+                coluna_sugerida: "contatado" as const,
+                versao_atual: cartao.versao,
+              }
+            : null,
+      };
     });
   }
 }

@@ -2,11 +2,14 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Inject,
   Param,
   ParseIntPipe,
   Patch,
   Post,
+  Put,
+  Query,
   Req,
 } from "@nestjs/common";
 import {
@@ -14,11 +17,16 @@ import {
   AbrirCicloBimestralSchema,
   type AtualizarCicloBimestralInput,
   AtualizarCicloBimestralSchema,
+  type AtualizarModeloMensagemInput,
+  AtualizarModeloMensagemSchema,
   type MoverCartaoBimestralInput,
   MoverCartaoBimestralSchema,
+  type QueryWhatsappLeadInput,
+  QueryWhatsappLeadSchema,
   type ReativarImovelProprietarioInput,
   ReativarImovelProprietarioSchema,
 } from "@pinciara/shared";
+import { ModelosMensagemService } from "../comercial/modelos-mensagem.service.js";
 import type { RequisicaoAutenticada } from "../nucleo/auth/sessao.guard.js";
 import { Modulo, Permite } from "../nucleo/modulos.registry.js";
 import { ZodValidationPipe } from "../shared-kernel/zod-validacao.pipe.js";
@@ -37,6 +45,8 @@ export class NegociosController {
   constructor(
     @Inject(AtualizacaoBimestralService)
     private readonly atualizacao: AtualizacaoBimestralService,
+    @Inject(ModelosMensagemService)
+    private readonly modelos: ModelosMensagemService,
   ) {}
 
   @Get("atualizacao/quadro")
@@ -92,5 +102,43 @@ export class NegociosController {
       corpo.imovel_id,
       atorDe(req),
     );
+  }
+
+  @Get("atualizacao/proprietarios/:id/whatsapp")
+  @Permite("negocios", "ler")
+  @Header("Cache-Control", "no-store")
+  async gerarWhatsappProprietario(
+    @Param("id", ParseIntPipe) proprietarioPessoaId: number,
+    @Query(new ZodValidationPipe(QueryWhatsappLeadSchema)) query: QueryWhatsappLeadInput,
+  ) {
+    return this.atualizacao.gerarWhatsappProprietario(proprietarioPessoaId, query);
+  }
+
+  @Post("atualizacao/proprietarios/:id/whatsapp/registro")
+  @Permite("negocios", "escrever")
+  @Header("Cache-Control", "no-store")
+  async registrarWhatsappProprietario(
+    @Param("id", ParseIntPipe) proprietarioPessoaId: number,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.atualizacao.registrarContatoWhatsapp(proprietarioPessoaId, atorDe(req));
+  }
+
+  @Get("modelos/atualizacao-bimestral")
+  @Permite("negocios", "ler")
+  @Header("Cache-Control", "no-store")
+  async obterModeloAtualizacaoBimestral() {
+    return this.modelos.obterModelo("atualizacao_bimestral");
+  }
+
+  @Put("modelos/atualizacao-bimestral")
+  @Permite("negocios", "gerenciar")
+  @Header("Cache-Control", "no-store")
+  async atualizarModeloAtualizacaoBimestral(
+    @Body(new ZodValidationPipe(AtualizarModeloMensagemSchema))
+    corpo: AtualizarModeloMensagemInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.modelos.atualizarModelo("atualizacao_bimestral", corpo, atorDe(req));
   }
 }
