@@ -1,4 +1,5 @@
 export * from "./anexos.schemas.js";
+export * from "./avisos.schemas.js";
 export * from "./campos-personalizados.js";
 export * from "./comercial.schemas.js";
 export * from "./conciliacao.schemas.js";

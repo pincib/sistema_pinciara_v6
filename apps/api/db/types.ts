@@ -16,6 +16,7 @@ import type {
   StatusContrato,
   StatusGarantia,
   StatusLoteImportacao,
+  TipoAviso,
   TipoCampoPersonalizado,
   TipoEventoContrato,
   TipoFeriado,
@@ -1149,6 +1150,23 @@ export interface JobsExecucoesTabela {
   erro: string | null;
 }
 
+export interface AvisosTabela {
+  id: Generated<number>;
+  usuario_id: number;
+  tipo: TipoAviso;
+  mensagem: string;
+  link: string | null;
+  lido_em: Date | null;
+  criado_em: Generated<Date>;
+  origem_chave: string;
+}
+
+export interface PreferenciasAvisosTabela {
+  usuario_id: number;
+  sino: boolean;
+  atualizado_em: Generated<Date>;
+}
+
 export interface BancoDados {
   sequencias: SequenciaTabela;
   modulos_ativos: ModulosAtivosTabela;
@@ -1235,4 +1253,6 @@ export interface BancoDados {
   negocios_cartoes: NegociosCartoesTabela;
   negocios_contatos: NegociosContatosTabela;
   jobs_execucoes: JobsExecucoesTabela;
+  avisos: AvisosTabela;
+  preferencias_avisos: PreferenciasAvisosTabela;
 }
