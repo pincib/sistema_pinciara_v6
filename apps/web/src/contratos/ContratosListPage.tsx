@@ -13,6 +13,7 @@ import { exportarListagemArquivo, textoPercentualParaPb } from "../cadastros/cad
 import {
   Botao,
   CampoForm,
+  ComoFunciona,
   Drawer,
   EstadoTela,
   FormSecao,
@@ -144,6 +145,17 @@ export function ContratosListPage({ sessao }: { sessao: RespostaSessao }) {
 
   return (
     <section aria-labelledby="titulo-contratos-mod">
+      <ComoFunciona
+        chaveArmazenamento="contratos"
+        titulo="Fluxo de contratos e reajustes"
+        resumo="Todo contrato vincula imóvel ativo, inquilinos somando 100% e garantia antes de gerar cobranças."
+        passos={[
+          "1. Crie o contrato em Rascunho definindo imóvel, cotas dos inquilinos (100%), aluguel, índice e taxa de administração.",
+          "2. Registre a garantia (fiador, seguro-fiança, título ou caução) e ative para liberar cobranças mensais e pro rata.",
+          "3. Acompanhe reajustes próximos em 60 dias com emissão de carta PDF e simule rescisões na ficha do contrato.",
+        ]}
+        linkAjuda="/ajuda"
+      />
       <div role="tablist" aria-label="Seções de contratos" className="admin-tabs">
         {ABAS_CONTRATOS.map((item) => (
           <button

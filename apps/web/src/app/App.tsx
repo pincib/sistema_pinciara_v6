@@ -92,6 +92,12 @@ const InicioPage = lazy(() =>
 const DashboardsPage = lazy(() =>
   import("../dashboards/DashboardsPage.js").then((m) => ({ default: m.DashboardsPage })),
 );
+const AjudaPage = lazy(() =>
+  import("../ajuda-avisos/AjudaPage.js").then((m) => ({ default: m.AjudaPage })),
+);
+const AvisosPage = lazy(() =>
+  import("../ajuda-avisos/AvisosPage.js").then((m) => ({ default: m.AvisosPage })),
+);
 
 function MolduraSimples({ children }: { children: ReactNode }) {
   const { efetivo, alternar } = useTema();
@@ -275,6 +281,12 @@ function calcularMigalhas(pathname: string): ItemMigalha[] {
   }
   if (pathname.startsWith("/dashboards")) {
     return [{ texto: "Início", para: "/" }, { texto: "Dashboards" }];
+  }
+  if (pathname.startsWith("/ajuda")) {
+    return [{ texto: "Início", para: "/" }, { texto: "Ajuda" }];
+  }
+  if (pathname.startsWith("/avisos")) {
+    return [{ texto: "Início", para: "/" }, { texto: "Avisos" }];
   }
   return [{ texto: "Início", para: "/" }, { texto: pathname.slice(1) }];
 }
@@ -574,6 +586,32 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
               <GuardaRota sessao={sessao} modulo="negocios">
                 <ProprietarioNegociosPage sessao={sessao} />
               </GuardaRota>
+            }
+          />
+          <Route
+            path="/ajuda"
+            element={
+              moduloAtivoSessao(sessao, "ajuda") ? (
+                <AjudaPage />
+              ) : (
+                <FaixaDesligado
+                  titulo="Módulo ajuda desligado"
+                  motivo="Ative o módulo na administração para acessar o guia."
+                />
+              )
+            }
+          />
+          <Route
+            path="/avisos"
+            element={
+              moduloAtivoSessao(sessao, "avisos") ? (
+                <AvisosPage />
+              ) : (
+                <FaixaDesligado
+                  titulo="Módulo avisos desligado"
+                  motivo="Ative o módulo na administração para consultar os avisos."
+                />
+              )
             }
           />
           <Route
