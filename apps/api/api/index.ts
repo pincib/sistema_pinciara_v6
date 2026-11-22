@@ -20,6 +20,17 @@ async function obterHandler(): Promise<HandlerHttp> {
 }
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const expressApp = await obterHandler();
-  expressApp(req, res);
+  try {
+    const expressApp = await obterHandler();
+    expressApp(req, res);
+  } catch (erro: unknown) {
+    console.error("Erro na funcao serverless:", erro);
+    res.statusCode = 500;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(
+      JSON.stringify({
+        erro: erro instanceof Error ? erro.message : String(erro),
+      }),
+    );
+  }
 }
