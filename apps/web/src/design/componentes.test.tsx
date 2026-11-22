@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RotasApp } from "../app/App.js";
@@ -47,7 +47,7 @@ describe("Design System e componentes base", () => {
     expect(violacoes).toEqual([]);
   });
 
-  it("renderiza a página /design nos modos claro e escuro e interage com drawer, confirmação, kanban, árvore e toast", () => {
+  it("renderiza a página /design nos modos claro e escuro e interage com drawer, confirmação, kanban, árvore e toast", async () => {
     render(
       <MemoryRouter initialEntries={["/design"]}>
         <RotasApp />
@@ -98,7 +98,9 @@ describe("Design System e componentes base", () => {
     expect(dialogDrawer).not.toBeNull();
     expect(dialogDrawer).toHaveAttribute("open");
     fireEvent.click(within(dialogDrawer as HTMLElement).getByRole("button", { name: /Fechar/i }));
-    expect(dialogDrawer).not.toHaveAttribute("open");
+    await waitFor(() => {
+      expect(document.querySelector("dialog.drawer-440")).toBeNull();
+    });
 
     // Confirmação destrutiva cita nome do objeto
     fireEvent.click(screen.getByRole("button", { name: /Abrir confirmação destrutiva/i }));
@@ -108,6 +110,9 @@ describe("Design System e componentes base", () => {
       within(modalConf as HTMLElement).getByText(/Isto apaga Imóvel IM00042: vai para a lixeira/i),
     ).toBeInTheDocument();
     fireEvent.click(within(modalConf as HTMLElement).getByRole("button", { name: /Cancelar/i }));
+    await waitFor(() => {
+      expect(document.querySelector("dialog.modal-confirmacao")).toBeNull();
+    });
 
     // Toast explícito
     fireEvent.click(screen.getByRole("button", { name: /Exibir toast de sucesso/i }));

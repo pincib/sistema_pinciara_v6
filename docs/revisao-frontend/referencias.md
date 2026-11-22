@@ -1,0 +1,26 @@
+# Referências de componentes — Etapa 1
+
+Fontes consultadas conforme seção 3.1:
+- Dashboards, KPIs e gráficos: `https://bklit.com/docs/components`
+- Demais componentes: `https://ui.watermelon.sh/home` e `https://21st.dev/community/components`
+
+Regra aplicada: nenhuma dependência nova instalada, nenhum comando CLI externo executado e nenhum estilo visual de terceiros (gradientes, sombras pesadas, vidro, cantos grandes ou animações decorativas) importado. Apenas estrutura, densidade, estados e acessibilidade adaptados aos tokens locais.
+
+| Tipo de bloco | Componente do projeto | URL consultada | O que aproveitar | O que descartar |
+|---|---|---|---|---|
+| Cartão de KPI | `CartaoKpi` (`apps/web/src/design/componentes/CartaoKpi.tsx`) | `https://bklit.com/docs/components` | Hierarquia clara (rótulo curto, valor tabular em destaque, variação com direção + cor + texto) e suporte a contexto de período/sparkline | Sombras pesadas, gradientes de fundo, animações com bounce |
+| Gráfico / painel | `GraficoCartao`, `GraficosCompartilhados` (`apps/web/src/graficos/`) | `https://bklit.com/docs/components` | Composição limpa de séries (barras/linhas/composto), cabeçalho compacto com ações de alternar tabela e exportar CSV, tooltip legível | Dependência de registro shadcn/bklit, cores hardcoded, transições longas |
+| Tabela de dados | `TabelaDados` (`apps/web/src/design/componentes/TabelaDados.tsx`) | `https://ui.watermelon.sh/home` | Cabeçalho fixo, alinhamento numérico à direita com `tabular-nums`, ordenação por teclado, seleção em lote e rodapé de totais | Paginação estilizada com sombras, badges excessivos, Tailwind/TanStack extras |
+| Filtro e barra de busca | `PaginaLista` (`apps/web/src/design/componentes/PaginaLista.tsx`) | `https://ui.watermelon.sh/home` | Alinhamento horizontal limpo de busca + filtros extras + indicador textual de filtro ativo | Popovers animados com Motion, bordas muito arredondadas |
+| Formulário em grade | `FormularioGrade` (`apps/web/src/design/componentes/FormularioGrade.tsx`) | `https://ui.watermelon.sh/home` | Seções com título, grade responsiva de 1–4 colunas, índice lateral fixo em formulários longos e barra de ação fixa no rodapé | React Hook Form/TanStack Form extras, espaçamento excessivo (> 24 px) |
+| Campo e seletor | `.campo-input`, `.campo-select`, `.campo-textarea` (`design-system.css`) | `https://ui.watermelon.sh/home` | Rótulo sempre visível, asterisco de obrigatório, `aria-invalid`, erro logo abaixo do campo e texto de ajuda conciso | Floating labels, sombras de foco fora do anel de 2 px |
+| Abas | `.admin-tabs` / `.admin-tab-btn` (a padronizar em `design-system.css`) | `https://21st.dev/community/components` | Lista de abas semântica (`role="tablist"`, `role="tab"`, `aria-selected`), indicador claro de aba ativa, navegação horizontal limpa | Indicadores deslizantes animados com Framer Motion, fundo translúcido |
+| Drawer lateral | `Drawer` (`apps/web/src/design/componentes/Drawer.tsx`) | `https://ui.watermelon.sh/home` | Painel lateral fixo de 440 px usando `<dialog>` nativo (`showModal`), foco preso, fechamento por Esc, cabeçalho/corpo/rodapé fixos | Animações de slide pesadas, backdrop blur |
+| Diálogo de confirmação | `ConfirmacaoDialog` (`apps/web/src/design/componentes/ConfirmacaoDialog.tsx`) | `https://21st.dev/community/components` | `<dialog>` nativo modal, título direto citando o objeto, lista de impactos/dependências e botões com verbo + objeto | Ilustrações decorativas, sombras pesadas |
+| Toast | `Toast` (`apps/web/src/design/componentes/Toast.tsx`) | `https://ui.watermelon.sh/home` | Região fixa no canto inferior direito, `role="status"`/`aria-live`, fechamento automático em 5 s e botão de dispensar acessível | Biblioteca Sonner extra, efeitos de empilhamento animado |
+| Estado vazio / erro / carregamento | `EstadoTela`, `FaixaDesligado`, `FaixaPendencia` (`EstadosEFaixas.tsx`) | `https://21st.dev/community/components` | Estrutura compacta com ícone Lucide discreto, título específico (o que falta), explicação curta e botão de ação direta | Ilustrações SVG grandes, textos de marketing ou genéricos |
+| Kanban | `KanbanBase`, `KanbanDnd` (`apps/web/src/design/componentes/`) | `https://ui.watermelon.sh/home` e `https://21st.dev/community/components` | Colunas com rolagem independente, contador no cabeçalho, cards densos com metadados essenciais, arrastar com dnd-kit + `<select>` "Mover" | Sombras de elevação excessiva, cartões aninhados redundantes |
+| Árvore hierárquica | `Arvore` (`apps/web/src/design/componentes/Arvore.tsx`) | `https://ui.watermelon.sh/home` | Estrutura `role="tree"` / `role="treeitem"`, indentação clara em múltiplos de 4 px, estado selecionado legível | Ícones coloridos decorativos, animações de colapso |
+| Busca global (Ctrl+K) | `BuscaGlobalDialog` (`apps/web/src/shell/BuscaGlobalDialog.tsx`) | `https://21st.dev/community/components` | Modal de comando centralizado no topo, input focado ao abrir, resultados agrupados por entidade com metadados mascarados | Dependência `cmdk`, backdrop blur, sombra pesada |
+
+Nenhum código de terceiros foi copiado diretamente; todas as melhorias usam exclusivamente os componentes e tokens já presentes no repositório.

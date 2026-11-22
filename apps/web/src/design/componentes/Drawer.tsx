@@ -1,6 +1,9 @@
 import { X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Botao } from "./Botao.js";
+
+const TRANSICAO_ERP = { duration: 0.16, ease: "easeOut" } as const;
 
 export interface DrawerProps {
   aberto: boolean;
@@ -10,9 +13,8 @@ export interface DrawerProps {
   children: ReactNode;
 }
 
-export function Drawer({ aberto, titulo, onFechar, rodape, children }: DrawerProps) {
+function DrawerPainel({ titulo, onFechar, rodape, children }: Omit<DrawerProps, "aberto">) {
   const ref = useRef<HTMLDialogElement>(null);
-  const ultimoFocoRef = useRef<HTMLElement | null>(null);
   const tituloId = useId();
 
   useEffect(() => {
@@ -20,27 +22,25 @@ export function Drawer({ aberto, titulo, onFechar, rodape, children }: DrawerPro
     if (!dialog) {
       return;
     }
-
-    if (aberto) {
-      ultimoFocoRef.current = document.activeElement as HTMLElement | null;
-      if (typeof dialog.showModal === "function") {
-        if (!dialog.open) {
-          dialog.showModal();
-        }
-      } else {
-        dialog.setAttribute("open", "");
+    const ultimoFoco = document.activeElement as HTMLElement | null;
+    if (typeof dialog.showModal === "function") {
+      if (!dialog.open) {
+        dialog.showModal();
       }
     } else {
+      dialog.setAttribute("open", "");
+    }
+    return () => {
       if (typeof dialog.close === "function" && dialog.open) {
         dialog.close();
       } else {
         dialog.removeAttribute("open");
       }
-      if (ultimoFocoRef.current && typeof ultimoFocoRef.current.focus === "function") {
-        ultimoFocoRef.current.focus();
+      if (ultimoFoco && typeof ultimoFoco.focus === "function") {
+        ultimoFoco.focus();
       }
-    }
-  }, [aberto]);
+    };
+  }, []);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -51,7 +51,7 @@ export function Drawer({ aberto, titulo, onFechar, rodape, children }: DrawerPro
       onFechar();
     };
     const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && aberto) {
+      if (e.key === "Escape") {
         e.preventDefault();
         onFechar();
       }
@@ -62,25 +62,56 @@ export function Drawer({ aberto, titulo, onFechar, rodape, children }: DrawerPro
       dialog.removeEventListener("close", aoFechar);
       dialog.removeEventListener("keydown", aoTeclar);
     };
-  }, [aberto, onFechar]);
+  }, [onFechar]);
 
   return (
-    <dialog ref={ref} className="drawer-440" aria-labelledby={tituloId}>
-      <div className="drawer-cabecalho">
-        <h2 id={tituloId} className="drawer-titulo">
-          {titulo}
-        </h2>
-        <Botao
-          variante="fantasma"
-          tamanho="sm"
-          icone={<X size={16} aria-hidden="true" />}
-          onClick={onFechar}
-        >
-          Fechar
-        </Botao>
-      </div>
-      <div className="drawer-corpo">{children}</div>
-      {rodape ? <div className="drawer-rodape">{rodape}</div> : null}
-    </dialog>
+    <>
+      <motion.div
+        className="dialog-backdrop-motion"
+        aria-hidden="true"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={TRANSICAO_ERP}
+        onClick={onFechar}
+      />
+      <motion.dialog
+        ref={ref}
+        className="drawer-440"
+        aria-labelledby={tituloId}
+        initial={{ x: "100%", opacity: 0 }}
+        animate={{ x: 0, opacity: 1 }}
+        exit={{ x: "100%", opacity: 0 }}
+        transition={TRANSICAO_ERP}
+      >
+        <div className="drawer-cabecalho">
+          <h2 id={tituloId} className="drawer-titulo">
+            {titulo}
+          </h2>
+          <Botao
+            variante="fantasma"
+            tamanho="sm"
+            icone={<X size={16} aria-hidden="true" />}
+            onClick={onFechar}
+          >
+            Fechar
+          </Botao>
+        </div>
+        <div className="drawer-corpo">{children}</div>
+        {rodape ? <div className="drawer-rodape">{rodape}</div> : null}
+      </motion.dialog>
+    </>
+  );
+}
+
+export function Drawer({ aberto, titulo, onFechar, rodape, children }: DrawerProps) {
+  return (
+    <AnimatePresence>
+      {aberto ? (
+        <DrawerPainel key="drawer" titulo={titulo} onFechar={onFechar} rodape={rodape}>
+          {children}
+        </DrawerPainel>
+      ) : null}
+    </AnimatePresence>
   );
 }

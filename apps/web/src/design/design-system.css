@@ -352,6 +352,18 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
+dialog.drawer-440::backdrop,
+dialog.modal-confirmacao::backdrop {
+  background-color: transparent;
+}
+
+.dialog-backdrop-motion {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background-color: var(--overlay);
+}
+
 dialog.drawer-440 {
   margin: 0 0 0 auto;
   width: 440px;
@@ -727,13 +739,19 @@ ul.arvore-raiz {
   color: var(--primary);
 }
 
-.tab-btn[aria-selected="true"]::after,
 .admin-tab-btn[aria-selected="true"]::after,
 .tabs > button[aria-selected="true"]::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
   border-block-end: 3px solid var(--primary);
+}
+
+.tab-indicador {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background-color: var(--primary);
 }
 
 /* Blocos sutis (evita cartão dentro de cartão) e utilitários de layout (escala 4 px) */

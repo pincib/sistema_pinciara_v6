@@ -1,4 +1,5 @@
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   createContext,
   type ReactNode,
@@ -10,6 +11,8 @@ import {
   useState,
 } from "react";
 import { Botao } from "./Botao.js";
+
+const TRANSICAO_ERP = { duration: 0.16, ease: "easeOut" } as const;
 
 export type TipoToast = "sucesso" | "erro" | "info";
 
@@ -67,7 +70,16 @@ function ToastCartao({ item, onRemover }: { item: ItemToast; onRemover: (id: num
     item.tipo === "sucesso" ? "toast-ok" : item.tipo === "erro" ? "toast-erro" : "toast-info";
 
   return (
-    <div ref={ref} popover="manual" className={`toast-item ${classeTom}`}>
+    <motion.div
+      ref={ref}
+      layout
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8 }}
+      transition={TRANSICAO_ERP}
+      popover="manual"
+      className={`toast-item ${classeTom}`}
+    >
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         {item.tipo === "sucesso" ? (
           <CheckCircle2 size={16} aria-hidden="true" />
@@ -86,7 +98,7 @@ function ToastCartao({ item, onRemover }: { item: ItemToast; onRemover: (id: num
       >
         Fechar
       </Botao>
-    </div>
+    </motion.div>
   );
 }
 
@@ -114,9 +126,11 @@ export function ProvedorToast({ children }: { children: ReactNode }) {
         {anuncio}
       </output>
       <section className="toast-regiao" aria-label="Notificações">
-        {itens.map((item) => (
-          <ToastCartao key={item.id} item={item} onRemover={remover} />
-        ))}
+        <AnimatePresence initial={false}>
+          {itens.map((item) => (
+            <ToastCartao key={item.id} item={item} onRemover={remover} />
+          ))}
+        </AnimatePresence>
       </section>
     </ToastContext.Provider>
   );

@@ -1,5 +1,6 @@
 import type { AcaoPermissaoSistema } from "@pinciara/shared";
 import { Moon, Sun } from "lucide-react";
+import { MotionConfig } from "motion/react";
 import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate } from "react-router";
 import {
@@ -556,9 +557,11 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
 
 export function RotasApp({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undefined } = {}) {
   return (
-    <ProvedorToast>
-      <NucleoRotas sessaoInicial={sessaoInicial} />
-    </ProvedorToast>
+    <MotionConfig reducedMotion="user">
+      <ProvedorToast>
+        <NucleoRotas sessaoInicial={sessaoInicial} />
+      </ProvedorToast>
+    </MotionConfig>
   );
 }
 

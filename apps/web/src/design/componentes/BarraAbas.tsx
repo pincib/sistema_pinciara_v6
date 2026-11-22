@@ -1,4 +1,7 @@
-import { type KeyboardEvent, useRef } from "react";
+import { motion } from "motion/react";
+import { type KeyboardEvent, useId, useRef } from "react";
+
+const TRANSICAO_ERP = { duration: 0.16, ease: "easeOut" } as const;
 
 export interface ItemAba<T extends string = string> {
   id: T;
@@ -21,6 +24,7 @@ export function BarraAbas<T extends string>({
   idPrefixo = "aba",
 }: BarraAbasProps<T>) {
   const botoesRef = useRef<Array<HTMLButtonElement | null>>([]);
+  const indicadorId = useId();
 
   function aoTeclar(evento: KeyboardEvent<HTMLButtonElement>, indice: number): void {
     let proximo = -1;
@@ -67,6 +71,14 @@ export function BarraAbas<T extends string>({
             onKeyDown={(e) => aoTeclar(e, indice)}
           >
             {aba.rotulo}
+            {selecionada ? (
+              <motion.span
+                layoutId={indicadorId}
+                className="tab-indicador"
+                transition={TRANSICAO_ERP}
+                aria-hidden="true"
+              />
+            ) : null}
           </button>
         );
       })}

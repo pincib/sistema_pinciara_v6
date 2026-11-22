@@ -1,5 +1,8 @@
+import { motion } from "motion/react";
 import { useState } from "react";
 import { SeloStatus, type TomStatus } from "./SeloStatus.js";
+
+const TRANSICAO_ERP = { duration: 0.16, ease: "easeOut" } as const;
 
 export interface CardKanbanBase {
   id: string | number;
@@ -59,59 +62,60 @@ export function KanbanBase<T extends CardKanbanBase>({
           </div>
           <div className="kanban-lista">
             {col.cards.map((card) => (
-              <article
-                key={card.id}
-                className="kanban-card"
-                draggable
-                onDragStart={(e) => {
-                  const sid = String(card.id);
-                  setArrastandoId(sid);
-                  e.dataTransfer?.setData("text/plain", sid);
-                }}
-                onDragEnd={() => setArrastandoId(null)}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                  <strong>{card.titulo}</strong>
-                  {card.rotulo ? (
-                    <SeloStatus tom={card.rotulo.tom} texto={card.rotulo.texto} />
+              <motion.div key={card.id} layout="position" transition={TRANSICAO_ERP}>
+                <article
+                  className="kanban-card"
+                  draggable
+                  onDragStart={(e) => {
+                    const sid = String(card.id);
+                    setArrastandoId(sid);
+                    e.dataTransfer?.setData("text/plain", sid);
+                  }}
+                  onDragEnd={() => setArrastandoId(null)}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                    <strong>{card.titulo}</strong>
+                    {card.rotulo ? (
+                      <SeloStatus tom={card.rotulo.tom} texto={card.rotulo.texto} />
+                    ) : null}
+                  </div>
+                  {card.responsavel ? (
+                    <span className="texto-apoio" style={{ fontSize: 12 }}>
+                      Responsável: {card.responsavel}
+                    </span>
                   ) : null}
-                </div>
-                {card.responsavel ? (
-                  <span className="texto-apoio" style={{ fontSize: 12 }}>
-                    Responsável: {card.responsavel}
-                  </span>
-                ) : null}
-                {card.prazo ? (
-                  <span className="texto-apoio" style={{ fontSize: 12 }}>
-                    Prazo: {card.prazo}
-                  </span>
-                ) : null}
-                <div>
-                  <label
-                    htmlFor={`mover-${col.chave}-${String(card.id)}`}
-                    className="visually-hidden"
-                  >
-                    {`Mover cartão ${card.titulo}`}
-                  </label>
-                  <select
-                    id={`mover-${col.chave}-${String(card.id)}`}
-                    className="campo-select"
-                    value={col.chave}
-                    onChange={(e) => {
-                      if (e.target.value !== col.chave) {
-                        onMover(card.id, e.target.value);
-                      }
-                    }}
-                  >
-                    {colunas.map((dest) => (
-                      <option key={dest.chave} value={dest.chave}>
-                        Mover para: {dest.titulo}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {obterAcoesCard ? obterAcoesCard(card) : null}
-              </article>
+                  {card.prazo ? (
+                    <span className="texto-apoio" style={{ fontSize: 12 }}>
+                      Prazo: {card.prazo}
+                    </span>
+                  ) : null}
+                  <div>
+                    <label
+                      htmlFor={`mover-${col.chave}-${String(card.id)}`}
+                      className="visually-hidden"
+                    >
+                      {`Mover cartão ${card.titulo}`}
+                    </label>
+                    <select
+                      id={`mover-${col.chave}-${String(card.id)}`}
+                      className="campo-select"
+                      value={col.chave}
+                      onChange={(e) => {
+                        if (e.target.value !== col.chave) {
+                          onMover(card.id, e.target.value);
+                        }
+                      }}
+                    >
+                      {colunas.map((dest) => (
+                        <option key={dest.chave} value={dest.chave}>
+                          Mover para: {dest.titulo}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {obterAcoesCard ? obterAcoesCard(card) : null}
+                </article>
+              </motion.div>
             ))}
           </div>
         </section>
