@@ -111,12 +111,12 @@ function MolduraSimples({ children }: { children: ReactNode }) {
       </a>
 
       <header className="topbar">
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+        <div className="linha">
           <Link className="topbar-marca" to="/">
             Plataforma Pinciara v6
           </Link>
           <nav aria-label="Navegação rápida">
-            <Link className="btn-nav" to="/design" style={{ textDecoration: "none" }}>
+            <Link className="btn-nav" to="/design">
               Design System
             </Link>
           </nav>

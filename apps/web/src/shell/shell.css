@@ -52,7 +52,6 @@
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 8px 20px var(--overlay);
 }
 
 .shell-submenu-item {
@@ -133,7 +132,6 @@
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 12px 28px var(--overlay);
 }
 
 .shell-popover-cabecalho {

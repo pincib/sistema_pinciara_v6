@@ -64,18 +64,18 @@ export function LoginPage({ onAutenticado }: LoginPageProps) {
           <h1 id="titulo-login" className="titulo-pagina">
             Acessar Plataforma Pinciara v6
           </h1>
-          <p className="texto-apoio" style={{ marginBottom: 16 }}>
+          <p className="texto-apoio mb-16">
             Acesso interno da equipe Pinciara. Informe e-mail e senha corporativos.
           </p>
 
           {erroGeral ? (
-            <div className="faixa faixa-erro" role="alert" style={{ marginBottom: 14 }}>
+            <div className="faixa faixa-erro mb-12" role="alert">
               {erroGeral}
             </div>
           ) : null}
 
           <form onSubmit={(e) => void aoSubmeter(e)} noValidate>
-            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div className="pilha-md">
               <CampoForm
                 rotulo="E-mail"
                 obrigatorio

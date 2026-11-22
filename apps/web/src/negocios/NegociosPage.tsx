@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { ErroApiCliente, type RespostaSessao, temPermissaoSessao } from "../api/cliente.js";
 import { formatarDataPtBr } from "../design/formatadores.js";
 import {
+  BarraAbas,
   Botao,
   CampoForm,
   type CardKanbanDnd,
@@ -274,26 +275,16 @@ export function NegociosPage({ sessao }: { sessao: RespostaSessao }) {
         </div>
       </header>
 
-      <div className="tabs" role="tablist" aria-label="Seções de Negócios">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={aba === "bimestral"}
-          className={aba === "bimestral" ? "tab-btn tab-btn-ativa" : "tab-btn"}
-          onClick={() => setAba("bimestral")}
-        >
-          Atualização bimestral
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={aba === "placas"}
-          className={aba === "placas" ? "tab-btn tab-btn-ativa" : "tab-btn"}
-          onClick={() => setAba("placas")}
-        >
-          Quadro de placas
-        </button>
-      </div>
+      <BarraAbas
+        abas={[
+          { id: "bimestral", rotulo: "Atualização bimestral" },
+          { id: "placas", rotulo: "Quadro de placas" },
+        ]}
+        ativa={aba}
+        rotulo="Seções de Negócios"
+        onMudar={setAba}
+        idPrefixo="tab-neg"
+      />
 
       {aba === "placas" ? (
         podeVerPlacas ? (

@@ -13,6 +13,7 @@ import { ErroApiCliente, type RespostaSessao, temPermissaoSessao } from "../api/
 import { type ImovelDto, listarImoveisApi } from "../cadastros/cadastrosApi.js";
 import { formatarDataHoraPtBr } from "../design/formatadores.js";
 import {
+  BarraAbas,
   Botao,
   CampoForm,
   type CardKanbanDnd,
@@ -426,20 +427,13 @@ export function PlacasPage({
         </div>
       ) : null}
 
-      <div role="tablist" aria-label="Visões de placas" className="admin-tabs">
-        {ABAS_PLACAS.map((a) => (
-          <button
-            key={a.id}
-            type="button"
-            role="tab"
-            aria-selected={aba === a.id}
-            className="admin-tab-btn"
-            onClick={() => setAba(a.id)}
-          >
-            {a.rotulo}
-          </button>
-        ))}
-      </div>
+      <BarraAbas
+        abas={ABAS_PLACAS}
+        ativa={aba}
+        rotulo="Visões de placas"
+        onMudar={setAba}
+        idPrefixo="tab-placas"
+      />
 
       {aba === "quadro" ? (
         <KanbanDnd

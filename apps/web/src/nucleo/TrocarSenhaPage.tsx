@@ -88,13 +88,13 @@ export function TrocarSenhaPage({
       ) : null}
 
       {erroGeral ? (
-        <div className="faixa faixa-erro" role="alert" style={{ marginBottom: 14 }}>
+        <div className="faixa faixa-erro mb-12" role="alert">
           {erroGeral}
         </div>
       ) : null}
 
       <form onSubmit={(e) => void aoSubmeter(e)} noValidate>
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div className="pilha-md">
           <CampoForm
             rotulo="Senha atual"
             obrigatorio

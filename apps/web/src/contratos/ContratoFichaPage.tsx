@@ -12,6 +12,7 @@ import { ErroApiCliente, type RespostaSessao, temPermissaoSessao } from "../api/
 import { pbParaTextoPercentual } from "../cadastros/cadastrosApi.js";
 import { formatarDataPtBr } from "../design/formatadores.js";
 import {
+  BarraAbas,
   Botao,
   CampoForm,
   ConfirmacaoDialog,
@@ -267,20 +268,13 @@ export function ContratoFichaPage({ sessao }: { sessao: RespostaSessao }) {
         </div>
       ) : null}
 
-      <div role="tablist" aria-label="Abas do contrato" className="admin-tabs">
-        {ABAS_FICHA.map((a) => (
-          <button
-            key={a.id}
-            type="button"
-            role="tab"
-            aria-selected={aba === a.id}
-            className="admin-tab-btn"
-            onClick={() => setAba(a.id)}
-          >
-            {a.rotulo}
-          </button>
-        ))}
-      </div>
+      <BarraAbas
+        abas={ABAS_FICHA}
+        ativa={aba}
+        rotulo="Abas do contrato"
+        onMudar={setAba}
+        idPrefixo="tab-contrato"
+      />
 
       {aba === "prontuario" ? (
         <div style={{ display: "grid", gap: 16 }}>
@@ -511,7 +505,7 @@ export function ContratoFichaPage({ sessao }: { sessao: RespostaSessao }) {
           </div>
 
           {simulacao ? (
-            <div className="cartao" style={{ backgroundColor: "var(--surface-2)" }}>
+            <div className="bloco-sutil">
               <p style={{ margin: "0 0 6px" }}>
                 Dias do contrato: <strong>{simulacao.dias_do_contrato}</strong> | Cumpridos:{" "}
                 <strong>{simulacao.dias_cumpridos}</strong> | Restantes:{" "}

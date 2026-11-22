@@ -1,7 +1,7 @@
 import { formatarPontosBase, formatarReais } from "@pinciara/shared";
 import { useCallback, useEffect, useState } from "react";
 import { ErroApiCliente, type RespostaSessao } from "../api/cliente.js";
-import { CartaoKpi, EstadoTela } from "../design/index.js";
+import { BarraAbas, CartaoKpi, EstadoTela } from "../design/index.js";
 import {
   GraficoCadastrosPendentes,
   GraficoCargaOperacional,
@@ -94,20 +94,13 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
         </div>
       </header>
 
-      <div className="tabs" role="tablist" aria-label="Painéis gerenciais">
-        {ABAS_DASHBOARD.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={aba === item.id}
-            className={aba === item.id ? "tab-btn tab-btn-ativa" : "tab-btn"}
-            onClick={() => setAba(item.id)}
-          >
-            {item.rotulo}
-          </button>
-        ))}
-      </div>
+      <BarraAbas
+        abas={ABAS_DASHBOARD}
+        ativa={aba}
+        rotulo="Painéis gerenciais"
+        onMudar={setAba}
+        idPrefixo="tab-dash"
+      />
 
       <PeriodoSeletor
         filtro={filtro}
@@ -235,13 +228,7 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
 
           <GraficoCarteiraImoveis total={adm.total} carregando={carregando} />
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))",
-              gap: 16,
-            }}
-          >
+          <div className="grade-dashboard">
             <GraficoCargaOperacional total={adm.total} carregando={carregando} />
             <GraficoCadastrosPendentes total={adm.total} carregando={carregando} />
           </div>

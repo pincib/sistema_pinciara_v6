@@ -195,11 +195,11 @@ export function ConciliacaoPage({ sessao }: { sessao: RespostaSessao }) {
   }
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <header className="pagina-cabecalho">
+    <div className="pagina-stack">
+      <header className="lista-cabecalho">
         <div>
-          <h1 className="pagina-titulo">Conciliação bancária</h1>
-          <p className="pagina-subtitulo">
+          <h1 className="titulo-pagina">Conciliação bancária</h1>
+          <p className="texto-apoio">
             Leitura local de arquivos de retorno CNAB 240, CNAB 400 e OFX, sem conexão bancária
             direta.
           </p>

@@ -97,11 +97,11 @@ export function IntegracoesPage({ sessao }: { sessao: RespostaSessao }) {
   }
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <header className="pagina-cabecalho">
+    <div className="pagina-stack">
+      <header className="lista-cabecalho">
         <div>
-          <h1 className="pagina-titulo">Integrações externas</h1>
-          <p className="pagina-subtitulo">
+          <h1 className="titulo-pagina">Integrações externas</h1>
+          <p className="texto-apoio">
             Conectores externos permanecem desligados até configuração de credenciais pelo gestor.
           </p>
         </div>

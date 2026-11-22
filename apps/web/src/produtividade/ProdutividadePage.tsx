@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { type RespostaSessao, temPermissaoSessao } from "../api/cliente.js";
+import { BarraAbas } from "../design/index.js";
 import { AgendaTab } from "./tabs/AgendaTab.js";
 import { KanbanTarefasTab } from "./tabs/KanbanTarefasTab.js";
 import { NotasTab } from "./tabs/NotasTab.js";
@@ -19,29 +20,22 @@ export function ProdutividadePage({ sessao }: { sessao: RespostaSessao }) {
   const [aba, setAba] = useState<AbaProdutividade>("kanban");
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <header className="pagina-cabecalho">
+    <div className="pagina-stack">
+      <header className="lista-cabecalho">
         <div>
-          <h1 className="pagina-titulo">Produtividade</h1>
+          <h1 className="titulo-pagina">Produtividade</h1>
         </div>
       </header>
 
-      <div className="tabs" role="tablist" aria-label="Seções de Produtividade">
-        {ABAS_PRODUTIVIDADE.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={aba === item.id}
-            className={aba === item.id ? "tab-btn tab-btn-ativa" : "tab-btn"}
-            onClick={() => setAba(item.id)}
-          >
-            {item.rotulo}
-          </button>
-        ))}
-      </div>
+      <BarraAbas
+        abas={ABAS_PRODUTIVIDADE}
+        ativa={aba}
+        rotulo="Seções de Produtividade"
+        onMudar={setAba}
+        idPrefixo="tab-prod"
+      />
 
-      <div role="tabpanel">
+      <div role="tabpanel" aria-labelledby={`tab-prod-${aba}`}>
         {aba === "kanban" ? (
           <KanbanTarefasTab podeEscrever={podeEscrever} />
         ) : aba === "agenda" ? (

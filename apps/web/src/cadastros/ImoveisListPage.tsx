@@ -139,7 +139,7 @@ export function ImoveisListPage({ sessao }: { sessao: RespostaSessao }) {
         </>
       }
       kpis={
-        <div className="kpi-grid">
+        <div className="kpi-grade">
           <CartaoKpi titulo="Total de imóveis" valor={String(resumo.total)} />
           <CartaoKpi titulo="Locados" valor={String(resumo.locados)} />
           <CartaoKpi titulo="Disponíveis" valor={String(resumo.disponiveis)} />
@@ -250,10 +250,7 @@ export function ImoveisListPage({ sessao }: { sessao: RespostaSessao }) {
               chave: "codigo",
               titulo: "Código",
               renderizar: (i) => (
-                <Link
-                  to={`/cadastros/imoveis/${i.id}`}
-                  style={{ color: "var(--primary)", fontWeight: 600 }}
-                >
+                <Link to={`/cadastros/imoveis/${i.id}`} className="link-inline">
                   {i.codigo}
                 </Link>
               ),

@@ -221,19 +221,19 @@ export function LeadFichaPage({ sessao }: { sessao: RespostaSessao }) {
   }
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <header className="pagina-cabecalho">
+    <div className="pagina-stack">
+      <header className="lista-cabecalho">
         <div>
-          <h1 className="pagina-titulo">
+          <h1 className="titulo-pagina">
             {lead.codigo} · {lead.nome}
           </h1>
-          <p className="pagina-subtitulo">
+          <p className="texto-apoio">
             Etapa: <strong>{lead.etapa}</strong> · Corretor:{" "}
             <strong>{lead.corretor_nome ?? "Sem corretor"}</strong> · SLA:{" "}
             <strong>{formatarPrazoSla(lead.status_sla, lead.data_limite_sla)}</strong>
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="lista-acoes">
           {lead.telefone ? (
             <Botao onClick={() => void abrirWhatsapp()}>Abrir WhatsApp</Botao>
           ) : null}

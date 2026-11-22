@@ -48,23 +48,22 @@ export function PaginaLista({
 
       {pendencia ? <FaixaPendencia mensagem={pendencia.mensagem} acao={pendencia.acao} /> : null}
 
-      {kpis ? <div style={{ marginBottom: 16 }}>{kpis}</div> : null}
+      {kpis ? <div className="mb-16">{kpis}</div> : null}
 
       {busca || filtroAtivoTexto || filtrosExtras ? (
         <div className="lista-filtros">
-          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <div className="lista-filtros-grupo">
             {busca ? (
               <search>
                 <label htmlFor={buscaId} className="visually-hidden">
                   {busca.rotulo ?? "Buscar registros"}
                 </label>
-                <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <div className="lista-busca-wrap">
                   <Search size={15} aria-hidden="true" />
                   <input
                     id={buscaId}
                     type="search"
-                    className="campo-input"
-                    style={{ width: 280 }}
+                    className="campo-input lista-busca-input"
                     value={busca.valor}
                     placeholder={busca.placeholder ?? "Buscar..."}
                     onChange={(e) => busca.onMudar(e.target.value)}

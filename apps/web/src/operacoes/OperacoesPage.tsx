@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { type RespostaSessao, temPermissaoSessao } from "../api/cliente.js";
+import { BarraAbas } from "../design/index.js";
 import { ManutencoesTab } from "./tabs/ManutencoesTab.js";
 import { SegurosTab } from "./tabs/SegurosTab.js";
 import { TributosTab } from "./tabs/TributosTab.js";
@@ -21,29 +22,22 @@ export function OperacoesPage({ sessao }: { sessao: RespostaSessao }) {
   const [aba, setAba] = useState<AbaOperacoes>("manutencoes");
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <header className="pagina-cabecalho">
+    <div className="pagina-stack">
+      <header className="lista-cabecalho">
         <div>
-          <h1 className="pagina-titulo">Operações</h1>
+          <h1 className="titulo-pagina">Operações</h1>
         </div>
       </header>
 
-      <div className="tabs" role="tablist" aria-label="Seções de Operações">
-        {ABAS_OPERACOES.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={aba === item.id}
-            className={aba === item.id ? "tab-btn tab-btn-ativa" : "tab-btn"}
-            onClick={() => setAba(item.id)}
-          >
-            {item.rotulo}
-          </button>
-        ))}
-      </div>
+      <BarraAbas
+        abas={ABAS_OPERACOES}
+        ativa={aba}
+        rotulo="Seções de Operações"
+        onMudar={setAba}
+        idPrefixo="tab-op"
+      />
 
-      <div role="tabpanel">
+      <div role="tabpanel" aria-labelledby={`tab-op-${aba}`}>
         {aba === "manutencoes" ? (
           <ManutencoesTab podeEscrever={podeEscrever} />
         ) : aba === "vistorias" ? (

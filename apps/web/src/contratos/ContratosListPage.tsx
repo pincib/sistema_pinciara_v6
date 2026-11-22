@@ -11,6 +11,7 @@ import { Link, useNavigate } from "react-router";
 import { ErroApiCliente, type RespostaSessao, temPermissaoSessao } from "../api/cliente.js";
 import { exportarListagemArquivo, textoPercentualParaPb } from "../cadastros/cadastrosApi.js";
 import {
+  BarraAbas,
   Botao,
   CampoForm,
   ComoFunciona,
@@ -144,32 +145,25 @@ export function ContratosListPage({ sessao }: { sessao: RespostaSessao }) {
   }
 
   return (
-    <section aria-labelledby="titulo-contratos-mod">
+    <section aria-label="Módulo de contratos">
       <ComoFunciona
         chaveArmazenamento="contratos"
         titulo="Fluxo de contratos e reajustes"
         resumo="Todo contrato vincula imóvel ativo, inquilinos somando 100% e garantia antes de gerar cobranças."
         passos={[
-          "1. Crie o contrato em Rascunho definindo imóvel, cotas dos inquilinos (100%), aluguel, índice e taxa de administração.",
-          "2. Registre a garantia (fiador, seguro-fiança, título ou caução) e ative para liberar cobranças mensais e pro rata.",
-          "3. Acompanhe reajustes próximos em 60 dias com emissão de carta PDF e simule rescisões na ficha do contrato.",
+          "Crie o contrato em rascunho definindo imóvel, cotas dos inquilinos (100%), aluguel, índice e taxa de administração.",
+          "Registre a garantia (fiador, seguro-fiança, título ou caução) e ative para liberar cobranças mensais e pro rata.",
+          "Acompanhe reajustes próximos em 60 dias com emissão de carta PDF e simule rescisões na ficha do contrato.",
         ]}
         linkAjuda="/ajuda"
       />
-      <div role="tablist" aria-label="Seções de contratos" className="admin-tabs">
-        {ABAS_CONTRATOS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={aba === item.id}
-            className="admin-tab-btn"
-            onClick={() => setAba(item.id)}
-          >
-            {item.rotulo}
-          </button>
-        ))}
-      </div>
+      <BarraAbas
+        abas={ABAS_CONTRATOS}
+        ativa={aba}
+        rotulo="Seções de contratos"
+        onMudar={setAba}
+        idPrefixo="tab-contratos"
+      />
 
       {aba === "contratos" ? (
         <PaginaLista

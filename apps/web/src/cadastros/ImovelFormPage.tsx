@@ -660,11 +660,7 @@ export function ImovelFormPage() {
             </div>
 
             {linhasProp.map((linha) => (
-              <div
-                key={linha.key}
-                className="cartao"
-                style={{ display: "flex", flexDirection: "column", gap: 10 }}
-              >
+              <div key={linha.key} className="bloco-sutil pilha-sm">
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                   <div className="lista-acoes">
                     <Botao

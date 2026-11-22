@@ -418,8 +418,8 @@ export function CobrancasTab({
               )}
             />
 
-            <div className="cartao" style={{ padding: 12 }}>
-              <strong style={{ fontSize: 13 }}>Encargos calculados para a data</strong>
+            <div className="bloco-sutil">
+              <strong className="titulo-secao">Encargos calculados para a data</strong>
               {simulando ? (
                 <p style={{ margin: "6px 0 0", fontSize: 13 }}>Calculando encargos...</p>
               ) : simulacao ? (

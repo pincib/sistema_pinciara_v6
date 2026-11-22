@@ -1,6 +1,6 @@
-import { type KeyboardEvent, useRef, useState } from "react";
+import { useState } from "react";
 import type { RespostaSessao } from "../api/cliente.js";
-import { EstadoTela } from "../design/index.js";
+import { BarraAbas, EstadoTela } from "../design/index.js";
 import { IntegracoesPainel } from "../integracoes/IntegracoesPage.js";
 import { AdminAuditoriaTab } from "./admin/AdminAuditoriaTab.js";
 import { AdminCamposTab } from "./admin/AdminCamposTab.js";
@@ -25,7 +25,6 @@ type IdAbaAdmin = (typeof ABAS_ADMIN)[number]["id"];
 
 export function AdminPage({ sessao }: { sessao: RespostaSessao }) {
   const [abaAtiva, setAbaAtiva] = useState<IdAbaAdmin>("usuarios");
-  const tabsRef = useRef<Array<HTMLButtonElement | null>>([]);
 
   if (sessao.usuario.perfil !== "gestor") {
     return (
@@ -37,58 +36,21 @@ export function AdminPage({ sessao }: { sessao: RespostaSessao }) {
     );
   }
 
-  function aoTeclarTab(evento: KeyboardEvent<HTMLButtonElement>, indice: number): void {
-    if (evento.key === "ArrowRight") {
-      evento.preventDefault();
-      const prox = (indice + 1) % ABAS_ADMIN.length;
-      const aba = ABAS_ADMIN[prox];
-      if (aba) {
-        setAbaAtiva(aba.id);
-        tabsRef.current[prox]?.focus();
-      }
-    } else if (evento.key === "ArrowLeft") {
-      evento.preventDefault();
-      const ant = (indice - 1 + ABAS_ADMIN.length) % ABAS_ADMIN.length;
-      const aba = ABAS_ADMIN[ant];
-      if (aba) {
-        setAbaAtiva(aba.id);
-        tabsRef.current[ant]?.focus();
-      }
-    }
-  }
-
   return (
     <section aria-labelledby="titulo-admin-pagina">
-      <header style={{ marginBottom: 16 }}>
+      <header className="mb-16">
         <h1 id="titulo-admin-pagina" className="titulo-pagina">
           Administração
         </h1>
       </header>
 
-      <div role="tablist" aria-label="Seções de administração" className="admin-tabs">
-        {ABAS_ADMIN.map((aba, indice) => {
-          const selecionada = abaAtiva === aba.id;
-          return (
-            <button
-              key={aba.id}
-              ref={(el) => {
-                tabsRef.current[indice] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`tab-admin-${aba.id}`}
-              aria-selected={selecionada}
-              aria-controls={`painel-admin-${aba.id}`}
-              tabIndex={selecionada ? 0 : -1}
-              className="admin-tab-btn"
-              onClick={() => setAbaAtiva(aba.id)}
-              onKeyDown={(e) => aoTeclarTab(e, indice)}
-            >
-              {aba.rotulo}
-            </button>
-          );
-        })}
-      </div>
+      <BarraAbas
+        abas={ABAS_ADMIN}
+        ativa={abaAtiva}
+        rotulo="Seções de administração"
+        onMudar={setAbaAtiva}
+        idPrefixo="tab-admin"
+      />
 
       <div
         role="tabpanel"

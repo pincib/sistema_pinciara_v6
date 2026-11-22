@@ -1,4 +1,5 @@
 export * from "./componentes/Arvore.js";
+export * from "./componentes/BarraAbas.js";
 export * from "./componentes/Botao.js";
 export * from "./componentes/CartaoKpi.js";
 export * from "./componentes/ComoFunciona.js";

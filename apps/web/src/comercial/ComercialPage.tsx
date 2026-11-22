@@ -314,10 +314,10 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
   }
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <header className="pagina-cabecalho">
+    <div className="pagina-stack">
+      <header className="lista-cabecalho">
         <div>
-          <h1 className="pagina-titulo">Comercial</h1>
+          <h1 className="titulo-pagina">Comercial</h1>
         </div>
         {podeEscrever ? <Botao onClick={() => setDrawerNovo(true)}>Novo lead</Botao> : null}
       </header>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { type RespostaSessao, temPermissaoSessao } from "../api/cliente.js";
-import { ComoFunciona } from "../design/index.js";
+import { BarraAbas, ComoFunciona } from "../design/index.js";
 import "./financeiro.css";
 import { CobrancasTab } from "./tabs/CobrancasTab.js";
 import { DespesasTab } from "./tabs/DespesasTab.js";
@@ -47,13 +47,13 @@ export function FinanceiroPage({ sessao }: { sessao: RespostaSessao }) {
   const atualizar = () => setVersaoDados((v) => v + 1);
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <header className="pagina-cabecalho">
+    <div className="pagina-stack">
+      <header className="lista-cabecalho">
         <div>
-          <h1 className="pagina-titulo">Financeiro</h1>
+          <h1 className="titulo-pagina">Financeiro</h1>
         </div>
         {temPermissaoSessao(sessao, "conciliacao", "ler") ? (
-          <Link to="/conciliacao" className="btn btn-secundario">
+          <Link to="/conciliacao" className="btn">
             Conciliação bancária (CNAB/OFX)
           </Link>
         ) : null}
@@ -66,22 +66,15 @@ export function FinanceiroPage({ sessao }: { sessao: RespostaSessao }) {
         passos={PASSOS_GUIA_FINANCEIRO}
       />
 
-      <div className="tabs" role="tablist" aria-label="Seções do módulo Financeiro">
-        {abas.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={aba === item.id}
-            className={aba === item.id ? "tab-btn tab-btn-ativa" : "tab-btn"}
-            onClick={() => setAba(item.id)}
-          >
-            {item.rotulo}
-          </button>
-        ))}
-      </div>
+      <BarraAbas
+        abas={abas}
+        ativa={aba}
+        rotulo="Seções do módulo Financeiro"
+        onMudar={setAba}
+        idPrefixo="tab-fin"
+      />
 
-      <div role="tabpanel" key={`${aba}-${versaoDados}`}>
+      <div role="tabpanel" aria-labelledby={`tab-fin-${aba}`} key={`${aba}-${versaoDados}`}>
         {aba === "cobrancas" ? (
           <CobrancasTab podeEscrever={podeEscrever} aoMudarDados={atualizar} />
         ) : aba === "repasses" ? (

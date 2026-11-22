@@ -8,6 +8,7 @@ import {
 } from "../api/cliente.js";
 import { formatarDataHoraPtBr } from "../design/formatadores.js";
 import {
+  BarraAbas,
   Botao,
   ConfirmacaoDialog,
   EstadoTela,
@@ -237,20 +238,13 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
         </div>
       ) : null}
 
-      <div role="tablist" aria-label="Abas do imóvel" className="admin-tabs">
-        {ABAS_HUB.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={aba === item.id}
-            className="admin-tab-btn"
-            onClick={() => setAba(item.id)}
-          >
-            {item.rotulo}
-          </button>
-        ))}
-      </div>
+      <BarraAbas
+        abas={ABAS_HUB}
+        ativa={aba}
+        rotulo="Abas do imóvel"
+        onMudar={setAba}
+        idPrefixo="tab-imovel"
+      />
 
       {moduloDesligado ? (
         <FaixaDesligado
