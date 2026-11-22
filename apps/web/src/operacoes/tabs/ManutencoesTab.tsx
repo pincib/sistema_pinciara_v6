@@ -53,7 +53,6 @@ export function ManutencoesTab({ podeEscrever }: { podeEscrever: boolean }) {
   const [detalhe, setDetalhe] = useState<ManutencaoDto | null>(null);
   const [fornId, setFornId] = useState("");
   const [orcValor, setOrcValor] = useState("0,00");
-  const [orcDesc, setOrcDesc] = useState("");
   const [justAprov, setJustAprov] = useState("");
 
   const carregar = useCallback(async () => {
@@ -121,11 +120,9 @@ export function ManutencoesTab({ podeEscrever }: { podeEscrever: boolean }) {
       const atualizado = await adicionarOrcamentoApi(detalhe.id, {
         fornecedor_pessoa_id: Number.parseInt(fornId, 10),
         valor_centavos: centavos.toString(),
-        ...(orcDesc.trim() ? { descricao: orcDesc.trim() } : {}),
       });
       setDetalhe(atualizado);
       setOrcValor("0,00");
-      setOrcDesc("");
       notificar("sucesso", "Orçamento registrado.");
       await carregar();
     } catch (causa) {

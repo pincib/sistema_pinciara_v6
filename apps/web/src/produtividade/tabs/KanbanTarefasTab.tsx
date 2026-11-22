@@ -60,13 +60,7 @@ export function KanbanTarefasTab({ podeEscrever }: { podeEscrever: boolean }) {
   }, [quadroId]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    void carregar().catch(() => {
-      if (controller.signal.aborted) {
-        return;
-      }
-    });
-    return () => controller.abort();
+    void carregar();
   }, [carregar]);
 
   async function criarQuadroPadrao() {

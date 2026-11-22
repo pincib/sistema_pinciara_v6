@@ -204,7 +204,7 @@ export function ImovelFormPage() {
         return;
       }
 
-      const bruto = {
+      const dadosImovel = {
         tipo_imovel: tipoImovel,
         edificio_id: edificioId ? Number.parseInt(edificioId, 10) : null,
         logradouro,
@@ -234,7 +234,7 @@ export function ImovelFormPage() {
         proprietarios: proprietariosPayload,
       };
 
-      const parsed = CriarImovelSchema.safeParse(bruto);
+      const parsed = CriarImovelSchema.safeParse(dadosImovel);
       if (!parsed.success) {
         setErroGeral(parsed.error.issues[0]?.message ?? "Revise os campos obrigatórios.");
         return;
