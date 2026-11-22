@@ -68,52 +68,59 @@ export function AdminModulosTab() {
         </div>
       </div>
 
-      <TabelaDados
-        legenda="Módulos registrados no sistema"
-        linhas={modulos}
-        obterId={(m) => m.nome}
-        colunas={[
-          { chave: "nome", titulo: "Módulo", renderizar: (m) => m.nome },
-          {
-            chave: "dep",
-            titulo: "Dependências",
-            renderizar: (m) => (m.dependeDe.length > 0 ? m.dependeDe.join(", ") : "Nenhuma"),
-          },
-          {
-            chave: "ativo",
-            titulo: "Estado",
-            renderizar: (m) => (
-              <SeloStatus tom={m.ativo ? "ok" : "neutro"} texto={m.ativo ? "Ativo" : "Desligado"} />
-            ),
-          },
-          {
-            chave: "acao",
-            titulo: "Ação",
-            renderizar: (m) =>
-              m.nome === "nucleo" ? (
-                <span className="texto-apoio">Obrigatório</span>
-              ) : m.ativo ? (
-                <Botao
-                  tamanho="sm"
-                  variante="perigo"
-                  aria-label={`Desativar ${m.nome}`}
-                  onClick={() => setModuloConfirmado(m)}
-                >
-                  Desativar
-                </Botao>
-              ) : (
-                <Botao
-                  tamanho="sm"
-                  variante="secundario"
-                  aria-label={`Ativar ${m.nome}`}
-                  onClick={() => void alternar(m, true)}
-                >
-                  Ativar
-                </Botao>
+      {modulos.length === 0 ? (
+        <EstadoTela estado="vazio" titulo="Nenhum módulo registrado" />
+      ) : (
+        <TabelaDados
+          legenda="Módulos registrados no sistema"
+          linhas={modulos}
+          obterId={(m) => m.nome}
+          colunas={[
+            { chave: "nome", titulo: "Módulo", renderizar: (m) => m.nome },
+            {
+              chave: "dep",
+              titulo: "Dependências",
+              renderizar: (m) => (m.dependeDe.length > 0 ? m.dependeDe.join(", ") : "Nenhuma"),
+            },
+            {
+              chave: "ativo",
+              titulo: "Estado",
+              renderizar: (m) => (
+                <SeloStatus
+                  tom={m.ativo ? "ok" : "neutro"}
+                  texto={m.ativo ? "Ativo" : "Desligado"}
+                />
               ),
-          },
-        ]}
-      />
+            },
+            {
+              chave: "acao",
+              titulo: "Ação",
+              renderizar: (m) =>
+                m.nome === "nucleo" ? (
+                  <span className="texto-apoio">Obrigatório</span>
+                ) : m.ativo ? (
+                  <Botao
+                    tamanho="sm"
+                    variante="perigo"
+                    aria-label={`Desativar ${m.nome}`}
+                    onClick={() => setModuloConfirmado(m)}
+                  >
+                    Desativar
+                  </Botao>
+                ) : (
+                  <Botao
+                    tamanho="sm"
+                    variante="secundario"
+                    aria-label={`Ativar ${m.nome}`}
+                    onClick={() => void alternar(m, true)}
+                  >
+                    Ativar
+                  </Botao>
+                ),
+            },
+          ]}
+        />
+      )}
 
       <ConfirmacaoDialog
         aberto={Boolean(moduloConfirmado)}

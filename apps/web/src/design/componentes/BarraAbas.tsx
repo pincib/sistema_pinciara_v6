@@ -44,7 +44,7 @@ export function BarraAbas<T extends string>({
     onMudar(destino.id);
     const el = botoesRef.current[proximo];
     el?.focus();
-    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    el?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }
 
   return (

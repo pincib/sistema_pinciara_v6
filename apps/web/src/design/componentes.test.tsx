@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RotasApp } from "../app/App.js";
+import { BarraAbas } from "./index.js";
 
 function listarArquivosCodigo(diretorio: string): string[] {
   const saida: string[] = [];
@@ -116,5 +117,36 @@ describe("10.1 — Design System (DESIGN §5, /design, anti-emoji e estados)", (
     const btnTema = screen.getByRole("button", { name: /Tema/i });
     fireEvent.click(btnTema);
     expect(document.documentElement.dataset.theme).toBe("dark");
+  });
+
+  it("navega BarraAbas por teclado com ArrowRight, ArrowLeft, Home e End", () => {
+    const onMudar = vi.fn();
+    render(
+      <BarraAbas
+        abas={[
+          { id: "a", rotulo: "Aba A" },
+          { id: "b", rotulo: "Aba B" },
+          { id: "c", rotulo: "Aba C" },
+        ]}
+        ativa="a"
+        rotulo="Seções de teste"
+        onMudar={onMudar}
+      />,
+    );
+
+    const abaA = screen.getByRole("tab", { name: "Aba A" });
+    const abaB = screen.getByRole("tab", { name: "Aba B" });
+    expect(abaA).toHaveAttribute("aria-selected", "true");
+    expect(abaA).toHaveAttribute("tabindex", "0");
+    expect(abaB).toHaveAttribute("tabindex", "-1");
+
+    fireEvent.keyDown(abaA, { key: "ArrowRight" });
+    expect(onMudar).toHaveBeenCalledWith("b");
+    fireEvent.keyDown(abaA, { key: "End" });
+    expect(onMudar).toHaveBeenCalledWith("c");
+    fireEvent.keyDown(abaB, { key: "Home" });
+    expect(onMudar).toHaveBeenCalledWith("a");
+    fireEvent.keyDown(abaA, { key: "ArrowLeft" });
+    expect(onMudar).toHaveBeenCalledWith("c");
   });
 });

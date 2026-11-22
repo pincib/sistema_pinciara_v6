@@ -193,6 +193,19 @@ export function VistoriasTab({ podeEscrever }: { podeEscrever: boolean }) {
         <EstadoTela estado="carregando" titulo="Carregando vistorias..." />
       ) : erro ? (
         <EstadoTela estado="erro" mensagem={erro} onTentarNovamente={() => void carregar()} />
+      ) : lista.length === 0 ? (
+        <EstadoTela
+          estado="vazio"
+          titulo="Ainda não há vistorias cadastradas"
+          descricao="Crie uma vistoria para registrar itens por cômodo."
+          acao={
+            podeEscrever ? (
+              <Botao variante="secundario" onClick={() => setDrawerNova(true)}>
+                Cadastrar vistoria
+              </Botao>
+            ) : undefined
+          }
+        />
       ) : (
         <>
           <TabelaDados

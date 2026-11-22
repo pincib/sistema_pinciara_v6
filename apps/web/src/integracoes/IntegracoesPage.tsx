@@ -57,8 +57,18 @@ export function IntegracoesPainel() {
     return <EstadoTela estado="erro" mensagem={erro} onTentarNovamente={() => void carregar()} />;
   }
 
+  if (itens.length === 0) {
+    return (
+      <EstadoTela
+        estado="vazio"
+        titulo="Nenhuma integração configurada"
+        descricao="As integrações externas aparecem aqui conforme forem registradas."
+      />
+    );
+  }
+
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="pilha-md">
       {ultimoTeste ? (
         <div role="status" className="cartao" style={{ padding: 10, fontSize: 13 }}>
           {ultimoTeste}

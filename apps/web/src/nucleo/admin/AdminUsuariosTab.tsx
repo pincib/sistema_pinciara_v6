@@ -210,48 +210,61 @@ export function AdminUsuariosTab() {
         </section>
       ) : null}
 
-      <TabelaDados
-        legenda="Lista de usuários do sistema"
-        linhas={usuarios}
-        obterId={(u) => u.id}
-        colunas={[
-          { chave: "nome", titulo: "Nome", renderizar: (u) => u.nome },
-          { chave: "email", titulo: "E-mail", renderizar: (u) => u.email },
-          { chave: "perfil", titulo: "Perfil", renderizar: (u) => u.perfil },
-          {
-            chave: "ativo",
-            titulo: "Situação",
-            renderizar: (u) => (
-              <SeloStatus tom={u.ativo ? "ok" : "neutro"} texto={u.ativo ? "Ativo" : "Inativo"} />
-            ),
-          },
-          {
-            chave: "acoes",
-            titulo: "Ações",
-            renderizar: (u) => (
-              <div className="lista-acoes">
-                <Botao tamanho="sm" onClick={() => abrirEditar(u)}>
-                  Editar
-                </Botao>
-                <Botao
-                  tamanho="sm"
-                  variante={u.ativo ? "perigo" : "secundario"}
-                  onClick={() => setConfirmacao({ tipo: "status", usuario: u })}
-                >
-                  {u.ativo ? "Desativar" : "Ativar"}
-                </Botao>
-                <Botao
-                  tamanho="sm"
-                  icone={<KeyRound size={14} aria-hidden="true" />}
-                  onClick={() => setConfirmacao({ tipo: "senha", usuario: u })}
-                >
-                  Resetar senha
-                </Botao>
-              </div>
-            ),
-          },
-        ]}
-      />
+      {usuarios.length === 0 ? (
+        <EstadoTela
+          estado="vazio"
+          titulo="Ainda não há usuários cadastrados"
+          descricao="Cadastre o primeiro usuário para definir perfis e permissões."
+          acao={
+            <Botao variante="secundario" onClick={abrirNovo}>
+              Cadastrar usuário
+            </Botao>
+          }
+        />
+      ) : (
+        <TabelaDados
+          legenda="Lista de usuários do sistema"
+          linhas={usuarios}
+          obterId={(u) => u.id}
+          colunas={[
+            { chave: "nome", titulo: "Nome", renderizar: (u) => u.nome },
+            { chave: "email", titulo: "E-mail", renderizar: (u) => u.email },
+            { chave: "perfil", titulo: "Perfil", renderizar: (u) => u.perfil },
+            {
+              chave: "ativo",
+              titulo: "Situação",
+              renderizar: (u) => (
+                <SeloStatus tom={u.ativo ? "ok" : "neutro"} texto={u.ativo ? "Ativo" : "Inativo"} />
+              ),
+            },
+            {
+              chave: "acoes",
+              titulo: "Ações",
+              renderizar: (u) => (
+                <div className="lista-acoes">
+                  <Botao tamanho="sm" onClick={() => abrirEditar(u)}>
+                    Editar
+                  </Botao>
+                  <Botao
+                    tamanho="sm"
+                    variante={u.ativo ? "perigo" : "secundario"}
+                    onClick={() => setConfirmacao({ tipo: "status", usuario: u })}
+                  >
+                    {u.ativo ? "Desativar" : "Ativar"}
+                  </Botao>
+                  <Botao
+                    tamanho="sm"
+                    icone={<KeyRound size={14} aria-hidden="true" />}
+                    onClick={() => setConfirmacao({ tipo: "senha", usuario: u })}
+                  >
+                    Resetar senha
+                  </Botao>
+                </div>
+              ),
+            },
+          ]}
+        />
+      )}
 
       <Drawer
         aberto={drawerAberto}
