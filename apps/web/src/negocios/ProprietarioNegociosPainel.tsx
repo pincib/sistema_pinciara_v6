@@ -218,7 +218,7 @@ export function ProprietarioNegociosPainel({
                 }}
               >
                 <span>
-                  <strong>{im.codigo}</strong> — {im.logradouro}, {im.numero}
+                  <strong>{im.codigo}</strong> · {im.logradouro}, {im.numero}
                 </span>
                 {podeEscrever ? (
                   <Botao
@@ -447,7 +447,7 @@ export function ProprietarioNegociosPage({ sessao }: { sessao: RespostaSessao })
       <header className="lista-cabecalho">
         <div>
           <h1 id="titulo-prop-negocios" className="titulo-pagina" style={{ margin: 0 }}>
-            {cartao.proprietario_nome} — Atualização Bimestral
+            {cartao.proprietario_nome} · Atualização bimestral
           </h1>
           <p className="texto-apoio">
             Reativação de imóveis inativos e envio manual assistido via WhatsApp.

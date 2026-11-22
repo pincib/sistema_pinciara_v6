@@ -204,7 +204,7 @@ export function SegurosTab({ podeEscrever }: { podeEscrever: boolean }) {
                 <option value="">Selecione...</option>
                 {imoveis.map((i) => (
                   <option key={i.id} value={i.id}>
-                    {i.codigo} — {i.logradouro}, {i.numero}
+                    {i.codigo} · {i.logradouro}, {i.numero}
                   </option>
                 ))}
               </select>
@@ -299,7 +299,7 @@ export function SegurosTab({ podeEscrever }: { podeEscrever: boolean }) {
 
       <Drawer
         aberto={sinistroAlvo !== null}
-        titulo={sinistroAlvo ? `Sinistro — ${sinistroAlvo.codigo}` : "Sinistro"}
+        titulo={sinistroAlvo ? `Sinistro: ${sinistroAlvo.codigo}` : "Sinistro"}
         onFechar={() => setSinistroAlvo(null)}
       >
         <form onSubmit={(e) => void enviarSinistro(e)} style={{ display: "grid", gap: 12 }}>

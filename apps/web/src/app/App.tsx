@@ -184,7 +184,7 @@ function GuardaRota({
       <EstadoTela
         estado="sem_permissao"
         titulo="Permissão insuficiente"
-        explicacao={`Seu perfil não possui permissão de ${acao} em ${modulo}.`}
+        explicacao={`Perfil sem permissão de ${acao} em ${modulo}.`}
       />
     );
   }
@@ -346,10 +346,10 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
       >
         <section className="cartao" aria-labelledby="titulo-vitrine-shell">
           <h1 id="titulo-vitrine-shell" className="titulo-pagina">
-            Shell de Navegação Desktop
+            Navegação desktop
           </h1>
           <p className="texto-apoio">
-            Demonstração do shell com menu por permissão, busca Ctrl+K e sino de avisos.
+            Prévia da barra superior com menu por permissão, busca rápida e avisos.
           </p>
         </section>
       </ShellApp>
@@ -644,8 +644,8 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
             element={
               <EstadoTela
                 estado="vazio"
-                titulo="Tela em implantação"
-                descricao="Este módulo está preparado no shell e será liberado nas próximas etapas."
+                titulo="Página não encontrada"
+                descricao="O endereço acessado não corresponde a uma tela do sistema."
               />
             }
           />

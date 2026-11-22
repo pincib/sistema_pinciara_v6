@@ -61,7 +61,6 @@ export function PessoasListPage({ sessao }: { sessao: RespostaSessao }) {
   return (
     <PaginaLista
       titulo="Pessoas"
-      subtitulo="Proprietários, inquilinos, corretores, fornecedores, fiadores e prestadores."
       acoes={
         <>
           <Botao
@@ -140,7 +139,18 @@ export function PessoasListPage({ sessao }: { sessao: RespostaSessao }) {
       ) : erro ? (
         <EstadoTela estado="erro" mensagem={erro} onTentarNovamente={() => void carregar()} />
       ) : itens.length === 0 ? (
-        <EstadoTela estado="vazio" titulo="Nenhuma pessoa encontrada" />
+        <EstadoTela
+          estado="vazio"
+          titulo="Ainda não há pessoas cadastradas"
+          descricao="Cadastre uma pessoa ou ajuste os filtros aplicados."
+          acao={
+            podeEscrever ? (
+              <Botao variante="secundario" onClick={() => navigate("/cadastros/pessoas/nova")}>
+                Cadastrar pessoa
+              </Botao>
+            ) : undefined
+          }
+        />
       ) : (
         <TabelaDados
           legenda="Listagem de pessoas"

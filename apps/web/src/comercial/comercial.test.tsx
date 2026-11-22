@@ -407,7 +407,7 @@ describe("10.9 — Comercial (funil Kanban, P10 corretor próprio, perdido com m
     );
 
     expect(
-      await screen.findByRole("heading", { name: /LD00001 — Carlos Interessado/i }),
+      await screen.findByRole("heading", { name: /LD00001 · Carlos Interessado/i }),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Abrir WhatsApp" }));
@@ -419,9 +419,7 @@ describe("10.9 — Comercial (funil Kanban, P10 corretor próprio, perdido com m
       );
     });
 
-    expect(
-      await screen.findByText(/Você conversou pelo WhatsApp com este lead/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/O contato pelo WhatsApp foi realizado\?/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Registrar contato" }));
 
     await waitFor(() => {

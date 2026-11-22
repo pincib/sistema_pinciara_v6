@@ -134,7 +134,7 @@ export function DespesasTab({
         });
         if (criada.aviso === "possivel_duplicada") {
           setAlertaDuplicidade(
-            `Possível despesa duplicada (${criada.codigo}) — já existe outra igual na competência ${criada.competencia}.`,
+            `Possível despesa duplicada (${criada.codigo}): já existe outra igual na competência ${criada.competencia}.`,
           );
           notificar("info", "Despesa salva com aviso de possível despesa duplicada.");
         } else {
@@ -298,7 +298,7 @@ export function DespesasTab({
                 <option value="">Selecione...</option>
                 {imoveis.map((i) => (
                   <option key={i.id} value={i.id}>
-                    {i.codigo} — {i.logradouro}, {i.numero}
+                    {i.codigo} · {i.logradouro}, {i.numero}
                   </option>
                 ))}
               </select>

@@ -38,7 +38,7 @@ import {
 } from "./contratosApi.js";
 
 const ABAS_FICHA = [
-  { id: "prontuario", rotulo: "Prontuário e Aditivos" },
+  { id: "prontuario", rotulo: "Prontuário e aditivos" },
   { id: "timeline", rotulo: "Linha do tempo" },
   { id: "garantias", rotulo: "Garantias" },
   { id: "reajustes", rotulo: "Reajustes" },
@@ -329,7 +329,7 @@ export function ContratoFichaPage({ sessao }: { sessao: RespostaSessao }) {
         </div>
       ) : aba === "timeline" ? (
         <section className="cartao" aria-label="Linha do tempo do contrato">
-          <h2 className="titulo-pagina">Linha do tempo append-only</h2>
+          <h2 className="titulo-pagina">Linha do tempo</h2>
           {eventos.length === 0 ? (
             <p className="texto-apoio">Sem eventos registrados.</p>
           ) : (
@@ -363,7 +363,7 @@ export function ContratoFichaPage({ sessao }: { sessao: RespostaSessao }) {
           <h2 className="titulo-pagina">Garantia locatícia</h2>
           {avisoCaucao ? (
             <div style={{ marginBottom: 12 }}>
-              <FaixaPendencia mensagem={`Regra caução (P11): ${avisoCaucao}`} />
+              <FaixaPendencia mensagem={`Regra de caução: ${avisoCaucao}`} />
             </div>
           ) : null}
           {podeEscrever ? (

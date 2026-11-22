@@ -138,8 +138,8 @@ test.describe("10.4 — Cadastros desktop 1280 px", () => {
     await page.getByLabel(/^CEP/i).fill("24230101");
     await page.getByLabel(/^Logradouro/i).fill("Rua Gavião Peixoto");
     await page.getByLabel(/^Número/i).fill("200");
-    await page.getByRole("button", { name: /Cadastrar novo proprietário inline/i }).click();
-    await page.getByLabel(/Nome do proprietário inline/i).fill("Helena Rocha");
+    await page.getByRole("button", { name: /^Novo proprietário$/i }).click();
+    await page.getByLabel(/Nome do proprietário/i).fill("Helena Rocha");
     await page.getByLabel(/Salvar como pendente/i).check();
 
     await page.getByRole("button", { name: /Salvar imóvel/i }).click();

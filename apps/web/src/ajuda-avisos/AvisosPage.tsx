@@ -100,8 +100,7 @@ export function AvisosPage() {
             Avisos
           </h1>
           <p className="texto-apoio">
-            Alertas operacionais in-app ({naoLidos} não lido(s)). O sino no topo exibe sempre a
-            contagem atual.
+            {naoLidos} {naoLidos === 1 ? "aviso não lido" : "avisos não lidos"}.
           </p>
         </div>
         <div className="lista-acoes">

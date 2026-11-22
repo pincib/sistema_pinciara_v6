@@ -153,7 +153,7 @@ export function InicioPage({ sessao }: { sessao: RespostaSessao }) {
                 >
                   {dados.atividade_recente.map((a) => (
                     <li key={a.id}>
-                      {formatarDataHoraPtBr(a.criado_em)} — <strong>{a.acao}</strong> em{" "}
+                      {formatarDataHoraPtBr(a.criado_em)} · <strong>{a.acao}</strong> em{" "}
                       {a.entidade} #{a.entidade_id ?? "-"}
                     </li>
                   ))}
@@ -242,7 +242,7 @@ export function InicioPage({ sessao }: { sessao: RespostaSessao }) {
                 >
                   {dados.meus_followups.map((f) => (
                     <li key={f.id}>
-                      {formatarDataPtBr(f.data_agendada)} —{" "}
+                      {formatarDataPtBr(f.data_agendada)} ·{" "}
                       <Link to={`/comercial/leads/${f.lead_id}`}>{f.lead_nome}</Link> ({f.tipo})
                     </li>
                   ))}
@@ -267,7 +267,7 @@ export function InicioPage({ sessao }: { sessao: RespostaSessao }) {
                 >
                   {dados.agenda_hoje.map((ev) => (
                     <li key={ev.id}>
-                      {formatarDataHoraPtBr(ev.inicio)} — {ev.titulo}
+                      {formatarDataHoraPtBr(ev.inicio)} · {ev.titulo}
                     </li>
                   ))}
                 </ul>

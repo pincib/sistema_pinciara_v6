@@ -107,7 +107,7 @@ export function ImportacaoPage({ sessao }: { sessao: RespostaSessao }) {
       setValidacao(resVal);
       notificar(
         resVal.erros.length === 0 ? "sucesso" : "erro",
-        `Dry-run: ${resVal.validas} válida(s), ${resVal.erros.length} erro(s).`,
+        `Validação prévia: ${resVal.validas} válida(s), ${resVal.erros.length} erro(s).`,
       );
     } catch (causa) {
       notificar("erro", causa instanceof ErroApiCliente ? causa.message : "Falha na validação.");
@@ -243,11 +243,15 @@ export function ImportacaoPage({ sessao }: { sessao: RespostaSessao }) {
       ) : null}
 
       {validacao ? (
-        <section className="cartao" style={{ marginBottom: 16 }} aria-label="Etapa 3 - Dry-run">
+        <section
+          className="cartao"
+          style={{ marginBottom: 16 }}
+          aria-label="Etapa 3 - Validação prévia"
+        >
           <div className="lista-cabecalho" style={{ marginBottom: 12 }}>
             <div>
               <h2 className="titulo-pagina" style={{ margin: 0 }}>
-                3. Resultado do dry-run
+                3. Resultado da validação prévia
               </h2>
               <p className="texto-apoio">
                 Válidas: {validacao.validas} de {validacao.total_linhas} | Erros:{" "}

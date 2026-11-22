@@ -42,9 +42,7 @@ test.describe("Esqueleto desktop 1280 px", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/design");
 
-    await expect(
-      page.getByRole("heading", { name: /Sistema de Design — Plataforma Pinciara/i }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Sistema de Design$/i })).toBeVisible();
 
     const semRolagemHorizontalClaro = await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
@@ -119,7 +117,7 @@ test.describe("Esqueleto desktop 1280 px", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/design/shell");
 
-    await expect(page.getByRole("heading", { name: /Shell de Navegação Desktop/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Navegação desktop/i })).toBeVisible();
 
     const semRolagemHorizontal = await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,

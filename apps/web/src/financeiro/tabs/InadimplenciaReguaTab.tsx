@@ -92,7 +92,7 @@ export function InadimplenciaReguaTab({ podeEscrever }: { podeEscrever: boolean 
                 {formatarReais(BigInt(f.total_com_encargos_centavos))}
               </strong>
               <span style={{ fontSize: 12, color: "var(--muted)" }}>
-                {f.quantidade} cobrança(s) — nominal{" "}
+                {f.quantidade} cobrança(s) · nominal{" "}
                 {formatarReais(BigInt(f.valor_nominal_centavos))}
               </span>
             </div>

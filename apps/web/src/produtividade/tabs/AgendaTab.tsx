@@ -96,7 +96,7 @@ export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
     try {
       const res = await revogarTokenIcsApi();
       setFeedIcsUrl(res.url_feed);
-      notificar("sucesso", "Novo token de feed ICS gerado (token anterior revogado).");
+      notificar("sucesso", "Novo link de calendário gerado (o anterior foi revogado).");
     } catch (causa) {
       notificar("erro", causa instanceof ErroApiCliente ? causa.message : "Erro ao gerar token.");
     }
@@ -169,7 +169,7 @@ export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <Botao variante="secundario" tamanho="sm" onClick={() => void gerarTokenIcs()}>
-            Gerar / revogar link ICS
+            Gerar ou revogar link de calendário
           </Botao>
           {podeEscrever ? (
             <Botao onClick={() => setDrawerNovo(true)}>Novo compromisso</Botao>
@@ -179,8 +179,8 @@ export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
 
       {feedIcsUrl ? (
         <div className="cartao" style={{ display: "grid", gap: 6, padding: 12 }}>
-          <strong style={{ fontSize: 13 }}>Feed ICS ativo (somente leitura)</strong>
-          <input aria-label="URL do feed ICS" type="text" readOnly value={feedIcsUrl} />
+          <strong style={{ fontSize: 13 }}>Link de calendário ativo (somente leitura)</strong>
+          <input aria-label="URL do link de calendário" type="text" readOnly value={feedIcsUrl} />
         </div>
       ) : null}
 
@@ -213,7 +213,7 @@ export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
                 <SeloStatus tom="info" texto={ev.visibilidade} />
               </div>
               <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                {formatarDataHoraPtBr(ev.inicio)} — {formatarDataHoraPtBr(ev.fim)}
+                {formatarDataHoraPtBr(ev.inicio)} até {formatarDataHoraPtBr(ev.fim)}
               </div>
               <div
                 style={{

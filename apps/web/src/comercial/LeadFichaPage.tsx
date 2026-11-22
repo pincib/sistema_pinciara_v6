@@ -225,11 +225,11 @@ export function LeadFichaPage({ sessao }: { sessao: RespostaSessao }) {
       <header className="pagina-cabecalho">
         <div>
           <h1 className="pagina-titulo">
-            {lead.codigo} — {lead.nome}
+            {lead.codigo} · {lead.nome}
           </h1>
           <p className="pagina-subtitulo">
-            Etapa: <strong>{lead.etapa}</strong> — Corretor:{" "}
-            <strong>{lead.corretor_nome ?? "Sem corretor"}</strong> — SLA:{" "}
+            Etapa: <strong>{lead.etapa}</strong> · Corretor:{" "}
+            <strong>{lead.corretor_nome ?? "Sem corretor"}</strong> · SLA:{" "}
             <strong>{formatarPrazoSla(lead.status_sla, lead.data_limite_sla)}</strong>
           </p>
         </div>
@@ -251,7 +251,7 @@ export function LeadFichaPage({ sessao }: { sessao: RespostaSessao }) {
 
       {perguntarWhatsapp ? (
         <FaixaPendencia
-          mensagem="Você conversou pelo WhatsApp com este lead? Deseja registrar o contato?"
+          mensagem="O contato pelo WhatsApp foi realizado? Registre na linha do tempo."
           acao={
             <div style={{ display: "flex", gap: 8 }}>
               <Botao tamanho="sm" onClick={() => void registrarContatoWhatsapp()}>
@@ -333,13 +333,13 @@ export function LeadFichaPage({ sessao }: { sessao: RespostaSessao }) {
             <ul style={{ margin: 0, paddingInlineStart: 18 }}>
               {lead.historico_etapas.map((h) => (
                 <li key={`et-${h.id}`}>
-                  {formatarDataHoraPtBr(h.criado_em)} — Etapa: {h.de_etapa} -&gt; {h.para_etapa}
+                  {formatarDataHoraPtBr(h.criado_em)} · Etapa: {h.de_etapa} para {h.para_etapa}
                   {h.motivo ? ` (${h.motivo})` : ""}
                 </li>
               ))}
               {lead.reatribuicoes.map((r) => (
                 <li key={`re-${r.id}`}>
-                  {formatarDataHoraPtBr(r.criado_em)} — Reatribuição ({r.origem}): {r.motivo}
+                  {formatarDataHoraPtBr(r.criado_em)} · Reatribuição ({r.origem}): {r.motivo}
                 </li>
               ))}
             </ul>
@@ -411,7 +411,7 @@ export function LeadFichaPage({ sessao }: { sessao: RespostaSessao }) {
               <ul style={{ margin: 0, paddingInlineStart: 18 }}>
                 {lead.interacoes.map((it) => (
                   <li key={it.id}>
-                    {formatarDataHoraPtBr(it.realizada_em)} — [{it.canal}/{it.direcao}]{" "}
+                    {formatarDataHoraPtBr(it.realizada_em)} · [{it.canal}/{it.direcao}]{" "}
                     {it.resultado}
                   </li>
                 ))}
@@ -488,7 +488,7 @@ export function LeadFichaPage({ sessao }: { sessao: RespostaSessao }) {
                   }}
                 >
                   <span>
-                    {formatarDataPtBr(f.data_agendada)} ({f.tipo}) — {f.observacao ?? "-"}
+                    {formatarDataPtBr(f.data_agendada)} ({f.tipo}): {f.observacao ?? "-"}
                   </span>
                   <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                     <SeloStatus

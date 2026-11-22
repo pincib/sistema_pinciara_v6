@@ -91,10 +91,6 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
           <h1 id="titulo-dashboards" className="titulo-pagina" style={{ margin: 0 }}>
             Dashboards
           </h1>
-          <p className="texto-apoio">
-            Indicadores executivos por área com comparação de períodos, tabela equivalente e
-            exportação CSV.
-          </p>
         </div>
       </header>
 

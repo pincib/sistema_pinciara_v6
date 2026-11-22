@@ -262,9 +262,6 @@ export function NegociosPage({ sessao }: { sessao: RespostaSessao }) {
           <h1 id="titulo-negocios" className="titulo-pagina" style={{ margin: 0 }}>
             Negócios
           </h1>
-          <p className="texto-apoio">
-            Atualização bimestral do acervo de proprietários e quadro de placas da imobiliária.
-          </p>
         </div>
         <div className="lista-acoes">
           <Botao
@@ -480,7 +477,7 @@ export function NegociosPage({ sessao }: { sessao: RespostaSessao }) {
         aberto={proprietarioDrawer !== null}
         titulo={
           proprietarioDrawer
-            ? `Proprietário — ${proprietarioDrawer.proprietario_nome}`
+            ? `Proprietário: ${proprietarioDrawer.proprietario_nome}`
             : "Proprietário"
         }
         onFechar={() => setProprietarioSelecionadoId(null)}

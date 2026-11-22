@@ -191,7 +191,7 @@ export function GraficoTaxasFinanceiras({
   return (
     <GraficoCartao
       titulo="Taxas de Adimplência, Pontualidade e Inadimplência (%)"
-      subtitulo="Percentuais calculados em pontos-base no servidor"
+      subtitulo="Percentuais consolidados no período"
       carregando={carregando}
       dados={linhas}
       csvNomeArquivo="taxas-financeiras"
@@ -266,7 +266,7 @@ export function GraficoFunilComercial({
   return (
     <GraficoCartao
       titulo="Funil de Leads por Etapa"
-      subtitulo="Distribuição atual nas 7 etapas do pipeline comercial"
+      subtitulo="Distribuição atual nas 7 etapas do funil comercial"
       carregando={carregando}
       dados={linhas}
       csvNomeArquivo="funil-comercial"

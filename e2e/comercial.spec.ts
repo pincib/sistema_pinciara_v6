@@ -160,7 +160,7 @@ test.describe("10.9 — Comercial desktop 1280 px", () => {
 
     await page.goto("/comercial/leads/1");
     await expect(
-      page.getByRole("heading", { name: /LD00001 — Carlos Interessado/i }),
+      page.getByRole("heading", { name: /LD00001 · Carlos Interessado/i }),
     ).toBeVisible();
 
     const overflow = await page.evaluate(

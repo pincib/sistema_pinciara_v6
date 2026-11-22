@@ -25,7 +25,7 @@ export function LoginPage({ onAutenticado }: LoginPageProps) {
 
     const parsed = LoginSchema.safeParse({ email, senha });
     if (!parsed.success) {
-      setErroGeral("Informe um e-mail válido e sua senha.");
+      setErroGeral("Informe um e-mail válido e a senha.");
       return;
     }
 
@@ -65,7 +65,7 @@ export function LoginPage({ onAutenticado }: LoginPageProps) {
             Acessar Plataforma Pinciara v6
           </h1>
           <p className="texto-apoio" style={{ marginBottom: 16 }}>
-            Uso interno da equipe Pinciara. Informe suas credenciais corporativas.
+            Acesso interno da equipe Pinciara. Informe e-mail e senha corporativos.
           </p>
 
           {erroGeral ? (

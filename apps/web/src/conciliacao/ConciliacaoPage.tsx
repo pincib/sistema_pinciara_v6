@@ -200,7 +200,7 @@ export function ConciliacaoPage({ sessao }: { sessao: RespostaSessao }) {
         <div>
           <h1 className="pagina-titulo">Conciliação bancária</h1>
           <p className="pagina-subtitulo">
-            Leitura local de arquivos de retorno CNAB 240, CNAB 400 e OFX — sem conexão bancária
+            Leitura local de arquivos de retorno CNAB 240, CNAB 400 e OFX, sem conexão bancária
             direta.
           </p>
         </div>
@@ -299,8 +299,15 @@ export function ConciliacaoPage({ sessao }: { sessao: RespostaSessao }) {
           {itens.length === 0 ? (
             <EstadoTela
               estado="vazio"
-              titulo="Nenhum item de conciliação encontrado"
+              titulo="Ainda não há itens de conciliação"
               descricao="Envie um arquivo CNAB 240, CNAB 400 ou OFX para classificar ocorrências."
+              acao={
+                podeEscrever ? (
+                  <Botao variante="secundario" onClick={() => setDrawerEnvio(true)}>
+                    Enviar arquivo
+                  </Botao>
+                ) : undefined
+              }
             />
           ) : (
             <TabelaDados
@@ -403,7 +410,8 @@ export function ConciliacaoPage({ sessao }: { sessao: RespostaSessao }) {
             )}
           />
           <CampoForm
-            rotulo="Formato (opcional — detecta automaticamente)"
+            rotulo="Formato"
+            ajuda="Opcional: detectado automaticamente se deixado em branco."
             renderControle={({ id }) => (
               <select
                 id={id}
@@ -451,7 +459,7 @@ export function ConciliacaoPage({ sessao }: { sessao: RespostaSessao }) {
         {resolverAlvo ? (
           <form onSubmit={(e) => void confirmarResolucao(e)} style={{ display: "grid", gap: 12 }}>
             <p style={{ margin: 0, fontSize: 13 }}>
-              Item #{resolverAlvo.id} ({resolverAlvo.status}) —{" "}
+              Item #{resolverAlvo.id} ({resolverAlvo.status}):{" "}
               {formatarReais(BigInt(resolverAlvo.valor_centavos))}
             </p>
             <CampoForm

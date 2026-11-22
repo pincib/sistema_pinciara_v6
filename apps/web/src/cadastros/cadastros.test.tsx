@@ -187,8 +187,8 @@ describe("10.4 — Cadastros (imóveis, ficha hub, inline proprietário 100%, pe
     fireEvent.change(screen.getByLabelText(/Local das chaves/i), { target: { value: "Matriz" } });
 
     // Seleciona modo inline e coloca cota inválida 60%
-    fireEvent.click(screen.getByRole("button", { name: /Cadastrar novo proprietário inline/i }));
-    fireEvent.change(screen.getByLabelText(/Nome do proprietário inline/i), {
+    fireEvent.click(screen.getByRole("button", { name: /^Novo proprietário$/i }));
+    fireEvent.change(screen.getByLabelText(/Nome do proprietário/i), {
       target: { value: "Helena Rocha" },
     });
     fireEvent.change(screen.getByLabelText(/Cota \(%\)/i), { target: { value: "60" } });

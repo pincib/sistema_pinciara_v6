@@ -23,10 +23,6 @@ export function ProdutividadePage({ sessao }: { sessao: RespostaSessao }) {
       <header className="pagina-cabecalho">
         <div>
           <h1 className="pagina-titulo">Produtividade</h1>
-          <p className="pagina-subtitulo">
-            Kanban de tarefas, agenda semanal/mensal/diária com feed ICS, notas em árvore Tiptap e
-            tabelas dinâmicas.
-          </p>
         </div>
       </header>
 

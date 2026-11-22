@@ -17,7 +17,7 @@ export function FaixaDesligado({ titulo, motivo, acao }: FaixaDesligadoProps) {
         <SeloStatus tom="neutro" texto="Desligado" />
         <div>
           <strong>{titulo}</strong>
-          <span className="texto-apoio"> — {motivo}</span>
+          <span className="texto-apoio">: {motivo}</span>
         </div>
       </div>
       {acao ? <div>{acao}</div> : null}
@@ -58,7 +58,7 @@ export function EstadoTela(props: EstadoTelaProps) {
     return (
       <div className="estado-tela">
         <Inbox size={28} aria-hidden="true" />
-        <p className="estado-tela-titulo">{props.titulo ?? "Nenhum registro encontrado"}</p>
+        <p className="estado-tela-titulo">{props.titulo ?? "Ainda não há registros"}</p>
         {props.descricao ? <p className="texto-apoio">{props.descricao}</p> : null}
         {props.acao ? <div>{props.acao}</div> : null}
       </div>

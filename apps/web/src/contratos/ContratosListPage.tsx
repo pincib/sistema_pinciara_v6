@@ -174,7 +174,6 @@ export function ContratosListPage({ sessao }: { sessao: RespostaSessao }) {
       {aba === "contratos" ? (
         <PaginaLista
           titulo="Contratos"
-          subtitulo="Gestão de locações, garantias, reajustes e rescisões."
           acoes={
             <>
               <Botao
@@ -228,7 +227,18 @@ export function ContratosListPage({ sessao }: { sessao: RespostaSessao }) {
           ) : erro ? (
             <EstadoTela estado="erro" mensagem={erro} onTentarNovamente={() => void carregar()} />
           ) : contratos.length === 0 ? (
-            <EstadoTela estado="vazio" titulo="Nenhum contrato encontrado" />
+            <EstadoTela
+              estado="vazio"
+              titulo="Ainda não há contratos cadastrados"
+              descricao="Cadastre um contrato ou ajuste os filtros da listagem."
+              acao={
+                podeEscrever ? (
+                  <Botao variante="secundario" onClick={() => navigate("/contratos/novo")}>
+                    Cadastrar contrato
+                  </Botao>
+                ) : undefined
+              }
+            />
           ) : (
             <TabelaDados
               legenda="Listagem de contratos"

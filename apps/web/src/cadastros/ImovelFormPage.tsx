@@ -190,7 +190,7 @@ export function ImovelFormPage() {
         } else {
           const pid = Number.parseInt(l.pessoaId, 10);
           if (!Number.isInteger(pid) || pid <= 0) {
-            setErroGeral("Selecione todos os proprietários existentes ou use o cadastro inline.");
+            setErroGeral("Selecione os proprietários existentes ou cadastre um novo proprietário.");
             return;
           }
           proprietariosPayload.push({ pessoa_id: pid, cota_pb: pb });
@@ -283,7 +283,7 @@ export function ImovelFormPage() {
       setErroGeral(
         causa instanceof ErroApiCliente
           ? causa.message
-          : "Erro ao atualizar imóvel (verifique conflito de versão).",
+          : "Não foi possível atualizar o imóvel. Recarregue a página e tente novamente.",
       );
     } finally {
       setSalvando(false);
@@ -538,7 +538,7 @@ export function ImovelFormPage() {
 
         <FormSecao id="secao-detalhes" titulo="Detalhes e inscrições" colunas={2}>
           <CampoForm
-            rotulo="Metragem (m2)"
+            rotulo="Metragem (m²)"
             renderControle={({ id: cid }) => (
               <input
                 id={cid}
@@ -633,7 +633,7 @@ export function ImovelFormPage() {
               </span>
               <div className="lista-acoes">
                 <Botao tamanho="sm" onClick={ativarInlinePrincipal}>
-                  Cadastrar novo proprietário inline
+                  Novo proprietário
                 </Botao>
                 <Botao
                   tamanho="sm"
@@ -679,7 +679,7 @@ export function ImovelFormPage() {
                       variante={linha.modo === "inline" ? "primario" : "secundario"}
                       onClick={() => atualizarLinha(linha.key, { modo: "inline" })}
                     >
-                      Cadastro rápido inline
+                      Novo cadastro
                     </Botao>
                   </div>
                   {linhasProp.length > 1 ? (
@@ -718,7 +718,7 @@ export function ImovelFormPage() {
                 ) : (
                   <div className="form-grade form-grade-2">
                     <CampoForm
-                      rotulo="Nome do proprietário inline"
+                      rotulo="Nome do proprietário"
                       obrigatorio
                       renderControle={({ id: cid }) => (
                         <input
@@ -749,7 +749,7 @@ export function ImovelFormPage() {
                       )}
                     />
                     <CampoForm
-                      rotulo="CPF/CNPJ inline (opcional se pendente)"
+                      rotulo="CPF ou CNPJ (opcional se pendente)"
                       renderControle={({ id: cid }) => (
                         <input
                           id={cid}
@@ -763,7 +763,7 @@ export function ImovelFormPage() {
                       )}
                     />
                     <CampoForm
-                      rotulo="Telefone inline (opcional se pendente)"
+                      rotulo="Telefone (opcional se pendente)"
                       renderControle={({ id: cid }) => (
                         <input
                           id={cid}

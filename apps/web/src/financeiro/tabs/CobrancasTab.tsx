@@ -317,8 +317,15 @@ export function CobrancasTab({
       ) : cobrancas.length === 0 ? (
         <EstadoTela
           estado="vazio"
-          titulo="Nenhuma cobrança encontrada"
+          titulo="Ainda não há cobranças para o filtro selecionado"
           descricao="Gere as cobranças da competência ou ajuste os filtros."
+          acao={
+            podeEscrever ? (
+              <Botao variante="secundario" onClick={() => void gerarMes()}>
+                Gerar cobranças
+              </Botao>
+            ) : undefined
+          }
         />
       ) : (
         <TabelaDados
@@ -391,7 +398,7 @@ export function CobrancasTab({
       <Drawer
         aberto={baixaAlvo !== null}
         titulo={
-          baixaAlvo ? `Baixa — ${baixaAlvo.contrato_codigo} (${baixaAlvo.competencia})` : "Baixa"
+          baixaAlvo ? `Baixa: ${baixaAlvo.contrato_codigo} (${baixaAlvo.competencia})` : "Baixa"
         }
         onFechar={() => setBaixaAlvo(null)}
       >
@@ -412,7 +419,7 @@ export function CobrancasTab({
             />
 
             <div className="cartao" style={{ padding: 12 }}>
-              <strong style={{ fontSize: 13 }}>Encargos calculados para a data (servidor)</strong>
+              <strong style={{ fontSize: 13 }}>Encargos calculados para a data</strong>
               {simulando ? (
                 <p style={{ margin: "6px 0 0", fontSize: 13 }}>Calculando encargos...</p>
               ) : simulacao ? (
@@ -522,7 +529,7 @@ export function CobrancasTab({
         aberto={detalheCobranca !== null}
         titulo={
           detalheCobranca
-            ? `Cobrança ${detalheCobranca.contrato_codigo} — ${detalheCobranca.competencia}`
+            ? `Cobrança ${detalheCobranca.contrato_codigo} · ${detalheCobranca.competencia}`
             : "Detalhes da cobrança"
         }
         onFechar={() => setDetalheCobranca(null)}

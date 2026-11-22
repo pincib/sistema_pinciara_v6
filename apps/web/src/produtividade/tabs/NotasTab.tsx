@@ -331,7 +331,7 @@ export function NotasTab({ podeEscrever }: { podeEscrever: boolean }) {
           {versoes.map((v) => (
             <div key={v.id} className="cartao" style={{ padding: 10, fontSize: 13 }}>
               <div>
-                <strong>Versão {v.versao}</strong> — {v.titulo}
+                <strong>Versão {v.versao}</strong> · {v.titulo}
               </div>
               <div style={{ fontSize: 12, color: "var(--muted)" }}>
                 {formatarDataHoraPtBr(v.criado_em)}

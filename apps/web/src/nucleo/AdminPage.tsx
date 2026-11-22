@@ -16,7 +16,7 @@ const ABAS_ADMIN = [
   { id: "modulos", rotulo: "Módulos" },
   { id: "auditoria", rotulo: "Auditoria" },
   { id: "campos", rotulo: "Campos personalizados" },
-  { id: "listas", rotulo: "Listas e Cadastros" },
+  { id: "listas", rotulo: "Listas e cadastros" },
   { id: "lixeira", rotulo: "Lixeira" },
   { id: "integracoes", rotulo: "Integrações" },
 ] as const;
@@ -63,9 +63,6 @@ export function AdminPage({ sessao }: { sessao: RespostaSessao }) {
         <h1 id="titulo-admin-pagina" className="titulo-pagina">
           Administração
         </h1>
-        <p className="texto-apoio">
-          Usuários, permissões por perfil, módulos ativos, auditoria, listas e lixeira.
-        </p>
       </header>
 
       <div role="tablist" aria-label="Seções de administração" className="admin-tabs">

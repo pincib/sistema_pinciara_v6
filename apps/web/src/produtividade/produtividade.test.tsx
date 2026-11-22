@@ -313,7 +313,7 @@ describe("10.11 — Produtividade (Kanban tarefas, Agenda semana/mês/dia + ICS,
     fireEvent.click(screen.getByRole("button", { name: "Mês" }));
     fireEvent.click(screen.getByRole("button", { name: "Dia" }));
 
-    fireEvent.click(screen.getByRole("button", { name: /Gerar \/ revogar link ICS/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Gerar ou revogar link de calendário/i }));
     await waitFor(() => {
       expect(postCalls.some((c) => c.url.endsWith("/agenda/token/revogar"))).toBe(true);
     });

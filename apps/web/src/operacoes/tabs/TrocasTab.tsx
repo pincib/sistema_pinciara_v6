@@ -198,7 +198,7 @@ export function TrocasTab({ podeEscrever }: { podeEscrever: boolean }) {
                 <option value="">Selecione...</option>
                 {imoveis.map((i) => (
                   <option key={i.id} value={i.id}>
-                    {i.codigo} — {i.logradouro}, {i.numero}
+                    {i.codigo} · {i.logradouro}, {i.numero}
                   </option>
                 ))}
               </select>

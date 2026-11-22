@@ -150,7 +150,7 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
         .filter((l) => l.etapa === etapa)
         .map((lead) => ({
           id: lead.id,
-          titulo: `${lead.codigo} — ${lead.nome}`,
+          titulo: `${lead.codigo} · ${lead.nome}`,
           ...(lead.imoveis[0]?.imovel_codigo
             ? { subtitulo: `Imóvel: ${lead.imoveis[0].imovel_codigo}` }
             : {}),
@@ -318,9 +318,6 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
       <header className="pagina-cabecalho">
         <div>
           <h1 className="pagina-titulo">Comercial</h1>
-          <p className="pagina-subtitulo">
-            Funil de leads, contatos inválidos, rodízio com SLA de 1 hora e modelo de WhatsApp.
-          </p>
         </div>
         {podeEscrever ? <Botao onClick={() => setDrawerNovo(true)}>Novo lead</Botao> : null}
       </header>
@@ -467,7 +464,7 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
             linhas={rodizio.aguardando_primeiro_contato}
             obterId={(l) => l.lead_id}
             colunas={[
-              { chave: "cod", titulo: "Lead", renderizar: (l) => `${l.codigo} — ${l.nome}` },
+              { chave: "cod", titulo: "Lead", renderizar: (l) => `${l.codigo} · ${l.nome}` },
               {
                 chave: "sla",
                 titulo: "Prazo restante",
@@ -610,7 +607,7 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
                   <option value="">Opcional</option>
                   {imoveis.map((i) => (
                     <option key={i.id} value={i.id}>
-                      {i.codigo} — {i.logradouro}, {i.numero}
+                      {i.codigo} · {i.logradouro}, {i.numero}
                     </option>
                   ))}
                 </select>
@@ -627,7 +624,7 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
                   <option value="">Opcional</option>
                   {corretores.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.codigo} — {c.nome}
+                      {c.codigo} · {c.nome}
                     </option>
                   ))}
                 </select>
@@ -697,7 +694,7 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
                 <option value="">Opcional</option>
                 {imoveis.map((i) => (
                   <option key={i.id} value={i.id}>
-                    {i.codigo} — {i.logradouro}, {i.numero}
+                    {i.codigo} · {i.logradouro}, {i.numero}
                   </option>
                 ))}
               </select>

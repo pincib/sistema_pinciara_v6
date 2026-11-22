@@ -83,7 +83,7 @@ export function TrocarSenhaPage({
 
       {sessao.usuario.trocar_senha ? (
         <div style={{ margin: "12px 0" }}>
-          <FaixaPendencia mensagem="Você entrou com uma senha temporária. Defina uma senha pessoal para liberar o sistema." />
+          <FaixaPendencia mensagem="Acesso com senha temporária. Defina uma senha definitiva para continuar." />
         </div>
       ) : null}
 

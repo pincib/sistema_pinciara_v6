@@ -244,7 +244,7 @@ export function ManutencoesTab({ podeEscrever }: { podeEscrever: boolean }) {
                 <option value="">Selecione...</option>
                 {imoveis.map((i) => (
                   <option key={i.id} value={i.id}>
-                    {i.codigo} — {i.logradouro}, {i.numero}
+                    {i.codigo} · {i.logradouro}, {i.numero}
                   </option>
                 ))}
               </select>
@@ -345,7 +345,7 @@ export function ManutencoesTab({ podeEscrever }: { podeEscrever: boolean }) {
                 <ul style={{ margin: "6px 0 0", paddingInlineStart: 18, fontSize: 13 }}>
                   {(detalhe.orcamentos ?? []).map((o) => (
                     <li key={o.id}>
-                      {o.fornecedor_nome} — {formatarReais(BigInt(o.valor_centavos))} (
+                      {o.fornecedor_nome} · {formatarReais(BigInt(o.valor_centavos))} (
                       {o.aprovado ? `aprovado (${o.aprovado_por})` : "aguardando aprovação"})
                     </li>
                   ))}
@@ -399,7 +399,7 @@ export function ManutencoesTab({ podeEscrever }: { podeEscrever: boolean }) {
                       <option value="">Selecione...</option>
                       {fornecedores.map((f) => (
                         <option key={f.id} value={f.id}>
-                          {f.codigo} — {f.nome}
+                          {f.codigo} · {f.nome}
                         </option>
                       ))}
                     </select>

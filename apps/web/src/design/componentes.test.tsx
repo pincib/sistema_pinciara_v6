@@ -53,9 +53,7 @@ describe("10.1 — Design System (DESIGN §5, /design, anti-emoji e estados)", (
       </MemoryRouter>,
     );
 
-    expect(
-      screen.getByRole("heading", { name: /Sistema de Design — Plataforma Pinciara/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Sistema de Design$/i })).toBeInTheDocument();
 
     // Presença dos blocos do DESIGN §5: KPI com seta+texto, selos, tabela .data-table, faixa Desligado, 4 estados, formulário, kanban, árvore
     expect(screen.getByText(/Taxa de ocupação/i)).toBeInTheDocument();
@@ -65,7 +63,7 @@ describe("10.1 — Design System (DESIGN §5, /design, anti-emoji e estados)", (
 
     // 4 estados obrigatórios na vitrine
     expect(screen.getByText(/Carregando dados/i)).toBeInTheDocument();
-    expect(screen.getByText(/Nenhum registro encontrado/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ainda não há registros/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Tentar de novo/i })).toBeInTheDocument();
     expect(screen.getByText(/Acesso restrito para este perfil/i)).toBeInTheDocument();
 

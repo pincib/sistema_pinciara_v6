@@ -103,7 +103,7 @@ test.describe("10.5 — Placas desktop 1280 px", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/cadastros/placas");
 
-    await expect(page.getByRole("heading", { name: /Placas e Quadro de Estoque/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Placas$/i })).toBeVisible();
     await expect(page.getByLabel(/Coluna Mínimo/i)).toBeVisible();
     await expect(page.getByLabel(/Coluna Manutenção/i)).toBeVisible();
 

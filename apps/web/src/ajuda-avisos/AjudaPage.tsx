@@ -21,7 +21,7 @@ const RESPONSAVEL_POR_BLOCO: Record<string, string> = {
   contrato: "Comercial / Administrativo",
   cobranca_prorata: "Financeiro",
   baixa_encargos: "Financeiro",
-  razao: "Automático no servidor",
+  razao: "Automático pelo sistema",
   repasse: "Financeiro",
   fechamento: "Gestor / Financeiro",
 };
@@ -98,10 +98,6 @@ export function AjudaPage() {
           <h1 id="titulo-ajuda" className="titulo-pagina" style={{ margin: 0 }}>
             Guia: do contrato ao repasse
           </h1>
-          <p className="texto-apoio">
-            Fluxo operacional completo com responsável por etapa, exemplo calculado pelo servidor e
-            glossário de regras.
-          </p>
         </div>
       </header>
 
@@ -206,10 +202,10 @@ export function AjudaPage() {
 
       <section
         className="cartao"
-        aria-label="Exemplo calculado no servidor"
+        aria-label="Exemplo numérico do fluxo"
         style={{ display: "grid", gap: 12 }}
       >
-        <h2 style={{ margin: 0, fontSize: 16 }}>Exemplo calculado (valores exatos do backend)</h2>
+        <h2 style={{ margin: 0, fontSize: 16 }}>Exemplo prático de cálculo</h2>
         <div
           style={{
             display: "grid",
@@ -332,7 +328,18 @@ export function AjudaPage() {
           />
         </div>
         {termosFiltrados.length === 0 ? (
-          <EstadoTela estado="vazio" titulo="Nenhum termo encontrado" />
+          <EstadoTela
+            estado="vazio"
+            titulo="Nenhum termo corresponde à busca"
+            descricao="Limpe o filtro para consultar todo o glossário."
+            acao={
+              buscaGlossario ? (
+                <Botao tamanho="sm" onClick={() => setBuscaGlossario("")}>
+                  Limpar busca
+                </Botao>
+              ) : undefined
+            }
+          />
         ) : (
           <dl style={{ margin: 0, display: "grid", gap: 10 }}>
             {termosFiltrados.map((item) => (

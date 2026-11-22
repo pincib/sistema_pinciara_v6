@@ -63,7 +63,7 @@ export function AdminModulosTab() {
             Módulos ativos
           </h2>
           <p className="texto-apoio">
-            Desligar um módulo oculta seu menu e bloqueia rotas na API até ser reativado.
+            Desligar um módulo oculta o menu e bloqueia o acesso às telas até ser reativado.
           </p>
         </div>
       </div>

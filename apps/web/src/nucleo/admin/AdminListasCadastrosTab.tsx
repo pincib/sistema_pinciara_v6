@@ -272,7 +272,7 @@ export function AdminListasCadastrosTab() {
               Campos de cadastros
             </h2>
             <p className="texto-apoio">
-              Campos marcados pelo PRD ficam travados como ativos e obrigatórios.
+              Campos obrigatórios por regra do sistema permanecem ativos e bloqueados.
             </p>
           </div>
           <div className="lista-acoes">
@@ -340,7 +340,7 @@ export function AdminListasCadastrosTab() {
                 titulo: "Regra",
                 renderizar: (c) =>
                   c.travado_prd ? (
-                    <SeloStatus tom="aviso" texto="Travado PRD" />
+                    <SeloStatus tom="aviso" texto="Obrigatório do sistema" />
                   ) : (
                     <SeloStatus tom="neutro" texto="Configurável" />
                   ),

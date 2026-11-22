@@ -142,7 +142,7 @@ export function RepassesTab({
       ) : repasses.length === 0 ? (
         <EstadoTela
           estado="vazio"
-          titulo="Nenhum repasse encontrado"
+          titulo="Ainda não há repasses para o filtro selecionado"
           descricao="Repasses previstos são criados na baixa das cobranças."
         />
       ) : (

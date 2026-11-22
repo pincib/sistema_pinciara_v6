@@ -250,7 +250,7 @@ export function PlacasPage({
   async function criarFaltantes(): Promise<void> {
     try {
       const res = await criarFaltantesPlacasApi();
-      notificar("sucesso", `${res.total} placa(s) criada(s) na fila À Fazer.`);
+      notificar("sucesso", `${res.total} placa(s) criada(s) na fila A fazer.`);
       await carregar();
     } catch (causa) {
       notificar(
@@ -361,7 +361,7 @@ export function PlacasPage({
     },
     {
       chave: "a_fazer",
-      titulo: "À Fazer",
+      titulo: "A fazer",
       cards: quadro.colunas.a_fazer.map(mapearPlacaCard),
     },
     {
@@ -413,11 +413,8 @@ export function PlacasPage({
         <header className="lista-cabecalho" style={{ marginBottom: 16 }}>
           <div>
             <h1 id="titulo-placas" className="titulo-pagina" style={{ margin: 0 }}>
-              Placas e Quadro de Estoque
+              Placas
             </h1>
-            <p className="texto-apoio">
-              Controle de placas em cm, estoque mínimo, movimentação e histórico append-only.
-            </p>
           </div>
           {acoesToolbar}
         </header>
@@ -685,7 +682,7 @@ export function PlacasPage({
                     onChange={(e) => setEstadoInicial(e.target.value as "estoque" | "a_fazer")}
                   >
                     <option value="estoque">Estoque</option>
-                    <option value="a_fazer">À Fazer</option>
+                    <option value="a_fazer">A fazer</option>
                   </select>
                 )}
               />
@@ -790,9 +787,9 @@ export function PlacasPage({
             {movimentos.map((mv) => (
               <li key={mv.id} style={{ marginBottom: 8 }}>
                 <strong>
-                  {mv.de_estado ?? "início"} -&gt; {mv.para_estado}
+                  {mv.de_estado ?? "início"} para {mv.para_estado}
                 </strong>{" "}
-                ({formatarDataHoraPtBr(mv.criado_em)}){mv.observacao ? ` — ${mv.observacao}` : ""}
+                ({formatarDataHoraPtBr(mv.criado_em)}){mv.observacao ? `: ${mv.observacao}` : ""}
               </li>
             ))}
           </ul>

@@ -21,11 +21,11 @@ type AbaFinanceiro =
   | "apoio";
 
 const PASSOS_GUIA_FINANCEIRO = [
-  "1. Geração mensal: crie as cobranças da competência (operação idempotente — não duplica).",
-  "2. Baixa e encargos: informe a data do pagamento; multa (2%) e juros (1% a.m.) são calculados no servidor.",
-  "3. Repasses: baixas geram repasses previstos (5 dias úteis); autorize e registre a transferência.",
-  "4. Despesas e régua: lance despesas por imóvel (com recobrança opcional) e gere rascunhos simulados da régua.",
-  "5. Grade, razão e fechamento: confira a grade anual, valide o hash do razão e simule antes de fechar o mês.",
+  "Geração mensal: gere as cobranças da competência sem duplicar lançamentos existentes.",
+  "Baixa e encargos: informe a data do pagamento para calcular multa de 2% e juros de 1% ao mês.",
+  "Repasses: baixas geram repasses previstos em 5 dias úteis; autorize e registre a transferência.",
+  "Despesas e régua: lance despesas por imóvel (com recobrança opcional) e gere rascunhos da régua.",
+  "Grade, razão e fechamento: confira a grade anual, verifique o razão e simule antes de fechar o mês.",
 ] as const;
 
 export function FinanceiroPage({ sessao }: { sessao: RespostaSessao }) {
@@ -51,10 +51,6 @@ export function FinanceiroPage({ sessao }: { sessao: RespostaSessao }) {
       <header className="pagina-cabecalho">
         <div>
           <h1 className="pagina-titulo">Financeiro</h1>
-          <p className="pagina-subtitulo">
-            Cobranças mensais, baixas, repasses, despesas, inadimplência, razão contábil e grade
-            anual.
-          </p>
         </div>
         {temPermissaoSessao(sessao, "conciliacao", "ler") ? (
           <Link to="/conciliacao" className="btn btn-secundario">
@@ -66,7 +62,7 @@ export function FinanceiroPage({ sessao }: { sessao: RespostaSessao }) {
       <ComoFunciona
         chaveArmazenamento="financeiro"
         titulo="Do contrato ao repasse"
-        resumo="Resumo operacional das regras financeiras calculadas em centavos no servidor."
+        resumo="Resumo operacional do ciclo financeiro de locação."
         passos={PASSOS_GUIA_FINANCEIRO}
       />
 

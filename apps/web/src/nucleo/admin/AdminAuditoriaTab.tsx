@@ -137,7 +137,7 @@ export function AdminAuditoriaTab() {
 
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 12 }}>
             <span className="texto-apoio">
-              Página {pagina} — {total} registro(s)
+              Página {pagina} · {total} {total === 1 ? "registro" : "registros"}
             </span>
             <div className="lista-acoes">
               <Botao tamanho="sm" disabled={pagina <= 1} onClick={() => void carregar(pagina - 1)}>

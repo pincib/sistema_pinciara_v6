@@ -25,10 +25,6 @@ export function OperacoesPage({ sessao }: { sessao: RespostaSessao }) {
       <header className="pagina-cabecalho">
         <div>
           <h1 className="pagina-titulo">Operações</h1>
-          <p className="pagina-subtitulo">
-            Manutenções com teto de aprovação, vistorias com prazo de 5 dias, seguros D-30, tributos
-            e trocas de titularidade.
-          </p>
         </div>
       </header>
 

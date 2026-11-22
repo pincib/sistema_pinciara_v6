@@ -101,7 +101,7 @@ export function IrrfFeriadosTab() {
     <div style={{ display: "grid", gap: 20 }}>
       <section className="cartao" style={{ display: "grid", gap: 12 }}>
         <h3 style={{ margin: 0, fontSize: 15 }}>Tabela progressiva de IRRF (repasse PF)</h3>
-        {avisoIrrf ? <FaixaPendencia mensagem={`Atenção contábil (P2): ${avisoIrrf}`} /> : null}
+        {avisoIrrf ? <FaixaPendencia mensagem={`Atenção contábil: ${avisoIrrf}`} /> : null}
         <TabelaDados
           legenda="Faixas de IRRF por vigência"
           linhas={faixas}

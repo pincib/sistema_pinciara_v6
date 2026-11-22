@@ -184,7 +184,7 @@ describe("10.5 — Placas (lista, criação em cm, quadro 5 colunas, conflito 40
     // 5 colunas do quadro
     expect(await screen.findByLabelText(/Coluna Mínimo/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Coluna Estoque/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Coluna À Fazer/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Coluna A fazer/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Coluna Utilizadas/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Coluna Manutenção/i)).toBeInTheDocument();
     expect(screen.getByText("PC00001")).toBeInTheDocument();

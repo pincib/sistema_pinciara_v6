@@ -112,7 +112,6 @@ export function ImoveisListPage({ sessao }: { sessao: RespostaSessao }) {
   return (
     <PaginaLista
       titulo="Imóveis"
-      subtitulo="Carteira de imóveis, ficha hub, proprietários e exportação."
       acoes={
         <>
           <Botao
@@ -230,8 +229,15 @@ export function ImoveisListPage({ sessao }: { sessao: RespostaSessao }) {
       ) : itens.length === 0 ? (
         <EstadoTela
           estado="vazio"
-          titulo="Nenhum imóvel encontrado"
+          titulo="Ainda não há imóveis cadastrados"
           descricao="Cadastre um imóvel ou ajuste os filtros da listagem."
+          acao={
+            podeEscrever ? (
+              <Botao variante="secundario" onClick={() => navigate("/cadastros/imoveis/novo")}>
+                Cadastrar imóvel
+              </Botao>
+            ) : undefined
+          }
         />
       ) : (
         <TabelaDados
@@ -267,7 +273,7 @@ export function ImoveisListPage({ sessao }: { sessao: RespostaSessao }) {
                 <div style={{ display: "flex", gap: 6 }}>
                   <SeloStatus
                     tom={i.locado ? "info" : "ok"}
-                    texto={i.locado ? "Locado" : "Livre"}
+                    texto={i.locado ? "Locado" : "Disponível"}
                   />
                   {i.pendente ? <SeloStatus tom="aviso" texto="Pendente" /> : null}
                 </div>

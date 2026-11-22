@@ -205,8 +205,8 @@ export function RazaoFechamentoTab({
             ) : null}
             <div style={{ fontSize: 13, color: "var(--muted)" }}>
               Cobranças: {simulacao.resumo.cobrancas_pagas}/{simulacao.resumo.total_cobrancas} pagas
-              — Repasses transferidos: {simulacao.resumo.repasses_transferidos}/
-              {simulacao.resumo.repasses_total} — Lançamentos no razão:{" "}
+              {" · "}Repasses transferidos: {simulacao.resumo.repasses_transferidos}/
+              {simulacao.resumo.repasses_total} · Lançamentos no razão:{" "}
               {simulacao.resumo.lancamentos_razao}
             </div>
           </div>

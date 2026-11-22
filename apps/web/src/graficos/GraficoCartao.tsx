@@ -138,7 +138,7 @@ export function GraficoCartao<T extends Record<string, string | number>>({
 
       {mostrarTabela && !carregando && dados.length > 0 ? (
         <TabelaDados
-          legenda={`Tabela equivalente — ${titulo}`}
+          legenda={`Tabela equivalente: ${titulo}`}
           linhas={dados as T[]}
           obterId={(linha) => `${tituloId}-${dados.indexOf(linha)}`}
           colunas={colunasTabela.map((c) => ({

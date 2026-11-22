@@ -176,8 +176,8 @@ export function VitrineDesignPage() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
       <PaginaLista
-        titulo="Sistema de Design — Plataforma Pinciara"
-        subtitulo="Biblioteca de componentes oficiais nos temas claro e escuro."
+        titulo="Sistema de Design"
+        subtitulo="Componentes da Plataforma Pinciara nos temas claro e escuro."
         pendencia={{
           mensagem: "Hoje: 2 leads aguardando 1º contato dentro do SLA de 1 hora.",
         }}
@@ -291,14 +291,14 @@ export function VitrineDesignPage() {
 
       <section className="cartao" aria-labelledby="sec-kanban">
         <h2 id="sec-kanban" className="form-secao-titulo">
-          Kanban Base (arrastar + seletor acessível por teclado)
+          Quadro Kanban (arrastar e seletor por teclado)
         </h2>
         <KanbanBase colunas={colunasKanban} onMover={moverCardKanban} />
       </section>
 
       <section className="cartao" aria-labelledby="sec-arvore">
         <h2 id="sec-arvore" className="form-secao-titulo">
-          Árvore Hierárquica
+          Árvore hierárquica
         </h2>
         <Arvore
           titulo="Árvore de documentos de exemplo"
