@@ -331,7 +331,7 @@ function mockOperacoes(handlers?: {
   });
 }
 
-describe("10.10 — Operações (manutenção c/ bloqueio teto, vistoria c/ contagem contestação, seguros, tributos CSV, trocas)", () => {
+describe("Operações: manutenção, vistorias, seguros, tributos e trocas", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();

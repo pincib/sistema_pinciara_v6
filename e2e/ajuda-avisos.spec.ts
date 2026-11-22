@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("10.14 — Ajuda e Avisos desktop 1280 px", () => {
+test.describe("Ajuda e avisos desktop 1280 px", () => {
   test("Guia do contrato ao repasse, página de avisos com sino, ajuda recolhível e Axe claro/escuro", async ({
     page,
   }) => {

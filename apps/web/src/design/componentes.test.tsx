@@ -20,7 +20,7 @@ function listarArquivosCodigo(diretorio: string): string[] {
   return saida;
 }
 
-describe("10.1 — Design System (DESIGN §5, /design, anti-emoji e estados)", () => {
+describe("Design System e componentes base", () => {
   beforeEach(() => {
     localStorage.clear();
     delete document.documentElement.dataset.theme;

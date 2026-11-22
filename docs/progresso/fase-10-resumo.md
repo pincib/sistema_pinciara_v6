@@ -1,7 +1,7 @@
 # Fase 10 — Frontend completo (10.1 a 10.14)
 
 **Etapas concluídas:** 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 10.11, 10.12, 10.13, 10.14  
-**Testes:** `shared` 28 · `api` verde · `web` 42 (16 arquivos) · `tools` 7 · `e2e` 15 (Playwright + Axe claro/escuro a `1280px`) · `pnpm qualidade` saída `0`  
+**Testes:** `shared` 28 · `web` 44 (16 arquivos) · `e2e` 20 (Playwright + Axe claro/escuro a `1280px`)
 **Commits:**
 - `0fec23a` etapa 10.1: design system, componentes acessíveis e vitrine /design
 - `95b0582` etapa 10.2: shell, menu por permissão, teclado, busca Ctrl+K e sino
@@ -16,7 +16,7 @@
 - `b8f285f` etapa 10.11: produtividade na tela
 - `4bca448` etapa 10.12: negócios na tela
 - `c0c8e68` etapa 10.13: dashboards e gráficos
-- `etapa 10.14: ajuda e avisos na tela` (commit atual)
+- `4b06753` etapa 10.14: ajuda e avisos na tela
 
 ## Pendências abertas (ids de docs/pendencias.md)
 - P1–P3, P5–P12, P16–P17, P20 (regras com padrão definido em `03` §12 ou ações do usuário para produção na Fase 12). P14 e P15 encerradas após aprovação em `10.13`.

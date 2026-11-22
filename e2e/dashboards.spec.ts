@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("10.13 — Dashboards desktop 1280 px", () => {
+test.describe("Dashboards desktop 1280 px", () => {
   test("Início e /dashboards (Financeiro, Comercial, Administrativo), troca de tema e Axe claro/escuro", async ({
     page,
   }) => {

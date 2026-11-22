@@ -385,7 +385,7 @@ function mockFinanceiroBase(handlers?: {
   });
 }
 
-describe("10.7 — Financeiro (baixa c/ encargos backend, régua simulada, razão/fechamento, grade, guia)", () => {
+describe("Financeiro: cobranças, baixas, régua, razão, fechamento e grade", () => {
   afterEach(() => {
     localStorage.clear();
     cleanup();

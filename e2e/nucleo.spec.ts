@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("10.3 — Núcleo desktop 1280 px", () => {
+test.describe("Núcleo desktop 1280 px", () => {
   test("login com erro genérico, troca obrigatória de senha e administração acessível nos 2 temas", async ({
     page,
   }) => {

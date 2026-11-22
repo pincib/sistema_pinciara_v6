@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("10.8 — Conciliação e Integrações desktop 1280 px", () => {
+test.describe("Conciliação e integrações desktop 1280 px", () => {
   test("conciliação CNAB/OFX, resolução com justificativa, integrações Desligado e Axe claro/escuro", async ({
     page,
   }) => {

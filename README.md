@@ -73,11 +73,11 @@ Execute em dois terminais na raiz do repositório:
    pnpm --filter @pinciara/web build && pnpm --filter @pinciara/web preview
    ```
 
-### O que já está visível no navegador agora
+### O que está disponível no navegador
 
-- `http://localhost:5173/login` e `http://localhost:5173/` — autenticação com sessão `httpOnly` + CSRF, shell desktop (≥ 1280 px) com menu por perfil/módulo, busca global (`Ctrl+K`), sino de avisos e painel Início.
-- `http://localhost:5173/design` e `/design/shell` — vitrine interativa do Design System (`TabelaDados`, `CartaoKpi`, `SeloStatus`, `KanbanBase`, `Arvore`, `FormGrade`, `Drawer 440 px`, `ConfirmacaoDialog`, `FaixaDesligado`, `EstadoTela` e `Toast`).
-- **28 páginas operacionais implementadas** cobrindo Administração/Núcleo, Cadastros (Imóveis, Pessoas, Edifícios, Importação, Pendentes), Placas, Contratos, Financeiro, Conciliação, Integrações, Comercial, Operações, Produtividade (Kanban, Agenda, Notas Tiptap, Tabelas Livres), Negócios, Dashboards e Ajuda/Avisos.
+- `/login` e `/`: autenticação com sessão `httpOnly` + CSRF, navegação desktop (≥ 1280 px) filtrada por perfil e módulo, busca global (`Ctrl+K`), avisos e painel inicial.
+- `/design` e `/design/shell`: vitrine dos componentes do sistema nos temas claro e escuro.
+- Telas dos módulos: Administração, Cadastros (Imóveis, Pessoas, Edifícios, Importação CSV, Pendentes), Placas, Contratos, Financeiro, Conciliação, Integrações, Comercial, Operações, Produtividade (Kanban, Agenda, Notas e Tabelas livres), Negócios, Dashboards, Ajuda e Avisos.
 
 ## Comandos principais
 

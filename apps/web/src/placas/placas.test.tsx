@@ -28,7 +28,7 @@ function sessaoGestor(): RespostaSessao {
   };
 }
 
-describe("10.5 — Placas (lista, criação em cm, quadro 5 colunas, conflito 409, mínimos, criar faltantes e histórico)", () => {
+describe("Placas: quadro de estoque, mínimos e histórico", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("10.7 — Financeiro desktop 1280 px", () => {
+test.describe("Financeiro desktop 1280 px", () => {
   test("baixa com encargos do backend, régua simulada, grade e Axe claro/escuro", async ({
     page,
   }) => {

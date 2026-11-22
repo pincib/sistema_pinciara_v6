@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("10.11 — Produtividade desktop 1280 px", () => {
+test.describe("Produtividade desktop 1280 px", () => {
   test("kanban, agenda, notas Tiptap, tabelas livres e Axe claro/escuro", async ({ page }) => {
     const hoje = new Date().toISOString().slice(0, 10);
 

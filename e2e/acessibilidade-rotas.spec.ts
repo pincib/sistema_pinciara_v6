@@ -603,7 +603,7 @@ async function auditarRota(page: Page, rota: string, esquema: "light" | "dark"):
   }
 }
 
-test.describe("11.2 — Varredura completa de acessibilidade em todas as rotas", () => {
+test.describe("Acessibilidade em todas as rotas", () => {
   test("login, /design e /design/shell passam sem violações em claro e escuro", async ({
     page,
   }) => {

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("10.10 — Operações desktop 1280 px", () => {
+test.describe("Operações desktop 1280 px", () => {
   test("manutenções, vistorias, seguros, tributos, trocas e Axe claro/escuro", async ({ page }) => {
     const em4Dias = new Date(Date.now() + 4 * 86_400_000).toISOString().slice(0, 10);
 

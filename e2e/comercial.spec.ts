@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("10.9 — Comercial desktop 1280 px", () => {
+test.describe("Comercial desktop 1280 px", () => {
   test("funil Kanban, ficha do lead, WhatsApp sem envio automático e Axe claro/escuro", async ({
     page,
   }) => {

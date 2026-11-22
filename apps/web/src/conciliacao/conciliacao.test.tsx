@@ -31,7 +31,7 @@ function sessaoPerfil(perfil: "gestor" | "financeiro"): RespostaSessao {
   };
 }
 
-describe("10.8 — Conciliação CNAB/OFX e Integrações desligadas", () => {
+describe("Conciliação bancária e integrações", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();

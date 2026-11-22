@@ -284,7 +284,7 @@ function criarMockComercial(handlers?: {
   });
 }
 
-describe("10.9 — Comercial (funil Kanban, P10 corretor próprio, perdido com motivo, ficha + WhatsApp, inválidos, rodízio)", () => {
+describe("Comercial: funil, ficha do lead, inválidos e rodízio", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();

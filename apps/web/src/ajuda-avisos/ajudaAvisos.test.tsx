@@ -174,7 +174,7 @@ function stubAjudaAvisos(opts?: {
   });
 }
 
-describe("10.14 — Ajuda e avisos na tela (Guia com exemplo do backend, Glossário, Avisos, Sino e ComoFunciona em Contratos)", () => {
+describe("Ajuda e avisos", () => {
   afterEach(() => {
     cleanup();
     localStorage.clear();

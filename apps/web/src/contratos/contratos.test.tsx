@@ -28,7 +28,7 @@ function sessaoGestor(): RespostaSessao {
   };
 }
 
-describe("10.6 — Contratos e garantias (100% inquilinos, ficha, garantia pendente, reajuste 60d + carta PDF, rescisão simulada)", () => {
+describe("Contratos, garantias, reajustes e rescisão", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();

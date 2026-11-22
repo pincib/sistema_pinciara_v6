@@ -41,7 +41,7 @@ function sessaoBase(parcial: Partial<RespostaSessao> = {}): RespostaSessao {
   };
 }
 
-describe("10.3 — Núcleo (login, troca obrigatória, admin usuários/matriz/módulos/auditoria/campos/listas/lixeira)", () => {
+describe("Núcleo: autenticação e administração", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();

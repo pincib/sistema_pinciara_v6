@@ -241,7 +241,7 @@ function mockProdutividade(handlers?: {
   });
 }
 
-describe("10.11 — Produtividade (Kanban tarefas, Agenda semana/mês/dia + ICS, Notas Tiptap + árvore, Tabelas livres + prévia CSV)", () => {
+describe("Produtividade: kanban, agenda, notas e tabelas livres", () => {
   beforeAll(async () => {
     await import("./ProdutividadePage.js");
   });

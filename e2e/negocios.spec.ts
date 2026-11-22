@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("10.12 — Negócios desktop 1280 px", () => {
+test.describe("Negócios desktop 1280 px", () => {
   test("atualização bimestral 4 colunas, confirmação retirado, WhatsApp proprietário, placas e Axe claro/escuro", async ({
     page,
   }) => {

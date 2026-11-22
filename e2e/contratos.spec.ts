@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("10.6 — Contratos desktop 1280 px", () => {
+test.describe("Contratos desktop 1280 px", () => {
   test("ficha do contrato, projeção 60 dias, simulação de rescisão e Axe claro/escuro", async ({
     page,
   }) => {

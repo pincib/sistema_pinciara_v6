@@ -143,7 +143,7 @@ function mockIndicadores(onCall?: (url: string) => void) {
   });
 }
 
-describe("10.13 — Dashboards (Início por perfil, Financeiro/Comercial/Administrativo, Recharts c/ tokens, tabela + CSV)", () => {
+describe("Dashboards e painel inicial", () => {
   beforeAll(async () => {
     await Promise.all([import("./InicioPage.js"), import("./DashboardsPage.js")]);
   }, 15000);

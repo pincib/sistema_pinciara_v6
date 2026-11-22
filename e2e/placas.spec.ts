@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("10.5 — Placas desktop 1280 px", () => {
+test.describe("Placas desktop 1280 px", () => {
   test("quadro 5 colunas, criação de placa em cm e Axe claro/escuro sem rolagem horizontal", async ({
     page,
   }) => {

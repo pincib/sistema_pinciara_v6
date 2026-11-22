@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("10.4 — Cadastros desktop 1280 px", () => {
+test.describe("Cadastros desktop 1280 px", () => {
   test("cria imóvel com proprietário inline 100%, navega na ficha hub e passa no axe claro/escuro", async ({
     page,
   }) => {

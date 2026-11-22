@@ -42,7 +42,7 @@ function sessaoGestor(modulosOverride?: string[]): RespostaSessao {
   };
 }
 
-describe("10.4 — Cadastros (imóveis, ficha hub, inline proprietário 100%, pessoas 6 papéis, edifícios, importação CSV, pendentes)", () => {
+describe("Cadastros: imóveis, pessoas, edifícios, importação e pendentes", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();

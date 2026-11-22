@@ -171,7 +171,7 @@ function stubFetchNegocios(opts?: {
   });
 }
 
-describe("10.12 — Negócios (Atualização bimestral 4 colunas, conflito 409, retirado com impacto, proprietário + WhatsApp e placas)", () => {
+describe("Negócios: atualização bimestral e quadro de placas", () => {
   beforeAll(async () => {
     await import("./NegociosPage.js");
   });

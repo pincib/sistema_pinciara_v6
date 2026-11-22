@@ -33,7 +33,7 @@ function criarSessaoTeste(parcial: Partial<RespostaSessao> = {}): RespostaSessao
   };
 }
 
-describe("10.2 — Shell (menu por permissão/módulo, teclado, Mais, Ctrl+K mascarado, migalhas, sino)", () => {
+describe("Navegação principal, busca global e avisos", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
