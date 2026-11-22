@@ -63,16 +63,8 @@ export class AuthService {
         nivel: "warn",
         mensagem: "falha_login",
         ...(usuario ? { usuario_id: usuario.id } : {}),
-        detalhe: { ip: entrada.ip },
-      });
-      await this.auditoria.registrar(db, {
-        usuarioId: usuario?.id ?? null,
-        ip: entrada.ip,
-        acao: "falha_login",
-        entidade: "sessao",
-        entidadeId: usuario?.id ?? null,
-        antes: null,
-        depois: {
+        detalhe: {
+          ip: entrada.ip,
           email: emailLower,
           motivo: !usuario ? "inexistente" : !usuario.ativo ? "inativo" : "senha_invalida",
         },

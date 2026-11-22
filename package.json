@@ -11,6 +11,7 @@
     "test:e2e": "playwright test",
     "test:e2e:reais": "playwright test --config=playwright.reais.config.ts",
     "check:float": "node tools/check-no-float.ts",
+    "check:schema": "pnpm --filter @pinciara/api exec tsx ../../tools/verificar-schema.ts",
     "qualidade": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:float",
     "db:criar-teste": "node tools/db-criar-teste.ts",
     "db:testar-conexao": "node tools/db-testar-conexao.ts",

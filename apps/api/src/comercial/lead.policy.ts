@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { DominioErro, type PerfilUsuario } from "@pinciara/shared";
-import { sql, type Transaction } from "kysely";
+import type { Transaction } from "kysely";
 import type { BancoDados } from "../../db/types.js";
 import type { AtorAuditoria } from "../nucleo/auditoria/auditoria.service.js";
 import type { RequisicaoAutenticada } from "../nucleo/auth/sessao.guard.js";
@@ -30,7 +30,7 @@ export function podeEscreverNoLead(params: {
     return true;
   }
   if (!params.usuarioId) {
-    return true;
+    return false;
   }
   if (params.leadCorretorId === null) {
     return true;
@@ -44,30 +44,17 @@ export class LeadPolicy {
 
   async listarCorretoresDoUsuario(
     usuarioId: number,
-    email: string | null | undefined,
+    _email: string | null | undefined,
     tx: Transaction<BancoDados>,
   ): Promise<number[]> {
-    const emailLower = email?.trim().toLowerCase() ?? "";
     const rows = await tx
       .selectFrom("pessoas as p")
       .innerJoin("pessoa_papeis as pp", "pp.pessoa_id", "p.id")
-      .leftJoin("pessoa_corretor as pc", "pc.pessoa_id", "p.id")
+      .innerJoin("pessoa_corretor as pc", "pc.pessoa_id", "p.id")
       .select("p.id")
       .where("pp.papel", "=", "corretor")
       .where("p.deletado_em", "is", null)
-      .where((eb) =>
-        eb.or([
-          eb("pc.usuario_id", "=", usuarioId),
-          ...(emailLower
-            ? [
-                eb.and([
-                  eb("pc.usuario_id", "is", null),
-                  eb(sql<string>`lower(coalesce(p.email, ''))`, "=", emailLower),
-                ]),
-              ]
-            : []),
-        ]),
-      )
+      .where("pc.usuario_id", "=", usuarioId)
       .execute();
 
     return rows.map((r) => r.id);
@@ -78,10 +65,6 @@ export class LeadPolicy {
     leadCorretorId: number | null,
     tx: Transaction<BancoDados>,
   ): Promise<void> {
-    if (!ator.usuarioId && !ator.perfil) {
-      return;
-    }
-
     const podeGerenciar =
       ator.perfil === "gestor" ||
       (ator.perfil

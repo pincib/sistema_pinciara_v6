@@ -194,9 +194,9 @@ export function ProprietarioNegociosPainel({
       </div>
 
       <section className="cartao" aria-label="Imóveis inativos para reativação">
-        <h3 style={{ margin: "0 0 8px", fontSize: 14 }}>
+        <h2 style={{ margin: "0 0 8px", fontSize: 14 }}>
           Imóveis inativos do proprietário ({cartao.imoveis_inativos.length})
-        </h3>
+        </h2>
         {cartao.imoveis_inativos.length === 0 ? (
           <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>
             Nenhum imóvel inativo pendente de reativação.
@@ -212,8 +212,8 @@ export function ProprietarioNegociosPainel({
                   alignItems: "center",
                   gap: 8,
                   padding: "6px 8px",
-                  border: "1px solid var(--borda)",
-                  borderRadius: "var(--raio-sm)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "var(--radius)",
                   fontSize: 13,
                 }}
               >
@@ -242,12 +242,18 @@ export function ProprietarioNegociosPainel({
         aria-label="Contato via WhatsApp"
         style={{ display: "grid", gap: 10 }}
       >
-        <h3 style={{ margin: 0, fontSize: 14 }}>Mensagem pronta e link WhatsApp</h3>
+        <h2 style={{ margin: 0, fontSize: 14 }}>Mensagem pronta e link WhatsApp</h2>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           <CampoForm
             rotulo="DDI"
             renderControle={({ id }) => (
-              <input id={id} type="text" value={ddi} onChange={(e) => setDdi(e.target.value)} />
+              <input
+                id={id}
+                type="text"
+                className="campo-input"
+                value={ddi}
+                onChange={(e) => setDdi(e.target.value)}
+              />
             )}
           />
           <CampoForm
@@ -256,6 +262,7 @@ export function ProprietarioNegociosPainel({
               <input
                 id={id}
                 type="text"
+                className="campo-input"
                 placeholder="Ex.: 21"
                 value={ddd}
                 onChange={(e) => setDdd(e.target.value)}
@@ -269,6 +276,7 @@ export function ProprietarioNegociosPainel({
           renderControle={({ id }) => (
             <textarea
               id={id}
+              className="campo-textarea"
               rows={3}
               value={mensagemTexto}
               onChange={(e) => setMensagemTexto(e.target.value)}
@@ -301,8 +309,8 @@ export function ProprietarioNegociosPainel({
           <div
             style={{
               padding: 10,
-              border: "1px solid var(--borda)",
-              borderRadius: "var(--raio-sm)",
+              border: "1px solid var(--border)",
+              borderRadius: "var(--radius)",
               display: "grid",
               gap: 6,
               fontSize: 13,
@@ -345,15 +353,16 @@ export function ProprietarioNegociosPainel({
           aria-label="Modelo padrão da equipe"
           style={{ display: "grid", gap: 10 }}
         >
-          <h3 style={{ margin: 0, fontSize: 14 }}>
+          <h2 style={{ margin: 0, fontSize: 14 }}>
             Modelo padrão da atualização bimestral (v{modelo.versao})
-          </h3>
+          </h2>
           <CampoForm
             rotulo="Texto padrão (suporta {{nome}})"
             linhaCheia
             renderControle={({ id }) => (
               <textarea
                 id={id}
+                className="campo-textarea"
                 rows={3}
                 value={modeloEdicao}
                 onChange={(e) => setModeloEdicao(e.target.value)}

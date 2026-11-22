@@ -3,6 +3,7 @@ import { mascararCpfCnpj } from "@pinciara/shared";
 import { type Kysely, sql } from "kysely";
 import type { BancoDados } from "../../../db/types.js";
 import { ExportacoesService } from "../../nucleo/exportacoes/exportacoes.service.js";
+import { escaparLike } from "../../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
 
 const LIMITE_EXPORTACAO = 5000;
@@ -48,11 +49,11 @@ export class CadastrosExportacaoProvider implements OnModuleInit {
           q = q.where("pendente", "=", filtros.pendente);
         }
         if (filtros.q) {
-          const padrao = `%${filtros.q.toLowerCase()}%`;
+          const padrao = `%${escaparLike(filtros.q.toLowerCase())}%`;
           q = q.where((eb) =>
             eb.or([
-              eb(sql<boolean>`lower(codigo) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(nome) LIKE ${padrao}`, "=", true),
+              eb(sql<boolean>`lower(codigo) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(nome) LIKE ${padrao} ESCAPE '\\'`, "=", true),
             ]),
           );
         }
@@ -105,12 +106,12 @@ export class CadastrosExportacaoProvider implements OnModuleInit {
           q = q.where("pendente", "=", filtros.pendente);
         }
         if (filtros.q) {
-          const padrao = `%${filtros.q.toLowerCase()}%`;
+          const padrao = `%${escaparLike(filtros.q.toLowerCase())}%`;
           q = q.where((eb) =>
             eb.or([
-              eb(sql<boolean>`lower(codigo) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(logradouro) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(cidade) LIKE ${padrao}`, "=", true),
+              eb(sql<boolean>`lower(codigo) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(logradouro) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(cidade) LIKE ${padrao} ESCAPE '\\'`, "=", true),
             ]),
           );
         }

@@ -6,6 +6,7 @@
   --surface: #ffffff;
   --surface-2: #eef3f8;
   --border: #d0d3da;
+  --border-controle: #768196;
   --text: #001233;
   --muted: #5c677d;
 
@@ -62,6 +63,7 @@
     --surface: #001845;
     --surface-2: #0b2350;
     --border: #33415c;
+    --border-controle: #6c82a8;
     --text: #caf0f8;
     --muted: #979dac;
 
@@ -108,6 +110,7 @@
   --surface: #001845;
   --surface-2: #0b2350;
   --border: #33415c;
+  --border-controle: #6c82a8;
   --text: #caf0f8;
   --muted: #979dac;
 

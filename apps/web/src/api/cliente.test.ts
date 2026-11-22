@@ -1,9 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { definirTokenCsrf, type ErroApiCliente, obterTokenCsrf, requisitarApi } from "./cliente.js";
+import {
+  definirTokenCsrf,
+  type ErroApiCliente,
+  obterTokenCsrf,
+  registrarHandlerNaoAutenticado,
+  requisitarApi,
+} from "./cliente.js";
 
 describe("cliente HTTP tipado", () => {
   afterEach(() => {
     definirTokenCsrf(null);
+    registrarHandlerNaoAutenticado(null);
     vi.restoreAllMocks();
   });
 
@@ -53,5 +60,42 @@ describe("cliente HTTP tipado", () => {
       campos: { nome: "Obrigatório" },
       correlacao: "corr-1",
     } satisfies Partial<ErroApiCliente>);
+  });
+
+  it("A-7.2: trata resposta HTML não-JSON (502) sem SyntaxError e dispara handler global em 401", async () => {
+    definirTokenCsrf("csrf-ativo");
+    const on401 = vi.fn();
+    registrarHandlerNaoAutenticado(on401);
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response("<html><body>502 Bad Gateway</body></html>", {
+          status: 502,
+          headers: { "Content-Type": "text/html" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ erro: { codigo: "NAO_AUTENTICADO", mensagem: "Sessão expirada" } }),
+          { status: 401, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(requisitarApi("/imoveis")).rejects.toMatchObject({
+      name: "ErroApiCliente",
+      status: 502,
+      codigo: "DESCONHECIDO",
+    } satisfies Partial<ErroApiCliente>);
+    expect(on401).not.toHaveBeenCalled();
+
+    await expect(requisitarApi("/imoveis")).rejects.toMatchObject({
+      name: "ErroApiCliente",
+      status: 401,
+      codigo: "NAO_AUTENTICADO",
+    } satisfies Partial<ErroApiCliente>);
+    expect(on401).toHaveBeenCalledTimes(1);
+    expect(obterTokenCsrf()).toBeNull();
   });
 });

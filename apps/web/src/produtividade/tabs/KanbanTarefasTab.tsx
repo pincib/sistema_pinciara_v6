@@ -60,7 +60,13 @@ export function KanbanTarefasTab({ podeEscrever }: { podeEscrever: boolean }) {
   }, [quadroId]);
 
   useEffect(() => {
-    void carregar();
+    const controller = new AbortController();
+    void carregar().catch(() => {
+      if (controller.signal.aborted) {
+        return;
+      }
+    });
+    return () => controller.abort();
   }, [carregar]);
 
   async function criarQuadroPadrao() {
@@ -94,10 +100,17 @@ export function KanbanTarefasTab({ podeEscrever }: { podeEscrever: boolean }) {
       notificar("sucesso", "Tarefa movida.");
       await carregar();
     } catch (causa) {
-      notificar(
-        "erro",
-        causa instanceof ErroApiCliente ? causa.message : "Conflito ao mover tarefa.",
-      );
+      if (causa instanceof ErroApiCliente && causa.status === 409) {
+        notificar(
+          "erro",
+          "Este cartão foi alterado por outro usuário. Recarregando quadro atualizado.",
+        );
+      } else {
+        notificar(
+          "erro",
+          causa instanceof ErroApiCliente ? causa.message : "Conflito ao mover tarefa.",
+        );
+      }
       await carregar();
     }
   }

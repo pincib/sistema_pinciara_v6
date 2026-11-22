@@ -965,6 +965,7 @@ export interface KanbanQuadrosTabela {
   tipo: "tarefas" | "funil_interno" | "geral";
   imovel_id: number | null;
   criado_por: number | null;
+  deletado_em: Date | null;
   criado_em: Generated<Date>;
   atualizado_em: Generated<Date>;
 }
@@ -990,6 +991,7 @@ export interface KanbanCardsTabela {
   prioridade: "baixa" | "media" | "alta" | "urgente";
   imovel_id: number | null;
   lead_id: number | null;
+  contrato_id: number | null;
   motivo_perda: string | null;
   posicao: bigint;
   versao: Generated<number>;

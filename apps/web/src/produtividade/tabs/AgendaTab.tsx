@@ -8,7 +8,15 @@ import {
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ErroApiCliente } from "../../api/cliente.js";
 import { formatarDataHoraPtBr } from "../../design/formatadores.js";
-import { Botao, CampoForm, Drawer, EstadoTela, SeloStatus, useToast } from "../../design/index.js";
+import {
+  Botao,
+  CampoForm,
+  ConfirmacaoDialog,
+  Drawer,
+  EstadoTela,
+  SeloStatus,
+  useToast,
+} from "../../design/index.js";
 import {
   type AgendaEventoDto,
   criarAgendaEventoApi,
@@ -28,27 +36,38 @@ export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
   const [erro, setErro] = useState<string | null>(null);
 
   const [drawerNovo, setDrawerNovo] = useState(false);
+  const [eventoExcluir, setEventoExcluir] = useState<AgendaEventoDto | null>(null);
   const [titulo, setTitulo] = useState("");
   const [inicio, setInicio] = useState(`${hoje}T09:00`);
   const [fim, setFim] = useState(`${hoje}T10:00`);
   const [visibilidade, setVisibilidade] = useState<VisibilidadeAgenda>("privado");
   const [recorrencia, setRecorrencia] = useState<RegraRecorrenciaAgenda | "">("");
 
-  const carregar = useCallback(async () => {
+  const carregar = useCallback(async (signal?: AbortSignal) => {
     setCarregando(true);
     setErro(null);
     try {
       const res = await listarAgendaApi();
+      if (signal?.aborted) {
+        return;
+      }
       setEventos(res.dados);
     } catch (causa) {
+      if (signal?.aborted) {
+        return;
+      }
       setErro(causa instanceof ErroApiCliente ? causa.message : "Erro ao carregar agenda.");
     } finally {
-      setCarregando(false);
+      if (!signal?.aborted) {
+        setCarregando(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    void carregar();
+    const controller = new AbortController();
+    void carregar(controller.signal);
+    return () => controller.abort();
   }, [carregar]);
 
   async function criarEvento(e: FormEvent) {
@@ -91,7 +110,15 @@ export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
     if (visao === "mes") {
       return dt.slice(0, 7) === dataBase.slice(0, 7);
     }
-    return true;
+    const baseUtc = new Date(`${dataBase}T12:00:00Z`);
+    const diaSemana = baseUtc.getUTCDay();
+    const inicioSemana = new Date(baseUtc.getTime() - diaSemana * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const fimSemana = new Date(baseUtc.getTime() + (6 - diaSemana) * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    return dt >= inicioSemana && dt <= fimSemana;
   });
 
   return (
@@ -198,11 +225,7 @@ export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
               >
                 <span>Origem: {ev.origem}</span>
                 {podeEscrever && ev.origem === "manual" ? (
-                  <Botao
-                    tamanho="sm"
-                    variante="perigo"
-                    onClick={() => void removerAgendaEventoApi(ev.id).then(carregar)}
-                  >
+                  <Botao tamanho="sm" variante="perigo" onClick={() => setEventoExcluir(ev)}>
                     Excluir
                   </Botao>
                 ) : null}
@@ -211,6 +234,33 @@ export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
           ))}
         </div>
       )}
+
+      <ConfirmacaoDialog
+        aberto={eventoExcluir !== null}
+        titulo="Excluir compromisso"
+        mensagem={`Deseja excluir "${eventoExcluir?.titulo ?? ""}" da agenda?`}
+        textoConfirmar="Excluir"
+        destrutiva
+        onCancelar={() => setEventoExcluir(null)}
+        onConfirmar={() => {
+          const alvo = eventoExcluir;
+          setEventoExcluir(null);
+          if (!alvo) {
+            return;
+          }
+          void removerAgendaEventoApi(alvo.id)
+            .then(() => {
+              notificar("sucesso", "Compromisso removido.");
+              return carregar();
+            })
+            .catch((causa: unknown) =>
+              notificar(
+                "erro",
+                causa instanceof ErroApiCliente ? causa.message : "Erro ao excluir evento.",
+              ),
+            );
+        }}
+      />
 
       <Drawer
         aberto={drawerNovo}

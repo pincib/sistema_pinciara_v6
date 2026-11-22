@@ -75,9 +75,9 @@ Execute em dois terminais na raiz do repositório:
 
 ### O que já está visível no navegador agora
 
-- `http://localhost:5173/` — página base da etapa inicial (`Tema claro` / `Tema escuro`).
-- `http://localhost:5173/design` — vitrine interativa completa do Design System (`TabelaDados`, `CartaoKpi`, `SeloStatus`, `KanbanBase`, `Arvore`, `FormGrade`, `Drawer 440 px`, `ConfirmacaoDialog`, `FaixaDesligado`, os 4 `EstadoTela` e `Toast`).
-- As telas operacionais dos módulos (login, shell com menus, Cadastros, Comercial, Contratos, Financeiro, Operações, Produtividade, Negócios, Dashboards e Ajuda) estão em construção na Fase 10 (`10.2` a `10.14`); todo o backend REST (`/api/v1/...`) já está ativo e funcional quando a API está ligada.
+- `http://localhost:5173/login` e `http://localhost:5173/` — autenticação com sessão `httpOnly` + CSRF, shell desktop (≥ 1280 px) com menu por perfil/módulo, busca global (`Ctrl+K`), sino de avisos e painel Início.
+- `http://localhost:5173/design` e `/design/shell` — vitrine interativa do Design System (`TabelaDados`, `CartaoKpi`, `SeloStatus`, `KanbanBase`, `Arvore`, `FormGrade`, `Drawer 440 px`, `ConfirmacaoDialog`, `FaixaDesligado`, `EstadoTela` e `Toast`).
+- **28 páginas operacionais implementadas** cobrindo Administração/Núcleo, Cadastros (Imóveis, Pessoas, Edifícios, Importação, Pendentes), Placas, Contratos, Financeiro, Conciliação, Integrações, Comercial, Operações, Produtividade (Kanban, Agenda, Notas Tiptap, Tabelas Livres), Negócios, Dashboards e Ajuda/Avisos.
 
 ## Comandos principais
 

@@ -3,6 +3,7 @@ import { type Kysely, sql } from "kysely";
 import type { BancoDados } from "../../../db/types.js";
 import { BuscaService } from "../../nucleo/busca/busca.service.js";
 import { LixeiraService } from "../../nucleo/lixeira/lixeira.registry.js";
+import { escaparLike } from "../../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
 import {
   contarDeletadosTabela,
@@ -102,17 +103,17 @@ export class PessoaLixeiraBuscaProvider implements OnModuleInit {
         if (!this.db) {
           return [];
         }
-        const padrao = `%${termo.toLowerCase()}%`;
+        const padrao = `%${escaparLike(termo.toLowerCase())}%`;
         const rows = await this.db
           .selectFrom("pessoas")
           .select(["id", "codigo", "nome", "cpf_cnpj", "papel_principal", "pendente"])
           .where("deletado_em", "is", null)
           .where((eb) =>
             eb.or([
-              eb(sql<boolean>`lower(codigo) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(nome) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`coalesce(cpf_cnpj, '') LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(coalesce(email, '')) LIKE ${padrao}`, "=", true),
+              eb(sql<boolean>`lower(codigo) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(nome) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`coalesce(cpf_cnpj, '') LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(coalesce(email, '')) LIKE ${padrao} ESCAPE '\\'`, "=", true),
             ]),
           )
           .orderBy("id", "desc")

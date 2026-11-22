@@ -4,6 +4,7 @@ import {
   DominioErro,
   dataHojeSaoPaulo,
   extrairCompetencia,
+  ultimoDiaDoMes,
 } from "@pinciara/shared";
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { BancoDados } from "../../../db/types.js";
@@ -109,6 +110,58 @@ export class FechamentosService {
       .where("competencia", "=", competencia)
       .executeTakeFirst();
 
+    const [anoStr, mesStr] = competencia.split("-");
+    const anoNum = Number.parseInt(anoStr ?? "0", 10);
+    const mesNum = Number.parseInt(mesStr ?? "1", 10);
+    const primeiroDiaComp = `${competencia}-01`;
+    const ultimoDiaComp = `${competencia}-${String(ultimoDiaDoMes(anoNum, mesNum)).padStart(2, "0")}`;
+
+    const repassesVencidosRes = await sql<{ total: number }>`
+      SELECT count(*)::int AS total
+      FROM public.repasses r
+      JOIN public.cobrancas cb ON cb.id = r.cobranca_id
+      WHERE cb.competencia = ${competencia}
+        AND r.status IN ('previsto', 'autorizado')
+        AND r.previsto_para < ${hojeIso}::date
+    `.execute(conn);
+
+    const contratosSemCobrancaRes = await sql<{ total: number }>`
+      SELECT count(*)::int AS total
+      FROM public.contratos ct
+      WHERE ct.status = 'ativo'
+        AND ct.deletado_em IS NULL
+        AND ct.inicio <= ${ultimoDiaComp}::date
+        AND (ct.fim IS NULL OR ct.fim >= ${primeiroDiaComp}::date)
+        AND NOT EXISTS (
+          SELECT 1 FROM public.cobrancas cb
+          WHERE cb.contrato_id = ct.id AND cb.competencia = ${competencia}
+        )
+    `.execute(conn);
+
+    const cobrancasContratoEncerradoRes = await sql<{ total: number }>`
+      SELECT count(*)::int AS total
+      FROM public.cobrancas cb
+      JOIN public.contratos ct ON ct.id = cb.contrato_id
+      WHERE cb.competencia = ${competencia}
+        AND cb.status IN ('aberta', 'atrasada')
+        AND ct.status IN ('encerrado', 'rescindido')
+    `.execute(conn);
+
+    const somaBaixasRes = await sql<{ total: bigint }>`
+      SELECT coalesce(sum(b.valor_pago_centavos), 0)::bigint AS total
+      FROM public.baixas b
+      JOIN public.cobrancas cb ON cb.id = b.cobranca_id
+      WHERE cb.competencia = ${competencia}
+        AND b.status = 'ativa'
+    `.execute(conn);
+
+    const somaRazaoBaixasRes = await sql<{ total: bigint }>`
+      SELECT coalesce(sum(r.valor_centavos), 0)::bigint AS total
+      FROM public.razao r
+      WHERE r.competencia = ${competencia}
+        AND r.referencia_tipo = 'baixa'
+    `.execute(conn);
+
     const bloqueios: PendenciaFechamentoItem[] = [];
     const avisos: PendenciaFechamentoItem[] = [];
 
@@ -127,11 +180,45 @@ export class FechamentosService {
       });
     }
 
+    const repassesVencidos = repassesVencidosRes.rows[0]?.total ?? 0;
+    if (repassesVencidos > 0) {
+      bloqueios.push({
+        codigo: "REPASSE_VENCIDO_PENDENTE",
+        mensagem: `Existem ${repassesVencidos} repasse(s) com previsão vencida ainda pendente(s)`,
+        quantidade: repassesVencidos,
+      });
+    }
+
+    const contratosSemCobranca = contratosSemCobrancaRes.rows[0]?.total ?? 0;
+    if (contratosSemCobranca > 0) {
+      bloqueios.push({
+        codigo: "CONTRATO_ATIVO_SEM_COBRANCA",
+        mensagem: `Existem ${contratosSemCobranca} contrato(s) ativo(s) sem cobrança gerada na competência`,
+        quantidade: contratosSemCobranca,
+      });
+    }
+
+    const cobrancasContratoEncerrado = cobrancasContratoEncerradoRes.rows[0]?.total ?? 0;
+    if (cobrancasContratoEncerrado > 0) {
+      bloqueios.push({
+        codigo: "COBRANCA_ABERTA_CONTRATO_ENCERRADO",
+        mensagem: `Existem ${cobrancasContratoEncerrado} cobrança(s) aberta(s) de contrato encerrado/rescindido`,
+        quantidade: cobrancasContratoEncerrado,
+      });
+    }
+
     const verifRazao = await verificarCadeiaRazao(conn as Kysely<BancoDados>);
+    const somaBaixas = BigInt(somaBaixasRes.rows[0]?.total ?? 0);
+    const somaRazaoBaixas = BigInt(somaRazaoBaixasRes.rows[0]?.total ?? 0);
     if (!verifRazao.integra) {
       bloqueios.push({
         codigo: "RAZAO_INCONSISTENTE",
         mensagem: verifRazao.motivo ?? "Falha de integridade na cadeia do razão",
+      });
+    } else if (somaRazaoBaixas !== somaBaixas) {
+      bloqueios.push({
+        codigo: "RAZAO_INCONSISTENTE",
+        mensagem: `Razão (${somaRazaoBaixas}) diverge da soma das baixas liquidadas (${somaBaixas})`,
       });
     }
 
@@ -203,7 +290,7 @@ export class FechamentosService {
     return this.montarSimulacao(this.db, competencia);
   }
 
-  async fechar(competencia: string, ator: AtorAuditoria) {
+  async fechar(competencia: string, ator: AtorAuditoria, justificativa?: string) {
     return this.db.transaction().execute(async (tx) => {
       await sql`
         INSERT INTO public.fechamentos_mes (competencia, status)
@@ -231,6 +318,15 @@ export class FechamentosService {
         );
       }
 
+      const justificativaLimpa = justificativa?.trim() ?? "";
+      if (simulacao.avisos.length > 0 && justificativaLimpa.length < 5) {
+        throw new DominioErro(
+          "VALIDACAO",
+          "Justificativa obrigatória (mínimo 5 caracteres) para fechar competência com avisos pendentes",
+          { detalhes: { avisos: simulacao.avisos } },
+        );
+      }
+
       const agora = this.relogio.agora();
       const atualizado = await tx
         .updateTable("fechamentos_mes")
@@ -238,7 +334,9 @@ export class FechamentosService {
           status: "fechado",
           fechado_por: ator.usuarioId ?? null,
           fechado_em: agora,
-          simulacao: JSON.stringify(simulacao),
+          simulacao: JSON.stringify(
+            justificativaLimpa ? { ...simulacao, justificativa: justificativaLimpa } : simulacao,
+          ),
           atualizado_em: agora,
         })
         .where("competencia", "=", competencia)
@@ -252,7 +350,11 @@ export class FechamentosService {
         entidade: "fechamento_mes",
         entidadeId: competencia,
         antes: { status: registro.status },
-        depois: { status: "fechado", resumo: simulacao.resumo },
+        depois: {
+          status: "fechado",
+          resumo: simulacao.resumo,
+          ...(justificativaLimpa ? { justificativa: justificativaLimpa } : {}),
+        },
       });
 
       return {

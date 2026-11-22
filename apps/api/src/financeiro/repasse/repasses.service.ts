@@ -9,6 +9,7 @@ import type { Selectable } from "kysely";
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { BaixasTabela, BancoDados, CobrancasTabela } from "../../../db/types.js";
 import { type AtorAuditoria, AuditoriaService } from "../../nucleo/auditoria/auditoria.service.js";
+import { executarTransacaoComRetry } from "../../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
 import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import { FeriadosService } from "../feriados/feriados.service.js";
@@ -348,7 +349,7 @@ export class RepassesService {
     dados: TransferirRepasseInput,
     ator: AtorAuditoria,
   ): Promise<RepasseDto> {
-    return this.db.transaction().execute(async (tx) => {
+    return executarTransacaoComRetry(this.db, async (tx) => {
       const repasse = await tx
         .selectFrom("repasses")
         .selectAll()

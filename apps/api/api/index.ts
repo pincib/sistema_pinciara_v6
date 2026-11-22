@@ -11,7 +11,10 @@ async function obterHandler(): Promise<HandlerHttp> {
       const app = await criarAplicacaoNest();
       await app.init();
       return app.getHttpAdapter().getInstance() as HandlerHttp;
-    })();
+    })().catch((erro: unknown) => {
+      handlerEmCache = null;
+      throw erro;
+    });
   }
   return handlerEmCache;
 }

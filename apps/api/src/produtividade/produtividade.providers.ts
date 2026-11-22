@@ -89,5 +89,72 @@ export class ProdutividadeProviders implements OnModuleInit {
         return { encontrado: true };
       },
     });
+
+    this.lixeira.registrarProvedor({
+      entidade: "kanban_quadro",
+      modulo: "produtividade",
+      listarDeletados: async () => {
+        if (!this.db) {
+          return [];
+        }
+        const rows = await this.db
+          .selectFrom("kanban_quadros")
+          .select(["id", "nome", "deletado_em"])
+          .where("deletado_em", "is not", null)
+          .orderBy("deletado_em", "desc")
+          .execute();
+        return rows.map((r) => ({
+          entidade: "kanban_quadro",
+          id: String(r.id),
+          codigo: null,
+          titulo: r.nome,
+          modulo: "produtividade",
+          deletado_em: r.deletado_em ? r.deletado_em.toISOString() : null,
+        }));
+      },
+      contarDeletados: async () => {
+        if (!this.db) {
+          return 0;
+        }
+        return contarDeletadosTabela(this.db, "kanban_quadros");
+      },
+      restaurar: async (id, tx) => {
+        const numId = Number.parseInt(id, 10);
+        if (!Number.isFinite(numId)) {
+          return null;
+        }
+        const restaurado = await tx
+          .updateTable("kanban_quadros")
+          .set({ deletado_em: null, atualizado_em: new Date() })
+          .where("id", "=", numId)
+          .where("deletado_em", "is not", null)
+          .returning(["id", "nome"])
+          .executeTakeFirst();
+        if (!restaurado) {
+          return null;
+        }
+        return {
+          entidade: "kanban_quadro",
+          id: String(restaurado.id),
+          codigo: null,
+          titulo: restaurado.nome,
+          modulo: "produtividade",
+          deletado_em: null,
+        };
+      },
+      apagarDefinitivo: async (id, tx) => {
+        const numId = Number.parseInt(id, 10);
+        if (!Number.isFinite(numId)) {
+          return { encontrado: false };
+        }
+        const apagado = await tx
+          .deleteFrom("kanban_quadros")
+          .where("id", "=", numId)
+          .where("deletado_em", "is not", null)
+          .returning("id")
+          .executeTakeFirst();
+        return { encontrado: Boolean(apagado) };
+      },
+    });
   }
 }

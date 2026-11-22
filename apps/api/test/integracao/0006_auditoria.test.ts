@@ -74,10 +74,17 @@ describe("0006_auditoria — auditoria append-only, hash encadeado e mascarament
       const srv = app.getHttpServer();
       const auditoriaService = modulo.get(AuditoriaService);
 
-      // Falha de login gera registro falha_login
-      await request(srv)
+      // Falha de login não grava na cadeia global de auditoria (evita lock advisory global)
+      const resFalha = await request(srv)
         .post("/api/v1/auth/login")
         .send({ email: "gestor@audit.local", senha: "errada" });
+      expect(resFalha.status).toBe(401);
+      const falhasAuditadas = await db
+        .selectFrom("auditoria")
+        .select("id")
+        .where("acao", "=", "falha_login")
+        .execute();
+      expect(falhasAuditadas).toHaveLength(0);
 
       const agGestor = request.agent(srv);
       const loginGestor = await agGestor

@@ -45,8 +45,12 @@ function compararSegredoConstante(a: string, b: string): boolean {
   return timingSafeEqual(bufA, bufB);
 }
 
+const TTL_CACHE_SESSAO_MS = 5_000;
+
 @Injectable()
 export class SessaoGuard implements CanActivate {
+  private readonly cacheSessao = new Map<string, { sessao: SessaoAutenticada; expiraEm: number }>();
+
   constructor(
     @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(AuthService) private readonly authService: AuthService,
@@ -85,9 +89,24 @@ export class SessaoGuard implements CanActivate {
       throw new DominioErro("NAO_AUTENTICADO", "Sessão não autenticada");
     }
 
-    const sessao = await this.authService.autenticarPorToken(tokenSessao);
+    const usarCache = process.env.NODE_ENV !== "test";
+    const agora = Date.now();
+    const emCache = usarCache ? this.cacheSessao.get(tokenSessao) : undefined;
+    const sessao =
+      emCache && emCache.expiraEm > agora
+        ? emCache.sessao
+        : await this.authService.autenticarPorToken(tokenSessao);
     if (!sessao) {
+      if (usarCache) {
+        this.cacheSessao.delete(tokenSessao);
+      }
       throw new DominioErro("NAO_AUTENTICADO", "Sessão inválida ou expirada");
+    }
+    if (usarCache && (!emCache || emCache.expiraEm <= agora)) {
+      if (this.cacheSessao.size > 500) {
+        this.cacheSessao.clear();
+      }
+      this.cacheSessao.set(tokenSessao, { sessao, expiraEm: agora + TTL_CACHE_SESSAO_MS });
     }
 
     req.sessao = sessao;

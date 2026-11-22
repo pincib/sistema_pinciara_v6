@@ -35,7 +35,18 @@ describe("Configuração de deploy e CI", () => {
     const todosHeaders = (config.headers ?? []).flatMap((h) => h.headers);
     const csp = todosHeaders.find((h) => h.key.toLowerCase() === "content-security-policy");
     expect(csp).toBeDefined();
-    expect(csp?.value).not.toContain("unsafe-inline");
+    const diretivas = new Map(
+      (csp?.value ?? "")
+        .split(";")
+        .map((d) => d.trim())
+        .filter(Boolean)
+        .map((d) => {
+          const [nome, ...resto] = d.split(/\s+/);
+          return [nome ?? "", resto.join(" ")] as const;
+        }),
+    );
+    expect(diretivas.get("script-src")).toBe("'self'");
+    expect(diretivas.get("style-src")).toContain("'unsafe-inline'");
     expect(csp?.value).not.toContain("unsafe-eval");
   });
 

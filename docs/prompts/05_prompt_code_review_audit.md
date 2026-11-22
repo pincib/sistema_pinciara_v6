@@ -1,13 +1,13 @@
 # 05 — Prompt de code review e code audit — Plataforma Pinciara v6
 
-> Cole este arquivo inteiro no agente (Gemini, comando `/goal`).
+> Cole este arquivo inteiro numa sessão do Claude Code.
 > É uma auditoria **somente leitura**: o agente lê, mede, roda os testes e escreve relatório. Não corrige nada.
 > Referências: `docs/v6/01_brain_system.md`, `02_roadmap.md`, `03_context.md`, `04_prompt_orquestrador.md`, `docs/pendencias.md`, `docs/progresso/`.
 > A correção dos achados fica para um prompt separado, depois que você ler o relatório.
 
 ---
 
-## /goal
+## Objetivo
 
 Fazer o **code review** e o **code audit** completos da Plataforma Pinciara v6 e entregar tudo em `docs/revisao/`, terminando em `docs/revisao/RELATORIO-AUDITORIA.md`.
 
@@ -122,14 +122,15 @@ Use a skill pelo **nome exato** quando o ambiente a tiver. Se não tiver, siga a
 | `lean-build` | detectar superengenharia: abstração, opção ou dependência que ninguém pediu | 5, 9 |
 | `security-review` | autenticação, permissões, IDOR, injeção, CSRF, anexos, financeiro | 2, 3, 4, 7, 8 |
 | `migration` | migrações reversíveis, seguras, nunca editadas depois de publicadas | 4 |
-| `supabase-postgres-best-practices` | schemas, índices, consultas, privilégios | 4, 8 |
-| `supabase` | uso do Postgres do Supabase, pooler, API automática fechada | 4, 8 |
-| `playwright-testing` | qualidade e cobertura dos E2E | 0, 6 |
-| `vercel-react-best-practices` | padrões e desempenho de React com Vite | 7 |
-| `modern-web-guidance` | HTML, CSS, JS e DOM atuais | 7 |
-| `accessibility`, `better-accessibility` | WCAG, foco, teclado, ARIA, formulários | 7 |
+| `code-review` | revisão de correção com alvo por caminho, por exemplo `/code-review medium apps/api/src/financeiro` | 5, 7 |
+| `web-perf` | desempenho e bundle do front | 7 |
+| `impeccable` | auditoria de UI e acessibilidade, só em modo de análise (sem editar) | 7 |
 
 Não use as skills da lista de exclusão do `02` §12.2 (Firebase, Base44, Railway, Prisma, Google Maps, SEO, `caveman-*`, `cavecrew`, `ponytail` e `ponytail-help` de estilo). `safe-refactor` e `surgical-patch` não entram aqui: elas alteram código.
+
+Neste ambiente não há skill de Supabase, Playwright nem de acessibilidade: nessas áreas siga a lista "Verificar" da etapa.
+
+**Subagentes.** Nas etapas 5, 6 e 7 use subagentes de leitura (`Explore` ou `general-purpose`), um por módulo ou pasta, em paralelo. Cada um devolve achados no formato da seção 3 com `arquivo:linha`. Só você escreve em `docs/revisao/` e só você confere a evidência antes de aceitar um achado.
 
 ---
 
@@ -138,7 +139,7 @@ Não use as skills da lista de exclusão do `02` §12.2 (Firebase, Base44, Railw
 Faça na ordem. Ao fim de cada etapa grave `docs/revisao/etapa-<n>-<slug>.md` com os achados, a lista dos arquivos efetivamente abertos e o que ficou sem ler. Não pare entre etapas para pedir confirmação.
 
 ### Etapa 0 — Linha de base [Audit]
-**Skills:** `verify-and-stop`, `investigate-first`, `playwright-testing`.
+**Skills:** `verify-and-stop`, `investigate-first`.
 
 **Verificar**
 - `git status`, `git branch`, `git log -20`. Anote se a árvore está suja e por quê.
@@ -212,7 +213,7 @@ Faça na ordem. Ao fim de cada etapa grave `docs/revisao/etapa-<n>-<slug>.md` co
 **Aceite:** todo recálculo listado tem resultado esperado, resultado do código e veredito.
 
 ### Etapa 4 — Banco e migrações [Audit]
-**Skills:** `migration`, `supabase-postgres-best-practices`, `supabase`, `security-review`.
+**Skills:** `migration`, `security-review`.
 
 **Verificar**
 - Leia as 48 migrações, em ordem.
@@ -230,7 +231,7 @@ Faça na ordem. Ao fim de cada etapa grave `docs/revisao/etapa-<n>-<slug>.md` co
 **Aceite:** todas as 48 migrações têm situação registrada.
 
 ### Etapa 5 — Backend: arquitetura e qualidade [Review]
-**Skills:** `ponytail-review`, `ponytail-audit`, `lean-build`, `investigate-first`.
+**Skills:** `code-review`, `ponytail-review`, `ponytail-audit`, `lean-build`, `investigate-first`.
 
 Percorra cada módulo de `apps/api/src`, do maior para o menor: `cadastros`, `financeiro`, `nucleo`, `produtividade`, `operacoes`, `comercial`, `contratos`, `placas`, `negocios`, `anexos`, `indicadores`, `conciliacao`, `avisos`, `shared-kernel`, `ajuda`, `integracoes`, `jobs`.
 
@@ -248,7 +249,7 @@ Percorra cada módulo de `apps/api/src`, do maior para o menor: `cadastros`, `fi
 **Aceite:** nenhum módulo sem seção; a cobertura de leitura é honesta.
 
 ### Etapa 6 — Testes [Review]
-**Skills:** `playwright-testing`, `ponytail-review`, `verify-and-stop`.
+**Skills:** `ponytail-review`, `verify-and-stop`.
 
 **Verificar**
 - Mapa aceite do `02` → teste: ok, fraco ou ausente.
@@ -263,7 +264,7 @@ Percorra cada módulo de `apps/api/src`, do maior para o menor: `cadastros`, `fi
 **Aceite:** toda etapa `[x]` do roadmap tem linha no mapa aceite → teste.
 
 ### Etapa 7 — Frontend: revisão técnica [Review]
-**Skills:** `vercel-react-best-practices`, `modern-web-guidance`, `accessibility`, `better-accessibility`, `security-review`, `ponytail-review`.
+**Skills:** `code-review`, `web-perf`, `impeccable` (só análise), `security-review`, `ponytail-review`.
 
 Esta etapa avalia o código, não a estética. O refino visual e de textos tem prompt próprio.
 
@@ -283,7 +284,7 @@ Esta etapa avalia o código, não a estética. O refino visual e de textos tem p
 **Aceite:** todas as pastas de `apps/web/src` têm seção.
 
 ### Etapa 8 — Prontidão para produção [Audit]
-**Skills:** `supabase`, `supabase-postgres-best-practices`, `security-review`, `verify-and-stop`, `investigate-first`.
+**Skills:** `security-review`, `verify-and-stop`, `investigate-first`.
 
 **Verificar**
 - `vercel.json`: rewrites, crons, headers, CSP. O handler da Vercel (`api/index.ts` na raiz e `apps/api/api/index.ts`). Versão do Node, build, instalação.

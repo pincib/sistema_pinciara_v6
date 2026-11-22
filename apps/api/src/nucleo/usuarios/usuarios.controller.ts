@@ -37,6 +37,7 @@ export class UsuariosController {
   constructor(@Inject(UsuariosService) private readonly usuarios: UsuariosService) {}
 
   @Get()
+  @RestritoAGestor()
   @Permite("nucleo", "ler")
   async listar(): Promise<{ dados: UsuarioPublico[]; total: number }> {
     const dados = await this.usuarios.listar();

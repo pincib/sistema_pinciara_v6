@@ -14,7 +14,7 @@ export function CartaoKpi({ titulo, valor, variacao }: CartaoKpiProps) {
   const sentidoClasse = variacao?.sentido ?? "neutro";
   return (
     <article className="kpi-card">
-      <h3 className="kpi-titulo">{titulo}</h3>
+      <p className="kpi-titulo">{titulo}</p>
       <div className="kpi-valor num">{valor}</div>
       {variacao ? (
         <div className={`kpi-variacao kpi-variacao-${sentidoClasse}`}>

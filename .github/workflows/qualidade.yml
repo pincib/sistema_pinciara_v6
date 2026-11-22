@@ -56,3 +56,12 @@ jobs:
 
       - name: Gerar build do frontend
         run: pnpm --filter @pinciara/web build
+
+      - name: Validar entrypoint serverless da API
+        run: pnpm --filter @pinciara/api exec tsx -e "import('./api/index.ts').then((m) => { if (typeof m.default !== 'function') process.exit(1); })"
+
+      - name: Instalar navegador Playwright
+        run: pnpm exec playwright install chromium --with-deps
+
+      - name: Executar testes E2E (Playwright + Axe)
+        run: pnpm test:e2e

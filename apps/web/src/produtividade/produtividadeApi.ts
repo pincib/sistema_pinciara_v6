@@ -8,7 +8,7 @@ import type {
   TipoQuadroKanban,
   VisibilidadeAgenda,
 } from "@pinciara/shared";
-import { requisitarApi } from "../api/cliente.js";
+import { baixarArquivoApi, requisitarApi } from "../api/cliente.js";
 
 export interface KanbanChecklistDto {
   id: number;
@@ -313,19 +313,5 @@ export function gravarCsvTabelaLivreApi(id: number, conteudo_csv: string) {
 }
 
 export async function exportarCsvTabelaLivreApi(id: number): Promise<void> {
-  const resp = await fetch(`/api/v1/tabelas-livres/${id}/exportacao.csv`, {
-    credentials: "include",
-  });
-  if (!resp.ok) {
-    throw new Error("Não foi possível exportar o CSV da tabela.");
-  }
-  const blob = await resp.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `tabela-${id}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  await baixarArquivoApi(`/tabelas-livres/${id}/exportacao.csv`, `tabela-${id}.csv`);
 }

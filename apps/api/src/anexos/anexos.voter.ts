@@ -65,14 +65,6 @@ export class AnexosVoterService {
       return;
     }
 
-    const tabelaReg = await sql<{ reg: string | null }>`
-      SELECT to_regclass(${`public.${regra.tabela}`})::text AS reg
-    `.execute(this.db);
-
-    if (!tabelaReg.rows[0]?.reg) {
-      return;
-    }
-
     if (entrada.verificarExistenciaEntidade) {
       const registro = await sql<{ id: number; corretor_id?: number | null }>`
         SELECT * FROM ${sql.table(`public.${regra.tabela}`)}
@@ -88,12 +80,32 @@ export class AnexosVoterService {
         entrada.acao !== "ler" &&
         entrada.perfil !== "gestor" &&
         row.corretor_id !== undefined &&
-        row.corretor_id !== entrada.usuarioId
+        row.corretor_id !== null
       ) {
-        throw new DominioErro(
-          "SEM_PERMISSAO",
-          "Apenas o corretor responsável ou gestor pode alterar anexos deste lead",
+        const podeGerenciarComercial = await this.permissoes.temPermissao(
+          entrada.perfil,
+          "comercial",
+          "gerenciar",
         );
+        if (!podeGerenciarComercial) {
+          const vinculo = await this.db
+            .selectFrom("pessoas as p")
+            .innerJoin("pessoa_papeis as pp", "pp.pessoa_id", "p.id")
+            .innerJoin("pessoa_corretor as pc", "pc.pessoa_id", "p.id")
+            .select("p.id")
+            .where("p.id", "=", row.corretor_id)
+            .where("pp.papel", "=", "corretor")
+            .where("p.deletado_em", "is", null)
+            .where("pc.usuario_id", "=", entrada.usuarioId)
+            .executeTakeFirst();
+
+          if (!vinculo) {
+            throw new DominioErro(
+              "SEM_PERMISSAO",
+              "Apenas o corretor responsável ou gestor pode alterar anexos deste lead",
+            );
+          }
+        }
       }
     }
   }

@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { DominioErro, type EstadoNota, type FiltroNotasInput } from "@pinciara/shared";
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { BancoDados } from "../../../db/types.js";
+import { escaparLike } from "../../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
 
 export interface NotaDto {
@@ -116,8 +117,8 @@ export class NotasRepository {
       q = q.where("parent_id", "=", filtro.parentId);
     }
     if (filtro.q) {
-      const padrao = `%${filtro.q.toLowerCase()}%`;
-      q = q.where(sql<boolean>`lower(titulo) LIKE ${padrao}`, "=", true);
+      const padrao = `%${escaparLike(filtro.q.toLowerCase())}%`;
+      q = q.where(sql<boolean>`lower(titulo) LIKE ${padrao} ESCAPE '\\'`, "=", true);
     }
 
     const rows = await q.orderBy("posicao", "asc").orderBy("id", "asc").execute();

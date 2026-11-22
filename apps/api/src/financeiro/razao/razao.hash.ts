@@ -146,79 +146,101 @@ export async function registrarLancamentoRazao(
 
 export async function verificarCadeiaRazao(
   db: Kysely<BancoDados>,
+  tamanhoLote = 1000,
 ): Promise<ResultadoVerificacaoRazao> {
-  const registros = await db.selectFrom("razao").selectAll().orderBy("seq", "asc").execute();
-
+  const loteEfetivo = Math.max(1, Math.trunc(tamanhoLote));
+  let ultimoSeq = 0n;
+  let totalVerificados = 0;
   let seqEsperado = 1n;
   let hashAnteriorEsperado = HASH_GENESIS_RAZAO;
   let saldoCorrente = 0n;
 
-  for (const reg of registros) {
-    const seqAtual = BigInt(reg.seq);
-    if (seqAtual !== seqEsperado) {
-      return {
-        integra: false,
-        total: registros.length,
-        saldo_final_centavos: saldoCorrente.toString(),
-        primeiroErroSeq: seqAtual.toString(),
-        motivo: `Sequência esperada ${seqEsperado}, encontrada ${seqAtual}`,
-      };
+  while (true) {
+    const registros = await db
+      .selectFrom("razao")
+      .selectAll()
+      .where("seq", ">", ultimoSeq)
+      .orderBy("seq", "asc")
+      .limit(loteEfetivo)
+      .execute();
+
+    if (registros.length === 0) {
+      break;
     }
 
-    if (reg.hash_anterior !== hashAnteriorEsperado) {
-      return {
-        integra: false,
-        total: registros.length,
-        saldo_final_centavos: saldoCorrente.toString(),
-        primeiroErroSeq: seqAtual.toString(),
-        motivo: "hash_anterior divergente do lançamento anterior",
-      };
+    for (const reg of registros) {
+      totalVerificados += 1;
+      const seqAtual = BigInt(reg.seq);
+      if (seqAtual !== seqEsperado) {
+        return {
+          integra: false,
+          total: totalVerificados,
+          saldo_final_centavos: saldoCorrente.toString(),
+          primeiroErroSeq: seqAtual.toString(),
+          motivo: `Sequência esperada ${seqEsperado}, encontrada ${seqAtual}`,
+        };
+      }
+
+      if (reg.hash_anterior !== hashAnteriorEsperado) {
+        return {
+          integra: false,
+          total: totalVerificados,
+          saldo_final_centavos: saldoCorrente.toString(),
+          primeiroErroSeq: seqAtual.toString(),
+          motivo: "hash_anterior divergente do lançamento anterior",
+        };
+      }
+
+      const valorAtual = BigInt(reg.valor_centavos);
+      const saldoCalculado = saldoCorrente + valorAtual;
+      if (BigInt(reg.saldo_acumulado_centavos) !== saldoCalculado) {
+        return {
+          integra: false,
+          total: totalVerificados,
+          saldo_final_centavos: saldoCorrente.toString(),
+          primeiroErroSeq: seqAtual.toString(),
+          motivo: "saldo_acumulado_centavos divergente da soma acumulada",
+        };
+      }
+
+      const hashEsperado = calcularHashRazao(
+        montarPayloadCanonicoRazao({
+          seq: seqAtual,
+          data: reg.data,
+          competencia: reg.competencia,
+          tipo: reg.tipo,
+          categoria: reg.categoria,
+          valor_centavos: valorAtual,
+          saldo_acumulado_centavos: saldoCalculado,
+          criado_em: reg.criado_em,
+          hash_anterior: reg.hash_anterior,
+        }),
+      );
+
+      if (reg.hash !== hashEsperado) {
+        return {
+          integra: false,
+          total: totalVerificados,
+          saldo_final_centavos: saldoCorrente.toString(),
+          primeiroErroSeq: seqAtual.toString(),
+          motivo: "hash divergente do conteúdo calculado",
+        };
+      }
+
+      seqEsperado += 1n;
+      hashAnteriorEsperado = reg.hash;
+      saldoCorrente = saldoCalculado;
+      ultimoSeq = seqAtual;
     }
 
-    const valorAtual = BigInt(reg.valor_centavos);
-    const saldoCalculado = saldoCorrente + valorAtual;
-    if (BigInt(reg.saldo_acumulado_centavos) !== saldoCalculado) {
-      return {
-        integra: false,
-        total: registros.length,
-        saldo_final_centavos: saldoCorrente.toString(),
-        primeiroErroSeq: seqAtual.toString(),
-        motivo: "saldo_acumulado_centavos divergente da soma acumulada",
-      };
+    if (registros.length < loteEfetivo) {
+      break;
     }
-
-    const hashEsperado = calcularHashRazao(
-      montarPayloadCanonicoRazao({
-        seq: seqAtual,
-        data: reg.data,
-        competencia: reg.competencia,
-        tipo: reg.tipo,
-        categoria: reg.categoria,
-        valor_centavos: valorAtual,
-        saldo_acumulado_centavos: saldoCalculado,
-        criado_em: reg.criado_em,
-        hash_anterior: reg.hash_anterior,
-      }),
-    );
-
-    if (reg.hash !== hashEsperado) {
-      return {
-        integra: false,
-        total: registros.length,
-        saldo_final_centavos: saldoCorrente.toString(),
-        primeiroErroSeq: seqAtual.toString(),
-        motivo: "hash divergente do conteúdo calculado",
-      };
-    }
-
-    seqEsperado += 1n;
-    hashAnteriorEsperado = reg.hash;
-    saldoCorrente = saldoCalculado;
   }
 
   return {
     integra: true,
-    total: registros.length,
+    total: totalVerificados,
     saldo_final_centavos: saldoCorrente.toString(),
   };
 }

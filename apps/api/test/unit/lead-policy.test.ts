@@ -38,5 +38,15 @@ describe("6.7 — LeadPolicy (regra de dono vs gestor)", () => {
         corretoresDoUsuario: [],
       }),
     ).toBe(true);
+
+    // Fail-closed quando usuarioId ausente e sem permissão de gerenciar
+    expect(
+      podeEscreverNoLead({
+        usuarioId: null,
+        podeGerenciarComercial: false,
+        leadCorretorId: 2,
+        corretoresDoUsuario: [],
+      }),
+    ).toBe(false);
   });
 });

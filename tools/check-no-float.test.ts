@@ -11,10 +11,13 @@ describe("check-no-float", () => {
       "const b = Number('1500');",
       "const c = (10).toFixed(2);",
       "const d = Math.round(valorCentavos * 0.02);",
+      "const e = Number.parseFloat('99.90');",
+      "const f = Math.floor(valorCentavos / 2);",
+      "const g = +valorCentavos;",
     ].join("\n");
 
     const violacoesTs = analisarConteudoSemFloat("apps/api/src/teste.ts", amostraTs);
-    expect(violacoesTs.length).toBe(4);
+    expect(violacoesTs.length).toBe(7);
 
     const amostraSql = `
       CREATE TABLE cobrancas (

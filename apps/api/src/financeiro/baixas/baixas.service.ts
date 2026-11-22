@@ -3,6 +3,7 @@ import { type BaixarCobrancaInput, DominioErro, dataHojeSaoPaulo } from "@pincia
 import { type Kysely, type Selectable, sql } from "kysely";
 import type { BaixasTabela, BancoDados } from "../../../db/types.js";
 import { type AtorAuditoria, AuditoriaService } from "../../nucleo/auditoria/auditoria.service.js";
+import { executarTransacaoComRetry } from "../../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
 import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import { calcularEncargos } from "../encargos.js";
@@ -199,7 +200,7 @@ export class BaixasService {
   }
 
   async estornarBaixa(baixaId: number, motivo: string, ator: AtorAuditoria): Promise<BaixaDto> {
-    return this.db.transaction().execute(async (tx) => {
+    return executarTransacaoComRetry(this.db, async (tx) => {
       const baixa = await tx
         .selectFrom("baixas")
         .selectAll()
@@ -222,28 +223,29 @@ export class BaixasService {
         .forUpdate()
         .executeTakeFirstOrThrow();
 
-      // C4: recusa estorno se houver repasse já transferido ao proprietário.
-      const temRepasses = await sql<{ reg: string | null }>`
-        SELECT to_regclass('public.repasses')::text AS reg
-      `.execute(tx);
-      if (temRepasses.rows[0]?.reg) {
-        const repasseTransferido = await sql<{ id: number }>`
-          SELECT id FROM public.repasses
-          WHERE cobranca_id = ${cobranca.id} AND status = 'transferido'
-          LIMIT 1
-        `.execute(tx);
-        if (repasseTransferido.rows.length > 0) {
-          throw new DominioErro(
-            "REGRA_NEGOCIO",
-            "Não é possível estornar esta baixa pois o repasse ao proprietário já foi transferido",
-          );
-        }
+      // C4: trava repasses da cobrança com FOR UPDATE para evitar TOCTOU com transferir().
+      const repassesBloqueados = await tx
+        .selectFrom("repasses")
+        .select(["id", "status"])
+        .where("cobranca_id", "=", cobranca.id)
+        .orderBy("id", "asc")
+        .forUpdate()
+        .execute();
 
-        await sql`
-          UPDATE public.repasses
-          SET status = 'cancelado', atualizado_em = now()
-          WHERE cobranca_id = ${cobranca.id} AND status IN ('previsto', 'autorizado')
-        `.execute(tx);
+      if (repassesBloqueados.some((r) => r.status === "transferido")) {
+        throw new DominioErro(
+          "REGRA_NEGOCIO",
+          "Não é possível estornar esta baixa pois o repasse ao proprietário já foi transferido",
+        );
+      }
+
+      if (repassesBloqueados.some((r) => r.status === "previsto" || r.status === "autorizado")) {
+        await tx
+          .updateTable("repasses")
+          .set({ status: "cancelado", atualizado_em: sql`now()` })
+          .where("cobranca_id", "=", cobranca.id)
+          .where("status", "in", ["previsto", "autorizado"])
+          .execute();
       }
 
       const creditoUtilizado = await tx

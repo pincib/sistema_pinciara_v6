@@ -28,6 +28,7 @@ export interface KanbanCardDto {
   prioridade: PrioridadeCardKanban;
   imovel_id: number | null;
   lead_id: number | null;
+  contrato_id: number | null;
   motivo_perda: string | null;
   posicao: string;
   versao: number;
@@ -71,7 +72,12 @@ export class KanbanRepository {
 
   async listarQuadros() {
     const db = this.exigirBanco();
-    const rows = await db.selectFrom("kanban_quadros").selectAll().orderBy("id", "asc").execute();
+    const rows = await db
+      .selectFrom("kanban_quadros")
+      .selectAll()
+      .where("deletado_em", "is", null)
+      .orderBy("id", "asc")
+      .execute();
     return {
       dados: rows.map((q) => ({
         id: q.id,
@@ -117,6 +123,7 @@ export class KanbanRepository {
       prioridade: c.prioridade,
       imovel_id: c.imovel_id,
       lead_id: c.lead_id,
+      contrato_id: c.contrato_id,
       motivo_perda: c.motivo_perda,
       posicao: String(c.posicao),
       versao: c.versao,
@@ -143,6 +150,7 @@ export class KanbanRepository {
       .selectFrom("kanban_quadros")
       .selectAll()
       .where("id", "=", id)
+      .where("deletado_em", "is", null)
       .executeTakeFirst();
     if (!q) {
       return null;
@@ -203,6 +211,7 @@ export class KanbanRepository {
         prioridade: c.prioridade,
         imovel_id: c.imovel_id,
         lead_id: c.lead_id,
+        contrato_id: c.contrato_id,
         motivo_perda: c.motivo_perda,
         posicao: String(c.posicao),
         versao: c.versao,

@@ -59,7 +59,7 @@ describe("Esqueleto da API NestJS", () => {
   it("responde GET /api/v1/health = 200 sem campo de versão (incluindo handler da Vercel)", async () => {
     const res = await request(handlerVercel).get("/api/v1/health");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ ok: true });
+    expect(res.body).toMatchObject({ ok: true, banco: "ok" });
     expect(res.body).not.toHaveProperty("versao");
     expect(res.headers["x-correlation-id"]).toBeTruthy();
   });

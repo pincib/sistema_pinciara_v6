@@ -10,7 +10,7 @@ import type {
   TipoTributoImovel,
   TipoVistoria,
 } from "@pinciara/shared";
-import { requisitarApi } from "../api/cliente.js";
+import { baixarArquivoApi, requisitarApi } from "../api/cliente.js";
 
 export interface OrcamentoManutencaoDto {
   id: number;
@@ -298,19 +298,7 @@ export function criarIptuParceladoApi(dados: {
 }
 
 export async function baixarCsvTributosApi(): Promise<void> {
-  const resp = await fetch("/api/v1/tributos/relatorio.csv", { credentials: "include" });
-  if (!resp.ok) {
-    throw new Error("Não foi possível baixar o relatório CSV.");
-  }
-  const blob = await resp.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "tributos.csv";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  await baixarArquivoApi("/tributos/relatorio.csv", "tributos.csv");
 }
 
 export function listarTrocasApi() {

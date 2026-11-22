@@ -58,7 +58,7 @@ export class MemoriaArmazenamento implements ArmazenamentoAnexos {
 @Injectable()
 export class DriveArmazenamentoDesligado implements ArmazenamentoAnexos {
   private readonly motivo =
-    "Google Drive real aguardando resolução de P3 (tipo de conta) e P4 (credenciais de upload direto)";
+    "Google Drive (Shared Drive / Service Account) aguardando configuração de credenciais (P4); armazenamento em memória bloqueado em produção";
 
   async iniciarSessaoUpload(): Promise<SessaoUploadCriada> {
     throw new DominioErro("DESLIGADO", this.motivo);

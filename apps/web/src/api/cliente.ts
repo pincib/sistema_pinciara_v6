@@ -6,6 +6,7 @@ import type {
 } from "@pinciara/shared";
 
 let tokenCsrfEmMemoria: string | null = null;
+let handlerNaoAutenticado: (() => void) | null = null;
 
 export function definirTokenCsrf(token: string | null): void {
   tokenCsrfEmMemoria = token;
@@ -13,6 +14,10 @@ export function definirTokenCsrf(token: string | null): void {
 
 export function obterTokenCsrf(): string | null {
   return tokenCsrfEmMemoria;
+}
+
+export function registrarHandlerNaoAutenticado(handler: (() => void) | null): void {
+  handlerNaoAutenticado = handler;
 }
 
 export interface EnvelopeErroApi {
@@ -84,9 +89,25 @@ export async function requisitarApi<TResposta>(
   }
 
   const texto = await resposta.text();
-  const dados = texto.length > 0 ? (JSON.parse(texto) as unknown) : null;
+  let dados: unknown = null;
+  let jsonInvalido = false;
+  if (texto.length > 0) {
+    try {
+      dados = JSON.parse(texto) as unknown;
+    } catch {
+      jsonInvalido = true;
+    }
+  }
 
   if (!resposta.ok) {
+    if (
+      resposta.status === 401 &&
+      !caminho.startsWith("/auth/login") &&
+      !caminho.startsWith("/auth/sessao")
+    ) {
+      definirTokenCsrf(null);
+      handlerNaoAutenticado?.();
+    }
     const envelope = (dados ?? {}) as EnvelopeErroApi;
     throw new ErroApiCliente(
       resposta.status,
@@ -97,7 +118,61 @@ export async function requisitarApi<TResposta>(
     );
   }
 
+  if (jsonInvalido) {
+    throw new ErroApiCliente(resposta.status, "DESCONHECIDO", "Resposta inválida do servidor");
+  }
+
   return dados as TResposta;
+}
+
+export async function baixarArquivoApi(
+  caminho: string,
+  nomeArquivo: string,
+  opcoes: OpcoesRequisicaoApi = {},
+): Promise<void> {
+  const cabecalhos = new Headers(opcoes.cabecalhos);
+  if (tokenCsrfEmMemoria && !cabecalhos.has("X-CSRF-Token")) {
+    cabecalhos.set("X-CSRF-Token", tokenCsrfEmMemoria);
+  }
+  const resposta = await fetch(`/api/v1${caminho}`, {
+    method: opcoes.metodo ?? "GET",
+    credentials: "include",
+    headers: cabecalhos,
+    ...(opcoes.signal !== undefined ? { signal: opcoes.signal } : {}),
+  });
+
+  if (!resposta.ok) {
+    if (resposta.status === 401) {
+      definirTokenCsrf(null);
+      handlerNaoAutenticado?.();
+    }
+    const texto = await resposta.text();
+    let envelope: EnvelopeErroApi = {};
+    if (texto.length > 0) {
+      try {
+        envelope = JSON.parse(texto) as EnvelopeErroApi;
+      } catch {
+        envelope = {};
+      }
+    }
+    throw new ErroApiCliente(
+      resposta.status,
+      envelope.erro?.codigo ?? "DESCONHECIDO",
+      envelope.erro?.mensagem ?? `Erro HTTP ${resposta.status}`,
+      envelope.erro?.campos,
+      envelope.erro?.correlacao,
+    );
+  }
+
+  const blob = await resposta.blob();
+  const objUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objUrl;
+  link.download = nomeArquivo;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objUrl);
 }
 
 export interface RespostaSessao {

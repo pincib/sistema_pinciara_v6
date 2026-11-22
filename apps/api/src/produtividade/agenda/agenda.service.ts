@@ -18,7 +18,69 @@ import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import { gerarCalendarioIcs } from "./agenda.ics.js";
 import { type AgendaEventoDto, AgendaRepository } from "./agenda.repository.js";
 
-function avancarDataPreservandoHorario(
+const FORMATADOR_SP = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+});
+
+function extrairPartesSp(data: Date): {
+  ano: number;
+  mes: number;
+  dia: number;
+  hora: number;
+  minuto: number;
+  segundo: number;
+} {
+  const mapa = new Map<string, number>();
+  for (const parte of FORMATADOR_SP.formatToParts(data)) {
+    if (parte.type !== "literal") {
+      mapa.set(parte.type, Number.parseInt(parte.value, 10));
+    }
+  }
+  const horaBruta = mapa.get("hour") ?? 0;
+  return {
+    ano: mapa.get("year") ?? data.getUTCFullYear(),
+    mes: mapa.get("month") ?? data.getUTCMonth() + 1,
+    dia: mapa.get("day") ?? data.getUTCDate(),
+    hora: horaBruta === 24 ? 0 : horaBruta,
+    minuto: mapa.get("minute") ?? 0,
+    segundo: mapa.get("second") ?? 0,
+  };
+}
+
+function montarDataSaoPaulo(
+  ano: number,
+  mes: number,
+  dia: number,
+  hora: number,
+  minuto: number,
+  segundo: number,
+  ms: number,
+): Date {
+  // Estima em UTC-3 e ajusta se o fuso local diferir (ex.: histórico de horário de verão).
+  const chuteUtc = Date.UTC(ano, mes - 1, dia, hora + 3, minuto, segundo, ms);
+  const partes = extrairPartesSp(new Date(chuteUtc));
+  const diffMin =
+    (Date.UTC(ano, mes - 1, dia, hora, minuto, segundo) -
+      Date.UTC(
+        partes.ano,
+        partes.mes - 1,
+        partes.dia,
+        partes.hora,
+        partes.minuto,
+        partes.segundo,
+      )) /
+    60_000;
+  return new Date(chuteUtc + diffMin * 60_000);
+}
+
+export function avancarDataPreservandoHorario(
   base: Date,
   regra: RegraRecorrenciaAgenda,
   passo: number,
@@ -31,23 +93,19 @@ function avancarDataPreservandoHorario(
     return new Date(base.getTime() + passo * 7 * 86_400_000);
   }
   const deltaMeses = regra === "mensal" ? passo : passo * (nMeses ?? 1);
-  const anoBase = base.getUTCFullYear();
-  const mesBase = base.getUTCMonth();
-  const totalMeses = anoBase * 12 + mesBase + deltaMeses;
+  const sp = extrairPartesSp(base);
+  const totalMeses = sp.ano * 12 + (sp.mes - 1) + deltaMeses;
   const anoDestino = Math.floor(totalMeses / 12);
-  const mesDestino0 = ((totalMeses % 12) + 12) % 12;
-  const diaDesejado = base.getUTCDate();
-  const ultimo = ultimoDiaDoMes(anoDestino, mesDestino0 + 1);
-  return new Date(
-    Date.UTC(
-      anoDestino,
-      mesDestino0,
-      Math.min(diaDesejado, ultimo),
-      base.getUTCHours(),
-      base.getUTCMinutes(),
-      base.getUTCSeconds(),
-      base.getUTCMilliseconds(),
-    ),
+  const mesDestino = (((totalMeses % 12) + 12) % 12) + 1;
+  const ultimo = ultimoDiaDoMes(anoDestino, mesDestino);
+  return montarDataSaoPaulo(
+    anoDestino,
+    mesDestino,
+    Math.min(sp.dia, ultimo),
+    sp.hora,
+    sp.minuto,
+    sp.segundo,
+    base.getUTCMilliseconds(),
   );
 }
 

@@ -14,6 +14,7 @@ import { DominioErro } from "@pinciara/shared";
 import type { Kysely } from "kysely";
 import type { BancoDados } from "../../db/types.js";
 import { BANCO_KYSELY } from "../shared-kernel/banco.module.js";
+import { type AtorAuditoria, AuditoriaService } from "./auditoria/auditoria.service.js";
 
 export type Perfil = "gestor" | "financeiro" | "administrativo" | "comercial";
 export type AcaoPermissao = "ler" | "escrever" | "gerenciar";
@@ -86,11 +87,21 @@ export interface EstadoModulo {
   desativadoEm: Date | null;
 }
 
+const TTL_CACHE_MODULOS_MS = 15_000;
+
 @Injectable()
 export class ModulosRegistryService {
   private readonly manifestos = new Map<string, ModuleManifest>();
+  private readonly cacheAtivo = new Map<string, { ativo: boolean; expiraEm: number }>();
 
-  constructor(@Optional() @Inject(BANCO_KYSELY) private readonly db?: Kysely<BancoDados> | null) {}
+  constructor(
+    @Optional() @Inject(BANCO_KYSELY) private readonly db?: Kysely<BancoDados> | null,
+    @Optional() @Inject(AuditoriaService) private readonly auditoria?: AuditoriaService,
+  ) {}
+
+  invalidarCache(): void {
+    this.cacheAtivo.clear();
+  }
 
   registrarManifestos(lista: readonly ModuleManifest[]): void {
     for (const manifesto of lista) {
@@ -134,12 +145,22 @@ export class ModulosRegistryService {
     if (!this.db) {
       return true;
     }
+    const usarCache = process.env.NODE_ENV !== "test";
+    const agora = Date.now();
+    const emCache = usarCache ? this.cacheAtivo.get(nome) : undefined;
+    if (emCache && emCache.expiraEm > agora) {
+      return emCache.ativo;
+    }
     const registro = await this.db
       .selectFrom("modulos_ativos")
       .select("ativo")
       .where("nome", "=", nome)
       .executeTakeFirst();
-    return registro ? registro.ativo : true;
+    const ativo = registro ? registro.ativo : true;
+    if (usarCache) {
+      this.cacheAtivo.set(nome, { ativo, expiraEm: agora + TTL_CACHE_MODULOS_MS });
+    }
+    return ativo;
   }
 
   async listar(): Promise<EstadoModulo[]> {
@@ -159,47 +180,62 @@ export class ModulosRegistryService {
     });
   }
 
-  async ativar(nome: string): Promise<void> {
+  async ativar(nome: string, ator: AtorAuditoria = {}): Promise<void> {
     const manifesto = this.manifestos.get(nome);
     if (!manifesto) {
       throw new DominioErro("NAO_ENCONTRADO", `Módulo não encontrado: ${nome}`);
     }
 
-    const inativas: string[] = [];
-    for (const dep of manifesto.dependeDe) {
-      if (!(await this.estaAtivo(dep))) {
-        inativas.push(dep);
-      }
-    }
-    if (inativas.length > 0) {
-      throw new DominioErro(
-        "DEPENDENCIA",
-        `Não é possível ativar "${nome}" com dependências desligadas: ${inativas.join(", ")}`,
-        { detalhes: { dependenciasInativas: inativas } },
-      );
-    }
-
     const db = this.exigirBanco();
     const agora = new Date();
-    await db
-      .insertInto("modulos_ativos")
-      .values({
-        nome,
-        ativo: true,
-        ativado_em: agora,
-        desativado_em: null,
-      })
-      .onConflict((oc) =>
-        oc.column("nome").doUpdateSet({
+    await db.transaction().execute(async (tx) => {
+      const estados = await tx.selectFrom("modulos_ativos").select(["nome", "ativo"]).execute();
+      const mapa = new Map(estados.map((e) => [e.nome, e.ativo]));
+      const estaAtivoNoMapa = (n: string) => (n === "nucleo" ? true : (mapa.get(n) ?? true));
+
+      const inativas = manifesto.dependeDe.filter((dep) => !estaAtivoNoMapa(dep));
+      if (inativas.length > 0) {
+        throw new DominioErro(
+          "DEPENDENCIA",
+          `Não é possível ativar "${nome}" com dependências desligadas: ${inativas.join(", ")}`,
+          { detalhes: { dependenciasInativas: inativas } },
+        );
+      }
+
+      const antesAtivo = estaAtivoNoMapa(nome);
+      await tx
+        .insertInto("modulos_ativos")
+        .values({
+          nome,
           ativo: true,
           ativado_em: agora,
           desativado_em: null,
-        }),
-      )
-      .execute();
+        })
+        .onConflict((oc) =>
+          oc.column("nome").doUpdateSet({
+            ativo: true,
+            ativado_em: agora,
+            desativado_em: null,
+          }),
+        )
+        .execute();
+
+      if (this.auditoria) {
+        await this.auditoria.registrar(tx, {
+          usuarioId: ator.usuarioId ?? null,
+          ip: ator.ip ?? null,
+          acao: "alterar",
+          entidade: "modulo",
+          entidadeId: nome,
+          antes: { ativo: antesAtivo },
+          depois: { ativo: true },
+        });
+      }
+    });
+    this.invalidarCache();
   }
 
-  async desativar(nome: string): Promise<void> {
+  async desativar(nome: string, ator: AtorAuditoria = {}): Promise<void> {
     const manifesto = this.manifestos.get(nome);
     if (!manifesto) {
       throw new DominioErro("NAO_ENCONTRADO", `Módulo não encontrado: ${nome}`);
@@ -208,40 +244,58 @@ export class ModulosRegistryService {
       throw new DominioErro("REGRA_NEGOCIO", "O módulo nucleo não pode ser desligado");
     }
 
-    const dependentesAtivos: string[] = [];
-    for (const outro of this.manifestos.values()) {
-      if (outro.nome !== nome && outro.dependeDe.includes(nome)) {
-        if (await this.estaAtivo(outro.nome)) {
+    const db = this.exigirBanco();
+    const agora = new Date();
+    await db.transaction().execute(async (tx) => {
+      const estados = await tx.selectFrom("modulos_ativos").select(["nome", "ativo"]).execute();
+      const mapa = new Map(estados.map((e) => [e.nome, e.ativo]));
+      const estaAtivoNoMapa = (n: string) => (n === "nucleo" ? true : (mapa.get(n) ?? true));
+
+      const dependentesAtivos: string[] = [];
+      for (const outro of this.manifestos.values()) {
+        if (outro.nome !== nome && outro.dependeDe.includes(nome) && estaAtivoNoMapa(outro.nome)) {
           dependentesAtivos.push(outro.nome);
         }
       }
-    }
 
-    if (dependentesAtivos.length > 0) {
-      throw new DominioErro(
-        "DEPENDENCIA",
-        `Não é possível desligar "${nome}": dependentes ativos (${dependentesAtivos.join(", ")})`,
-        { detalhes: { dependentes: dependentesAtivos } },
-      );
-    }
+      if (dependentesAtivos.length > 0) {
+        throw new DominioErro(
+          "DEPENDENCIA",
+          `Não é possível desligar "${nome}": dependentes ativos (${dependentesAtivos.join(", ")})`,
+          { detalhes: { dependentes: dependentesAtivos } },
+        );
+      }
 
-    const db = this.exigirBanco();
-    const agora = new Date();
-    await db
-      .insertInto("modulos_ativos")
-      .values({
-        nome,
-        ativo: false,
-        ativado_em: null,
-        desativado_em: agora,
-      })
-      .onConflict((oc) =>
-        oc.column("nome").doUpdateSet({
+      const antesAtivo = estaAtivoNoMapa(nome);
+      await tx
+        .insertInto("modulos_ativos")
+        .values({
+          nome,
           ativo: false,
+          ativado_em: null,
           desativado_em: agora,
-        }),
-      )
-      .execute();
+        })
+        .onConflict((oc) =>
+          oc.column("nome").doUpdateSet({
+            ativo: false,
+            desativado_em: agora,
+          }),
+        )
+        .execute();
+
+      if (this.auditoria) {
+        await this.auditoria.registrar(tx, {
+          usuarioId: ator.usuarioId ?? null,
+          ip: ator.ip ?? null,
+          acao: "alterar",
+          entidade: "modulo",
+          entidadeId: nome,
+          antes: { ativo: antesAtivo },
+          depois: { ativo: false },
+        });
+      }
+    });
+    this.invalidarCache();
   }
 }
 

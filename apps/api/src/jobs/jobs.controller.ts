@@ -1,4 +1,4 @@
-import { Controller, Inject, Post } from "@nestjs/common";
+import { Controller, Get, Inject, Post } from "@nestjs/common";
 import { AvisosService } from "../avisos/avisos.service.js";
 import { AtualizacaoBimestralService } from "../negocios/atualizacao-bimestral.service.js";
 import { Modulo, SomenteCron } from "../nucleo/modulos.registry.js";
@@ -12,6 +12,14 @@ export class JobsController {
     @Inject(AvisosService)
     private readonly avisos: AvisosService,
   ) {}
+
+  @Get("executar-diario")
+  @SomenteCron()
+  async executarDiario() {
+    const cicloBimestral = await this.atualizacaoBimestral.executarJobCron();
+    const alertasVencimento = await this.avisos.gerarAlertasVencimentoCron();
+    return { ok: true, cicloBimestral, alertasVencimento };
+  }
 
   @Post("ciclo-bimestral")
   @SomenteCron()

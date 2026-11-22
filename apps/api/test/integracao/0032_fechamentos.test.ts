@@ -200,11 +200,39 @@ describe("4.11 — Fechamento de mês com travas SQL em todas tabelas (incl. ane
         .set("X-CSRF-Token", csrfGestor)
         .send({ dataPagamento: "2026-04-10", valorPagoCentavos: "100000", forma: "pix" });
 
-      // 3. Fecha 2026-04 com sucesso
-      const fecharOk = await agGestor
+      // 2b. Repasse com previsão vencida bloqueia fechamento (A-3.1)
+      const simRepasseVencido = await agGestor.get(
+        "/api/v1/financeiro/fechamentos/2026-04/simulacao",
+      );
+      expect(
+        simRepasseVencido.body.bloqueios.some(
+          (b: { codigo: string }) => b.codigo === "REPASSE_VENCIDO_PENDENTE",
+        ),
+      ).toBe(true);
+
+      const repassesAbr = await agGestor.get("/api/v1/financeiro/repasses?competencia=2026-04");
+      const repasseId = repassesAbr.body.dados[0].id as number;
+      await agGestor
+        .post(`/api/v1/financeiro/repasses/${repasseId}/autorizar`)
+        .set("X-CSRF-Token", csrfGestor)
+        .send({});
+      await agGestor
+        .post(`/api/v1/financeiro/repasses/${repasseId}/transferir`)
+        .set("X-CSRF-Token", csrfGestor)
+        .send({ data_transferencia: "2026-04-17" });
+
+      // 2c. Fechar com avisos (despesa aberta) sem justificativa é recusado (400 VALIDACAO)
+      const fecharSemJust = await agGestor
         .post("/api/v1/financeiro/fechamentos/2026-04/fechar")
         .set("X-CSRF-Token", csrfGestor)
         .send({});
+      expect(fecharSemJust.status).toBe(400);
+
+      // 3. Fecha 2026-04 com sucesso informando justificativa
+      const fecharOk = await agGestor
+        .post("/api/v1/financeiro/fechamentos/2026-04/fechar")
+        .set("X-CSRF-Token", csrfGestor)
+        .send({ justificativa: "Despesa aberta será liquidada na próxima competência" });
       expect(fecharOk.status).toBe(200);
       expect(fecharOk.body.status).toBe("fechado");
 

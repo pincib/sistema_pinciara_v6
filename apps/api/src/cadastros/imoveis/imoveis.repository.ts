@@ -11,6 +11,7 @@ import type {
 } from "@pinciara/shared";
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { BancoDados } from "../../../db/types.js";
+import { escaparLike } from "../../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
 import { marcarComoDeletado } from "../../shared-kernel/soft-delete.js";
 
@@ -210,8 +211,8 @@ export class ImoveisRepository {
         q = q.where("tipo_imovel", "=", filtros.tipo) as T;
       }
       if (filtros.cidade) {
-        const c = `%${filtros.cidade.toLowerCase()}%`;
-        q = q.where(sql<boolean>`lower(cidade) LIKE ${c}`, "=", true) as T;
+        const c = `%${escaparLike(filtros.cidade.toLowerCase())}%`;
+        q = q.where(sql<boolean>`lower(cidade) LIKE ${c} ESCAPE '\\'`, "=", true) as T;
       }
       if (filtros.pretensao) {
         q = q.where("pretensao", "=", filtros.pretensao) as T;
@@ -223,15 +224,15 @@ export class ImoveisRepository {
         q = q.where("pendente", "=", filtros.pendente) as T;
       }
       if (filtros.q) {
-        const termo = `%${filtros.q.toLowerCase()}%`;
+        const termo = `%${escaparLike(filtros.q.toLowerCase())}%`;
         q = q.where((eb) =>
           eb.or([
-            eb(sql<boolean>`lower(codigo) LIKE ${termo}`, "=", true),
-            eb(sql<boolean>`lower(logradouro) LIKE ${termo}`, "=", true),
-            eb(sql<boolean>`lower(coalesce(bairro, '')) LIKE ${termo}`, "=", true),
-            eb(sql<boolean>`lower(cidade) LIKE ${termo}`, "=", true),
+            eb(sql<boolean>`lower(codigo) LIKE ${termo} ESCAPE '\\'`, "=", true),
+            eb(sql<boolean>`lower(logradouro) LIKE ${termo} ESCAPE '\\'`, "=", true),
+            eb(sql<boolean>`lower(coalesce(bairro, '')) LIKE ${termo} ESCAPE '\\'`, "=", true),
+            eb(sql<boolean>`lower(cidade) LIKE ${termo} ESCAPE '\\'`, "=", true),
             eb(
-              sql<boolean>`EXISTS (SELECT 1 FROM public.imoveis_codigos_historico h WHERE h.imovel_id = imoveis.id AND lower(h.codigo) LIKE ${termo})`,
+              sql<boolean>`EXISTS (SELECT 1 FROM public.imoveis_codigos_historico h WHERE h.imovel_id = imoveis.id AND lower(h.codigo) LIKE ${termo} ESCAPE '\\')`,
               "=",
               true,
             ),

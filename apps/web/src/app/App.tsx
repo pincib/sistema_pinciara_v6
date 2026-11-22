@@ -6,6 +6,7 @@ import {
   moduloAtivoSessao,
   obterSessao,
   type RespostaSessao,
+  registrarHandlerNaoAutenticado,
   temPermissaoSessao,
 } from "../api/cliente.js";
 import { EstadoTela, FaixaDesligado, ProvedorToast } from "../design/index.js";
@@ -296,6 +297,16 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
   const navigate = useNavigate();
   const [sessao, setSessao] = useState<RespostaSessao | null>(sessaoInicial ?? null);
   const verificouSessaoRef = useRef(sessaoInicial !== undefined);
+
+  useEffect(() => {
+    registrarHandlerNaoAutenticado(() => {
+      setSessao(null);
+      navigate("/login", { replace: true });
+    });
+    return () => {
+      registrarHandlerNaoAutenticado(null);
+    };
+  }, [navigate]);
 
   useEffect(() => {
     if (verificouSessaoRef.current || location.pathname.startsWith("/design")) {

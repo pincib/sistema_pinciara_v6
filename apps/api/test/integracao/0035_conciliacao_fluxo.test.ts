@@ -142,11 +142,11 @@ describe("5.2 — Conciliação bancária (liquidado, duplicado, nao_localizado,
       const cobJun = (await ag.get("/api/v1/financeiro/cobrancas?competencia=2026-06")).body
         .dados[0].id as number;
 
-      // Fecha 2026-04 deixando cobrança de abril aberta
+      // Fecha 2026-04 deixando cobrança de abril aberta (com justificativa obrigatória)
       const fecharAbr = await ag
         .post("/api/v1/financeiro/fechamentos/2026-04/fechar")
         .set("X-CSRF-Token", csrf)
-        .send({});
+        .send({ justificativa: "Fechamento de abril com pendência para teste CNAB" });
       expect(fecharAbr.status).toBe(200);
 
       // Monta CNAB 240 sintético cobrindo:

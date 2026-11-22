@@ -1,5 +1,11 @@
 import { Body, Controller, Get, Header, HttpCode, Inject, Param, Post, Req } from "@nestjs/common";
-import { CompetenciaParamSchema, type ReabrirMesInput, ReabrirMesSchema } from "@pinciara/shared";
+import {
+  CompetenciaParamSchema,
+  type FecharMesInput,
+  FecharMesSchema,
+  type ReabrirMesInput,
+  ReabrirMesSchema,
+} from "@pinciara/shared";
 import type { RequisicaoAutenticada } from "../../nucleo/auth/sessao.guard.js";
 import { Modulo, Permite, RestritoAGestor } from "../../nucleo/modulos.registry.js";
 import { ZodValidationPipe } from "../../shared-kernel/zod-validacao.pipe.js";
@@ -34,9 +40,10 @@ export class FechamentosController {
   @Header("Cache-Control", "no-store")
   async fechar(
     @Param("comp", new ZodValidationPipe(CompetenciaParamSchema)) comp: string,
+    @Body(new ZodValidationPipe(FecharMesSchema)) corpo: FecharMesInput,
     @Req() req: RequisicaoAutenticada,
   ) {
-    return this.fechamentos.fechar(comp, atorDe(req));
+    return this.fechamentos.fechar(comp, atorDe(req), corpo?.justificativa);
   }
 
   @Post("fechamentos/:comp/reabrir")

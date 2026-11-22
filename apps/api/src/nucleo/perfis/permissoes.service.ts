@@ -25,12 +25,20 @@ function acoesQueSatisfazem(acaoExigida: AcaoPermissaoSistema): Set<AcaoPermissa
   return new Set(["gerenciar"]);
 }
 
+const TTL_CACHE_PERMISSOES_MS = 15_000;
+
 @Injectable()
 export class PermissoesService {
+  private readonly cache = new Map<string, { acoes: AcaoPermissaoSistema[]; expiraEm: number }>();
+
   constructor(
     @Inject(PermissoesRepository) private readonly repo: PermissoesRepository,
     @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
   ) {}
+
+  invalidarCache(): void {
+    this.cache.clear();
+  }
 
   async temPermissao(
     perfil: PerfilUsuario,
@@ -44,7 +52,19 @@ export class PermissoesService {
       return false;
     }
 
-    const permitidas = await this.repo.listarAcoesPermitidas(perfil, modulo);
+    const usarCache = process.env.NODE_ENV !== "test";
+    const chave = `${perfil}:${modulo}`;
+    const agora = Date.now();
+    const emCache = usarCache ? this.cache.get(chave) : undefined;
+    const permitidas =
+      emCache && emCache.expiraEm > agora
+        ? emCache.acoes
+        : await this.repo.listarAcoesPermitidas(perfil, modulo).then((acoes) => {
+            if (usarCache) {
+              this.cache.set(chave, { acoes, expiraEm: agora + TTL_CACHE_PERMISSOES_MS });
+            }
+            return acoes;
+          });
     if (permitidas.length === 0) {
       return false;
     }
@@ -131,6 +151,7 @@ export class PermissoesService {
       });
     });
 
+    this.invalidarCache();
     return this.obterMatriz();
   }
 }

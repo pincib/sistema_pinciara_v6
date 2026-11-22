@@ -17,7 +17,7 @@ import type {
   TipoImovel,
   TipoPessoa,
 } from "@pinciara/shared";
-import { obterTokenCsrf, requisitarApi } from "../api/cliente.js";
+import { baixarArquivoApi, requisitarApi } from "../api/cliente.js";
 
 export interface ImovelProprietarioDto {
   pessoa_id: number;
@@ -433,22 +433,5 @@ export async function exportarListagemArquivo(
   if (pendente !== undefined) {
     qs.set("pendente", String(pendente));
   }
-  const url = `/api/v1/exportacoes/${listagem}?${qs.toString()}`;
-  const csrf = obterTokenCsrf();
-  const resp = await fetch(url, {
-    credentials: "include",
-    headers: csrf ? { "X-CSRF-Token": csrf } : {},
-  });
-  if (!resp.ok) {
-    throw new Error(`Falha ao exportar (${resp.status})`);
-  }
-  const blob = await resp.blob();
-  const objUrl = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = objUrl;
-  link.download = `${listagem}.${formato}`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(objUrl);
+  await baixarArquivoApi(`/exportacoes/${listagem}?${qs.toString()}`, `${listagem}.${formato}`);
 }

@@ -53,6 +53,7 @@ export const CriarCardKanbanSchema = z.object({
   prioridade: z.enum(PRIORIDADES_CARD_KANBAN).default("media"),
   imovel_id: z.number().int().positive().nullable().optional(),
   lead_id: z.number().int().positive().nullable().optional(),
+  contrato_id: z.number().int().positive().nullable().optional(),
   campos: z.record(z.string(), z.unknown()).default({}),
 });
 
@@ -67,6 +68,7 @@ export const AtualizarCardKanbanSchema = z.object({
   prioridade: z.enum(PRIORIDADES_CARD_KANBAN).optional(),
   imovel_id: z.number().int().positive().nullable().optional(),
   lead_id: z.number().int().positive().nullable().optional(),
+  contrato_id: z.number().int().positive().nullable().optional(),
   campos: z.record(z.string(), z.unknown()).optional(),
 });
 

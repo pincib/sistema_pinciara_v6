@@ -483,10 +483,10 @@ export function simularFechamentoApi(competencia: string) {
   );
 }
 
-export function fecharCompetenciaApi(competencia: string) {
+export function fecharCompetenciaApi(competencia: string, justificativa?: string) {
   return requisitarApi<{ competencia: string; status: string; simulacao: SimulacaoFechamentoDto }>(
     `/financeiro/fechamentos/${encodeURIComponent(competencia)}/fechar`,
-    { metodo: "POST", corpo: {} },
+    { metodo: "POST", corpo: justificativa ? { justificativa } : {} },
   );
 }
 

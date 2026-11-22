@@ -20,10 +20,21 @@ const EXTENSOES_ALVO = new Set([".ts", ".tsx", ".sql"]);
 const REGEX_EXCECAO = /(?:\/\/|--)\s*dinheiro-ok:\s*\S+/;
 
 const REGRAS_LINHA: ReadonlyArray<{ nome: string; regex: RegExp }> = [
-  { nome: "parseFloat proibido", regex: /\bparseFloat\b/ },
+  { nome: "Number.parseFloat proibido", regex: /\bNumber\.parseFloat\b/ },
+  { nome: "parseFloat proibido", regex: /(?<!Number\.)\bparseFloat\b/ },
   { nome: "Number() aplicado a valor proibido", regex: /(?<!\.)\bNumber\s*\(/ },
   { nome: "toFixed() proibido sem dinheiro-ok", regex: /\.toFixed\s*\(/ },
   { nome: "Math.round() proibido sem dinheiro-ok", regex: /\bMath\.round\s*\(/ },
+  {
+    nome: "Math.floor/ceil/trunc em contexto monetário proibido",
+    regex:
+      /\bMath\.(?:floor|ceil|trunc)\s*\([^)]*(?:centavos|valor|aluguel|multa|juros|repasse|irrf|despesa|saldo)/i,
+  },
+  {
+    nome: "coerção unária + em contexto monetário proibida",
+    regex:
+      /(?:[=(,:[]|\breturn)\s*\+[a-zA-Z0-9_.]*(?:centavos|valor|aluguel|multa|juros|repasse|irrf|despesa|saldo)/i,
+  },
   {
     nome: "coluna _centavos com tipo float/real/double/numeric/decimal",
     regex:

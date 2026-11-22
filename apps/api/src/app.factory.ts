@@ -15,8 +15,10 @@ export function configurarAplicacaoNest(app: INestApplication): INestApplication
   appComParser.useBodyParser?.("json", { limit: "5mb" });
   const instanciaHttp = app.getHttpAdapter().getInstance() as {
     disable?: (setting: string) => void;
+    set?: (setting: string, val: unknown) => void;
   };
   instanciaHttp.disable?.("x-powered-by");
+  instanciaHttp.set?.("trust proxy", 1);
   return app;
 }
 

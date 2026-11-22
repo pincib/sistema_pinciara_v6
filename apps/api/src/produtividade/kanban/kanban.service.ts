@@ -140,21 +140,36 @@ export class KanbanService {
 
   async removerQuadro(id: number, ator: AtorComercial = {}): Promise<void> {
     const db = this.repo.exigirBanco();
+    const agora = this.relogio.agora();
     await db.transaction().execute(async (tx) => {
-      const removido = await tx
-        .deleteFrom("kanban_quadros")
+      const atual = await tx
+        .selectFrom("kanban_quadros")
+        .select(["id", "nome", "tipo", "imovel_id", "criado_por"])
         .where("id", "=", id)
-        .returning("id")
+        .where("deletado_em", "is", null)
+        .forUpdate()
         .executeTakeFirst();
-      if (!removido) {
+      if (!atual) {
         throw new DominioErro("NAO_ENCONTRADO", "Quadro Kanban não encontrado");
       }
+      await tx
+        .updateTable("kanban_quadros")
+        .set({ deletado_em: agora, atualizado_em: agora })
+        .where("id", "=", id)
+        .execute();
       await this.auditoria.registrar(tx, {
         usuarioId: ator.usuarioId ?? null,
         ip: ator.ip ?? null,
         acao: "apagar",
         entidade: "kanban_quadro",
         entidadeId: String(id),
+        antes: {
+          nome: atual.nome,
+          tipo: atual.tipo,
+          imovel_id: atual.imovel_id,
+          criado_por: atual.criado_por,
+        },
+        depois: { deletado_em: agora.toISOString() },
       });
     });
   }
@@ -166,6 +181,7 @@ export class KanbanService {
         .selectFrom("kanban_quadros")
         .select("id")
         .where("id", "=", quadroId)
+        .where("deletado_em", "is", null)
         .forUpdate()
         .executeTakeFirst();
       if (!quadro) {
@@ -276,6 +292,18 @@ export class KanbanService {
         }
       }
 
+      if (dados.contrato_id) {
+        const contrato = await tx
+          .selectFrom("contratos")
+          .select("id")
+          .where("id", "=", dados.contrato_id)
+          .where("deletado_em", "is", null)
+          .executeTakeFirst();
+        if (!contrato) {
+          throw new DominioErro("NAO_ENCONTRADO", "Contrato não encontrado");
+        }
+      }
+
       const maxRow = await tx
         .selectFrom("kanban_cards")
         .select(sql<string | null>`max(posicao)::text`.as("max_pos"))
@@ -295,6 +323,7 @@ export class KanbanService {
           prioridade: dados.prioridade,
           imovel_id: dados.imovel_id ?? null,
           lead_id: dados.lead_id ?? null,
+          contrato_id: dados.contrato_id ?? null,
           motivo_perda: null,
           posicao: novaPos,
           campos: dados.campos ?? {},
@@ -350,6 +379,7 @@ export class KanbanService {
           ...(dados.prioridade !== undefined ? { prioridade: dados.prioridade } : {}),
           ...(dados.imovel_id !== undefined ? { imovel_id: dados.imovel_id } : {}),
           ...(dados.lead_id !== undefined ? { lead_id: dados.lead_id } : {}),
+          ...(dados.contrato_id !== undefined ? { contrato_id: dados.contrato_id } : {}),
           ...(dados.campos !== undefined ? { campos: dados.campos } : {}),
           atualizado_em: agora,
         })

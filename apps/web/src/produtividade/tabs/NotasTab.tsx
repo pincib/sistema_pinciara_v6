@@ -52,28 +52,42 @@ export function NotasTab({ podeEscrever }: { podeEscrever: boolean }) {
   const editor = useEditor(
     {
       extensions: [StarterKit],
+      injectCSS: false,
       content: selecionada?.conteudo ?? { type: "doc", content: [{ type: "paragraph" }] },
       editable: podeEscrever && !verLixeira,
     },
     [selecionada?.id, selecionada?.versao, podeEscrever, verLixeira],
   );
 
-  const carregar = useCallback(async () => {
-    setCarregando(true);
-    setErro(null);
-    try {
-      const res = await listarNotasApi(verLixeira ? "lixeira" : "ativa");
-      setNotas(res.dados);
-      setArvore(res.arvore);
-    } catch (causa) {
-      setErro(causa instanceof ErroApiCliente ? causa.message : "Erro ao carregar notas.");
-    } finally {
-      setCarregando(false);
-    }
-  }, [verLixeira]);
+  const carregar = useCallback(
+    async (signal?: AbortSignal) => {
+      setCarregando(true);
+      setErro(null);
+      try {
+        const res = await listarNotasApi(verLixeira ? "lixeira" : "ativa");
+        if (signal?.aborted) {
+          return;
+        }
+        setNotas(res.dados);
+        setArvore(res.arvore);
+      } catch (causa) {
+        if (signal?.aborted) {
+          return;
+        }
+        setErro(causa instanceof ErroApiCliente ? causa.message : "Erro ao carregar notas.");
+      } finally {
+        if (!signal?.aborted) {
+          setCarregando(false);
+        }
+      }
+    },
+    [verLixeira],
+  );
 
   useEffect(() => {
-    void carregar();
+    const controller = new AbortController();
+    void carregar(controller.signal);
+    return () => controller.abort();
   }, [carregar]);
 
   function selecionar(idStr: string) {
@@ -113,6 +127,14 @@ export function NotasTab({ podeEscrever }: { podeEscrever: boolean }) {
       notificar("sucesso", "Nota salva.");
       await carregar();
     } catch (causa) {
+      if (causa instanceof ErroApiCliente && causa.status === 409) {
+        notificar(
+          "erro",
+          "Esta nota foi alterada por outro usuário. Recarregando versão mais recente.",
+        );
+        await carregar();
+        return;
+      }
       notificar("erro", causa instanceof ErroApiCliente ? causa.message : "Erro ao salvar nota.");
     }
   }
@@ -210,7 +232,16 @@ export function NotasTab({ podeEscrever }: { podeEscrever: boolean }) {
                   variante="secundario"
                   icone={<Star size={14} aria-hidden="true" />}
                   onClick={() =>
-                    void favoritarNotaApi(selecionada.id, !selecionada.favorita).then(carregar)
+                    void favoritarNotaApi(selecionada.id, !selecionada.favorita)
+                      .then(() => carregar())
+                      .catch((causa: unknown) =>
+                        notificar(
+                          "erro",
+                          causa instanceof ErroApiCliente
+                            ? causa.message
+                            : "Erro ao atualizar favorita.",
+                        ),
+                      )
                   }
                 >
                   {selecionada.favorita ? "Favorita" : "Favoritar"}
@@ -228,10 +259,19 @@ export function NotasTab({ podeEscrever }: { podeEscrever: boolean }) {
                       variante="perigo"
                       icone={<Trash2 size={14} aria-hidden="true" />}
                       onClick={() =>
-                        void apagarNotaApi(selecionada.id).then(() => {
-                          setSelecionadaId(null);
-                          void carregar();
-                        })
+                        void apagarNotaApi(selecionada.id)
+                          .then(() => {
+                            setSelecionadaId(null);
+                            return carregar();
+                          })
+                          .catch((causa: unknown) =>
+                            notificar(
+                              "erro",
+                              causa instanceof ErroApiCliente
+                                ? causa.message
+                                : "Erro ao enviar nota para lixeira.",
+                            ),
+                          )
                       }
                     >
                       Lixeira
