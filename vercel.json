@@ -6,7 +6,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://sistema-pinciara-v6.fly.dev/api/$1"
+      "destination": "https://hospedagem-377749393770.southamerica-east1.run.app/api/$1"
     },
     {
       "source": "/((?!api/).*)",
