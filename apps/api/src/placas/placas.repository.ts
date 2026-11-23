@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { escaparLike } from "../shared-kernel/sql-like.js";
 import type {
   AtualizarPlacaInput,
   CriarPlacaInput,
@@ -126,7 +127,7 @@ export class PlacasRepository {
         q = q.where("material", "=", filtros.material) as T;
       }
       if (filtros.q) {
-        const termo = `%${filtros.q.toLowerCase()}%`;
+        const termo = `%${escaparLike(filtros.q.toLowerCase())}%`;
         q = q.where((eb) =>
           eb.or([
             eb(sql<boolean>`lower(codigo) LIKE ${termo}`, "=", true),
