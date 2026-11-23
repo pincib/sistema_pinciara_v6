@@ -162,89 +162,62 @@ export function GraficoFunil({
   ariaLabel?: string;
 }) {
   const maximo = Math.max(...etapas.map((e) => e.valor), 1);
+  const alturaLinha = 34;
+  const alturaTotal = Math.max(etapas.length * alturaLinha + 8, 48);
+  const larguraTotal = 640;
+  const xBarra = 128;
+  const larguraMaxBarra = 410;
 
   return (
-    <ul
+    <svg
+      role="img"
       aria-label={ariaLabel}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-        width: "100%",
-        padding: "8px 0",
-        margin: 0,
-        listStyle: "none",
-      }}
+      viewBox={`0 0 ${larguraTotal} ${alturaTotal}`}
+      style={{ width: "100%", height: "auto", maxHeight: 280, display: "block" }}
     >
       {etapas.map((etapa, idx) => {
-        const pct = Math.max(8, Math.round((etapa.valor / maximo) * 100));
+        const y = idx * alturaLinha + 4;
+        const larguraBarra = Math.max(12, Math.round((etapa.valor / maximo) * larguraMaxBarra));
         const cor = etapa.cor ?? PALETA_SERIES[idx % PALETA_SERIES.length] ?? "var(--s1)";
         const anterior = idx > 0 ? etapas[idx - 1] : undefined;
         const taxa =
           anterior && anterior.valor > 0
-            ? `${Math.round((etapa.valor / anterior.valor) * 100)}%`
-            : null;
+            ? ` (${Math.round((etapa.valor / anterior.valor) * 100)}%)`
+            : "";
 
         return (
-          <li
-            key={etapa.rotulo}
-            style={{
-              display: "grid",
-              gridTemplateColumns: "130px minmax(120px, 1fr) 84px",
-              alignItems: "center",
-              gap: 12,
-              width: "100%",
-              fontSize: 12,
-            }}
-          >
-            <span
-              style={{
-                color: "var(--text)",
-                fontWeight: 500,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
+          <g key={etapa.rotulo} transform={`translate(0, ${y})`}>
+            <text x={0} y={17} fill="var(--text)" fontSize={12} fontWeight={500}>
               {etapa.rotulo}
-            </span>
-            <div
-              style={{
-                width: "100%",
-                height: 26,
-                borderRadius: 6,
-                backgroundColor: "var(--surface-2)",
-                border: "1px solid var(--border)",
-                overflow: "hidden",
-                display: "flex",
-                alignItems: "center",
-              }}
+            </text>
+            <rect
+              x={xBarra}
+              y={2}
+              width={larguraMaxBarra}
+              height={22}
+              rx={5}
+              fill="var(--surface-2)"
+              stroke="var(--border)"
+              strokeWidth={1}
+            />
+            <rect x={xBarra} y={2} width={larguraBarra} height={22} rx={5} fill={cor} />
+            <text
+              x={larguraTotal}
+              y={17}
+              textAnchor="end"
+              fill="var(--text)"
+              fontSize={12}
+              fontWeight={600}
             >
-              <div
-                style={{
-                  width: `${pct}%`,
-                  height: "100%",
-                  backgroundColor: cor,
-                  borderRadius: 5,
-                  transition: "width 220ms ease",
-                }}
-              />
-            </div>
-            <span
-              style={{
-                textAlign: "right",
-                color: "var(--muted)",
-                fontVariantNumeric: "tabular-nums",
-                whiteSpace: "nowrap",
-              }}
-            >
-              <strong style={{ color: "var(--text)" }}>{etapa.valor}</strong>
-              {taxa ? ` (${taxa})` : ""}
-            </span>
-          </li>
+              {etapa.valor}
+              <tspan fill="var(--muted)" fontWeight={400}>
+                {taxa}
+              </tspan>
+            </text>
+          </g>
         );
       })}
-    </ul>
+    </svg>
   );
 }
 
