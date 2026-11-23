@@ -169,15 +169,16 @@ export function GraficoFunil({
       style={{
         display: "flex",
         flexDirection: "column",
-        gap: 8,
-        padding: "4px 0",
+        gap: 10,
+        width: "100%",
+        padding: "8px 0",
         margin: 0,
         listStyle: "none",
       }}
     >
       {etapas.map((etapa, idx) => {
         const pct = Math.max(8, Math.round((etapa.valor / maximo) * 100));
-        const cor = etapa.cor ?? PALETA_SERIES[idx % PALETA_SERIES.length];
+        const cor = etapa.cor ?? PALETA_SERIES[idx % PALETA_SERIES.length] ?? "var(--s1)";
         const anterior = idx > 0 ? etapas[idx - 1] : undefined;
         const taxa =
           anterior && anterior.valor > 0
@@ -189,9 +190,10 @@ export function GraficoFunil({
             key={etapa.rotulo}
             style={{
               display: "grid",
-              gridTemplateColumns: "140px 1fr 72px",
+              gridTemplateColumns: "130px minmax(120px, 1fr) 84px",
               alignItems: "center",
-              gap: 10,
+              gap: 12,
+              width: "100%",
               fontSize: 12,
             }}
           >
@@ -208,9 +210,11 @@ export function GraficoFunil({
             </span>
             <div
               style={{
-                height: 24,
+                width: "100%",
+                height: 26,
                 borderRadius: 6,
                 backgroundColor: "var(--surface-2)",
+                border: "1px solid var(--border)",
                 overflow: "hidden",
                 display: "flex",
                 alignItems: "center",
@@ -221,7 +225,7 @@ export function GraficoFunil({
                   width: `${pct}%`,
                   height: "100%",
                   backgroundColor: cor,
-                  borderRadius: 6,
+                  borderRadius: 5,
                   transition: "width 220ms ease",
                 }}
               />
@@ -231,6 +235,7 @@ export function GraficoFunil({
                 textAlign: "right",
                 color: "var(--muted)",
                 fontVariantNumeric: "tabular-nums",
+                whiteSpace: "nowrap",
               }}
             >
               <strong style={{ color: "var(--text)" }}>{etapa.valor}</strong>
