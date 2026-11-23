@@ -17,6 +17,37 @@ body {
   line-height: 1.5;
 }
 
+a {
+  color: var(--primary);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--text);
+}
+
+input,
+select,
+textarea {
+  background-color: var(--surface);
+  border-color: var(--border-controle);
+}
+
+option,
+optgroup,
+dialog {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 0.9;
+}
+
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
