@@ -6,7 +6,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://pinciaraapi-production.up.railway.app/api/$1"
+      "destination": "https://sistema-pinciara-v6.fly.dev/api/$1"
     },
     {
       "source": "/((?!api/).*)",
