@@ -1,5 +1,5 @@
 import { Search } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { FaixaPendencia } from "./EstadosEFaixas.js";
 
 export interface PaginaListaProps {
@@ -33,6 +33,19 @@ export function PaginaLista({
   children,
 }: PaginaListaProps) {
   const buscaId = useId();
+  const [termo, setTermo] = useState(busca?.valor ?? "");
+  const onMudarRef = useRef(busca?.onMudar);
+  onMudarRef.current = busca?.onMudar;
+
+  useEffect(() => {
+    setTermo(busca?.valor ?? "");
+  }, [busca?.valor]);
+
+  useEffect(() => {
+    if (!busca || termo === busca.valor) return;
+    const timer = setTimeout(() => onMudarRef.current?.(termo), 250);
+    return () => clearTimeout(timer);
+  }, [termo, busca]);
 
   return (
     <section aria-labelledby={`${buscaId}-titulo`}>
@@ -64,9 +77,9 @@ export function PaginaLista({
                     id={buscaId}
                     type="search"
                     className="campo-input lista-busca-input"
-                    value={busca.valor}
+                    value={termo}
                     placeholder={busca.placeholder ?? "Buscar..."}
-                    onChange={(e) => busca.onMudar(e.target.value)}
+                    onChange={(e) => setTermo(e.target.value)}
                   />
                 </div>
               </search>

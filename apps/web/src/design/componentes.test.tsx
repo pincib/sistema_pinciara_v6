@@ -54,7 +54,7 @@ describe("Design System e componentes base", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { name: /^Sistema de Design$/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /^Sistema de Design$/i })).toBeInTheDocument();
 
     // Presença dos blocos do DESIGN §5: KPI com seta+texto, selos, tabela .data-table, faixa Desligado, 4 estados, formulário, kanban, árvore
     expect(screen.getByText(/Taxa de ocupação/i)).toBeInTheDocument();

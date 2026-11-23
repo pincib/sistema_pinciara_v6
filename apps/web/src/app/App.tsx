@@ -12,7 +12,9 @@ import {
 } from "../api/cliente.js";
 import { EstadoTela, FaixaDesligado, ProvedorToast } from "../design/index.js";
 import { useTema } from "../design/tema.js";
-import { VitrineDesignPage } from "../design/VitrineDesignPage.js";
+const VitrineDesignPage = lazy(() =>
+  import("../design/VitrineDesignPage.js").then((m) => ({ default: m.VitrineDesignPage })),
+);
 import { LoginPage } from "../nucleo/LoginPage.js";
 import { TrocarSenhaPage } from "../nucleo/TrocarSenhaPage.js";
 import { calcularMigalhas } from "../shell/migalhasRota.js";
