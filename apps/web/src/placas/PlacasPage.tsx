@@ -602,7 +602,9 @@ export function PlacasPage({
           <TabelaDados
             legenda="Regras de estoque mínimo"
             linhas={minimos}
-            obterId={(m) => `${m.material}-${m.altura_cm}-${m.comprimento_cm}-${m.pretensao ?? "ambos"}`}
+            obterId={(m) =>
+              `${m.material}-${m.altura_cm}-${m.comprimento_cm}-${m.pretensao ?? "ambos"}`
+            }
             colunas={[
               { chave: "material", titulo: "Material", renderizar: (m) => m.material },
               {

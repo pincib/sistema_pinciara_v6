@@ -70,7 +70,7 @@ describe("Tema e esqueleto do frontend", () => {
     expect(css).toContain(':root:not([data-theme="light"])');
     expect(css).toContain(':root[data-theme="dark"]');
     expect(css).toContain("--primary: #0466c8");
-    expect(css).toContain("--primary: #48cae4");
-    expect(css).toContain("--bg: #001233");
+    expect(css).toContain("--primary: #5ea2f2");
+    expect(css).toContain("--bg: #121417");
   });
 });

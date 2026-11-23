@@ -46,7 +46,7 @@ export function GraficoPizza({
 }) {
   const dados = itens.map((item, idx) => ({
     ...item,
-    cor: item.cor ?? PALETA_SERIES[idx % PALETA_SERIES.length],
+    cor: item.cor ?? PALETA_SERIES[idx % PALETA_SERIES.length] ?? "var(--s1)",
   }));
 
   return (
@@ -115,14 +115,17 @@ export function GraficoArea<T extends Record<string, unknown>>({
             ))}
           </defs>
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
-          <XAxis dataKey={chaveX} stroke="var(--border)" tick={ESTILO_EIXO} />
+          <XAxis dataKey={chaveX as string} stroke="var(--border)" tick={ESTILO_EIXO} />
           <YAxis stroke="var(--border)" tick={ESTILO_EIXO} />
           <Tooltip
             contentStyle={ESTILO_TOOLTIP}
             formatter={(val, name, item) => {
               const linha = item?.payload as T | undefined;
               if (formatarTooltip && linha) {
-                return [formatarTooltip(Number(val ?? 0), String(name ?? ""), linha), String(name ?? "")];
+                return [
+                  formatarTooltip(Number(val ?? 0), String(name ?? ""), linha),
+                  String(name ?? ""),
+                ];
               }
               return [String(val ?? 0), String(name ?? "")];
             }}
@@ -161,22 +164,29 @@ export function GraficoFunil({
   const maximo = Math.max(...etapas.map((e) => e.valor), 1);
 
   return (
-    <div
-      role="list"
+    <ul
       aria-label={ariaLabel}
-      style={{ display: "flex", flexDirection: "column", gap: 8, padding: "4px 0" }}
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+        padding: "4px 0",
+        margin: 0,
+        listStyle: "none",
+      }}
     >
       {etapas.map((etapa, idx) => {
         const pct = Math.max(8, Math.round((etapa.valor / maximo) * 100));
         const cor = etapa.cor ?? PALETA_SERIES[idx % PALETA_SERIES.length];
-        const taxa = idx > 0 && etapas[idx - 1] && etapas[idx - 1]!.valor > 0
-          ? `${Math.round((etapa.valor / etapas[idx - 1]!.valor) * 100)}%`
-          : null;
+        const anterior = idx > 0 ? etapas[idx - 1] : undefined;
+        const taxa =
+          anterior && anterior.valor > 0
+            ? `${Math.round((etapa.valor / anterior.valor) * 100)}%`
+            : null;
 
         return (
-          <div
+          <li
             key={etapa.rotulo}
-            role="listitem"
             style={{
               display: "grid",
               gridTemplateColumns: "140px 1fr 72px",
@@ -185,7 +195,15 @@ export function GraficoFunil({
               fontSize: 12,
             }}
           >
-            <span style={{ color: "var(--text)", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <span
+              style={{
+                color: "var(--text)",
+                fontWeight: 500,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
               {etapa.rotulo}
             </span>
             <div
@@ -208,14 +226,20 @@ export function GraficoFunil({
                 }}
               />
             </div>
-            <span style={{ textAlign: "right", color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}>
+            <span
+              style={{
+                textAlign: "right",
+                color: "var(--muted)",
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
               <strong style={{ color: "var(--text)" }}>{etapa.valor}</strong>
               {taxa ? ` (${taxa})` : ""}
             </span>
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }
 
@@ -225,7 +249,13 @@ export interface CelulaHeatmap {
   valor: number;
 }
 
-const TONS_HEAT = ["var(--heat-1)", "var(--heat-2)", "var(--heat-3)", "var(--heat-4)", "var(--heat-5)"];
+const TONS_HEAT = [
+  "var(--heat-1)",
+  "var(--heat-2)",
+  "var(--heat-3)",
+  "var(--heat-4)",
+  "var(--heat-5)",
+];
 
 export function GraficoHeatmap({
   linhas,
@@ -243,7 +273,7 @@ export function GraficoHeatmap({
   const maximo = Math.max(...celulas.map((c) => c.valor), 1);
 
   return (
-    <div aria-label={ariaLabel} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <section aria-label={ariaLabel} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div
         style={{
           display: "grid",
@@ -288,8 +318,10 @@ export function GraficoHeatmap({
         ))}
       </div>
       <div style={{ fontSize: 12, color: "var(--muted)", minHeight: 18 }}>
-        {ativa ? `${ativa.linha} · ${ativa.coluna}: ${ativa.valor}` : "Passe o cursor sobre uma célula para detalhar."}
+        {ativa
+          ? `${ativa.linha} · ${ativa.coluna}: ${ativa.valor}`
+          : "Passe o cursor sobre uma célula para detalhar."}
       </div>
-    </div>
+    </section>
   );
 }

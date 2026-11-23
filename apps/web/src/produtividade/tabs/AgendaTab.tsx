@@ -302,7 +302,11 @@ export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
           alignItems: "start",
         }}
       >
-        <aside className="cartao" aria-label="Mini calendário e categorias" style={{ display: "grid", gap: 14 }}>
+        <aside
+          className="cartao"
+          aria-label="Mini calendário e categorias"
+          style={{ display: "grid", gap: 14 }}
+        >
           <div>
             <div
               style={{
@@ -358,14 +362,22 @@ export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
           </div>
 
           <div style={{ borderTop: "1px solid var(--border)", paddingTop: 12 }}>
-            <strong style={{ fontSize: 12, color: "var(--muted)", display: "block", marginBottom: 8 }}>
+            <strong
+              style={{ fontSize: 12, color: "var(--muted)", display: "block", marginBottom: 8 }}
+            >
               Categorias
             </strong>
             <div style={{ display: "grid", gap: 6 }}>
               {VISIBILIDADES_AGENDA.map((v) => (
                 <label
                   key={v}
-                  style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer" }}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
                 >
                   <input
                     type="checkbox"
@@ -461,10 +473,21 @@ export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
                           <span style={{ color: "var(--muted)", fontSize: 11 }}>
                             {formatarDataHoraPtBr(ev.inicio)}
                           </span>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4 }}>
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              gap: 4,
+                            }}
+                          >
                             <SeloStatus tom="info" texto={ev.visibilidade} />
                             {podeEscrever && ev.origem === "manual" ? (
-                              <Botao tamanho="sm" variante="perigo" onClick={() => setEventoExcluir(ev)}>
+                              <Botao
+                                tamanho="sm"
+                                variante="perigo"
+                                onClick={() => setEventoExcluir(ev)}
+                              >
                                 Excluir
                               </Botao>
                             ) : null}
