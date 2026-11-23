@@ -241,7 +241,11 @@ export function VistoriasTab({ podeEscrever }: { podeEscrever: boolean }) {
                   <Botao
                     tamanho="sm"
                     variante="secundario"
-                    onClick={() => void buscarVistoriaApi(v.id).then(setDetalhe)}
+                    onClick={() =>
+                      void buscarVistoriaApi(v.id)
+                        .then(setDetalhe)
+                        .catch(() => notificar("erro", "Erro ao abrir vistoria."))
+                    }
                   >
                     Abrir
                   </Botao>

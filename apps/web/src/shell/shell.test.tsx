@@ -218,10 +218,13 @@ describe("Navegação principal, busca global e avisos", () => {
       </MemoryRouter>,
     );
 
-    // Sino mostra contador carregado
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: /Avisos \(3 não lidos\)/i })).toBeInTheDocument();
+    // Sino mostra contador carregado e link aponta para /avisos
+    const btnSino = await screen.findByRole("button", { name: /Avisos \(3 não lidos\)/i });
+    fireEvent.click(btnSino);
+    const linkAvisos = await screen.findByRole("link", {
+      name: /Ver todos os avisos e preferências/i,
     });
+    expect(linkAvisos).toHaveAttribute("href", "/avisos");
 
     // Abre Ctrl+K
     fireEvent.keyDown(document, { key: "k", ctrlKey: true });

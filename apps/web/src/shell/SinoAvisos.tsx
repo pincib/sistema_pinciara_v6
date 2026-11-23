@@ -138,7 +138,7 @@ export function SinoAvisos() {
 
           <div style={{ paddingTop: 6, borderTop: "1px solid var(--border)" }}>
             <Link
-              to="/ajuda?aba=avisos"
+              to="/avisos"
               style={{ fontSize: 13, color: "var(--primary)", textDecoration: "none" }}
               onClick={() => setAberto(false)}
             >

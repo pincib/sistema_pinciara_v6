@@ -165,7 +165,11 @@ export class VistoriasRepository {
       }
       if (filtro.q) {
         const padrao = `%${escaparLike(filtro.q.toLowerCase())}%`;
-        query = query.where(sql<boolean>`lower(v.codigo) LIKE ${padrao} ESCAPE '\\'`, "=", true) as Q;
+        query = query.where(
+          sql<boolean>`lower(v.codigo) LIKE ${padrao} ESCAPE '\\'`,
+          "=",
+          true,
+        ) as Q;
       }
       return query;
     };

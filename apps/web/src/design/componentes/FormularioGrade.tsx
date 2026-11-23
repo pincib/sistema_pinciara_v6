@@ -14,6 +14,7 @@ export interface FormGradeProps {
   onCancelar?: () => void;
   textoSalvar?: string;
   salvando?: boolean;
+  ocultarSalvar?: boolean;
   children: ReactNode;
 }
 
@@ -24,6 +25,7 @@ export function FormGrade({
   onCancelar,
   textoSalvar = "Salvar alterações",
   salvando = false,
+  ocultarSalvar = false,
   children,
 }: FormGradeProps) {
   const temIndice = Boolean(secoesIndice && secoesIndice.length > 0);
@@ -36,9 +38,11 @@ export function FormGrade({
             Cancelar
           </Botao>
         ) : null}
-        <Botao type="submit" variante="primario" disabled={salvando}>
-          {salvando ? "Salvando..." : textoSalvar}
-        </Botao>
+        {!ocultarSalvar ? (
+          <Botao type="submit" variante="primario" disabled={salvando}>
+            {salvando ? "Salvando..." : textoSalvar}
+          </Botao>
+        ) : null}
       </div>
     </form>
   );

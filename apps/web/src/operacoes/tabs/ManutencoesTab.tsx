@@ -424,10 +424,12 @@ export function ManutencoesTab({ podeEscrever }: { podeEscrever: boolean }) {
             {podeEscrever && detalhe.estado === "aprovada" ? (
               <Botao
                 onClick={() =>
-                  void iniciarManutencaoApi(detalhe.id).then((m) => {
-                    setDetalhe(m);
-                    void carregar();
-                  })
+                  void iniciarManutencaoApi(detalhe.id)
+                    .then((m) => {
+                      setDetalhe(m);
+                      void carregar();
+                    })
+                    .catch(() => notificar("erro", "Erro ao iniciar manutenção."))
                 }
               >
                 Iniciar execução
@@ -437,10 +439,12 @@ export function ManutencoesTab({ podeEscrever }: { podeEscrever: boolean }) {
             {podeEscrever && detalhe.estado === "em_execucao" ? (
               <Botao
                 onClick={() =>
-                  void concluirManutencaoApi(detalhe.id).then((m) => {
-                    setDetalhe(m);
-                    void carregar();
-                  })
+                  void concluirManutencaoApi(detalhe.id)
+                    .then((m) => {
+                      setDetalhe(m);
+                      void carregar();
+                    })
+                    .catch(() => notificar("erro", "Erro ao concluir manutenção."))
                 }
               >
                 Concluir manutenção

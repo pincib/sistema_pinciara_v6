@@ -506,7 +506,9 @@ export function LeadFichaPage({ sessao }: { sessao: RespostaSessao }) {
                         tamanho="sm"
                         variante="secundario"
                         onClick={() =>
-                          void alterarStatusFollowUpApi(f.id, "concluir").then(carregar)
+                          void alterarStatusFollowUpApi(f.id, "concluir")
+                            .then(carregar)
+                            .catch(() => notificar("erro", "Erro ao concluir follow-up."))
                         }
                       >
                         Concluir

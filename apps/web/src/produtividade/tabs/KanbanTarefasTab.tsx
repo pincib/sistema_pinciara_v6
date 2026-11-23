@@ -323,13 +323,17 @@ export function KanbanTarefasTab({ podeEscrever }: { podeEscrever: boolean }) {
                   checked={item.feito}
                   disabled={!podeEscrever}
                   onChange={(e) =>
-                    void atualizarChecklistCardApi(item.id, e.target.checked).then((atual) => {
-                      setDrawerCard({
-                        ...drawerCard,
-                        checklist: drawerCard.checklist.map((c) => (c.id === atual.id ? atual : c)),
-                      });
-                      void carregar();
-                    })
+                    void atualizarChecklistCardApi(item.id, e.target.checked)
+                      .then((atual) => {
+                        setDrawerCard({
+                          ...drawerCard,
+                          checklist: drawerCard.checklist.map((c) =>
+                            c.id === atual.id ? atual : c,
+                          ),
+                        });
+                        void carregar();
+                      })
+                      .catch(() => notificar("erro", "Erro ao atualizar checklist."))
                   }
                 />
                 <span>{item.texto}</span>

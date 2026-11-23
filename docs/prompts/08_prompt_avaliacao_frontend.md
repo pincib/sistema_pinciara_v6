@@ -9,6 +9,7 @@
 ## 0. Regras que valem o tempo todo
 
 - Escreva e fale em português do Brasil, sem travessão longo (`—`) em texto de interface.
+- **Fonte de verdade:** `docs/revisao-frontend/CARACTERISTICAS-FRONTEND.md`. Se uma característica (cor, fonte, tamanho, raio, texto de regra, componente) não estiver nesse arquivo, pergunte ao usuário antes de assumir. Não invente.
 - Não altere: tokens visuais (`apps/web/src/design/`), `apps/api`, `packages/shared`, contrato HTTP, rotas, regras de negócio escritas na tela, `docs/v6/`, `docs/pendencias.md`.
 - Não instale dependência nova. Não use CDN. Ícones Lucide locais, Inter local.
 - Desktop 1280 px ou mais, claro e escuro.

@@ -47,7 +47,7 @@ body {
   top: 8px;
   z-index: 60;
   padding: 8px 16px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--primary);
   color: var(--on-primary);
   font-weight: 600;
@@ -104,7 +104,7 @@ body {
   height: 36px;
   padding: 0 12px;
   border: 1px solid var(--nav-rule);
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--nav-fg);
   font-size: 13px;

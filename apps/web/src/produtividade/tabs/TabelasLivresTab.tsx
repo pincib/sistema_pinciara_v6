@@ -248,7 +248,11 @@ export function TabelasLivresTab({ podeEscrever }: { podeEscrever: boolean }) {
                 tamanho="sm"
                 variante="secundario"
                 icone={<Download size={14} aria-hidden="true" />}
-                onClick={() => void exportarCsvTabelaLivreApi(tabelaAtiva.id)}
+                onClick={() =>
+                  void exportarCsvTabelaLivreApi(tabelaAtiva.id).catch(() =>
+                    notificar("erro", "Erro ao exportar CSV."),
+                  )
+                }
               >
                 Exportar CSV
               </Botao>

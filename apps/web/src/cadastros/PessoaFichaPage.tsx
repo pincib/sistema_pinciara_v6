@@ -313,6 +313,7 @@ export function PessoaFichaPage({ sessao }: { sessao: RespostaSessao }) {
         ariaLabel="Formulário de pessoa"
         textoSalvar={ehNova ? "Cadastrar pessoa" : "Salvar alterações"}
         salvando={salvando}
+        ocultarSalvar={!ehNova && !podeEscrever}
         onCancelar={() => navigate("/cadastros/pessoas")}
         onSubmit={(e) => void salvarPessoa(e)}
       >
@@ -549,7 +550,7 @@ export function PessoaFichaPage({ sessao }: { sessao: RespostaSessao }) {
             ) : null}
           </section>
 
-          {pessoa.papeis.includes("prestador") ? (
+          {pessoa.papeis.includes("prestador") && podeEscrever ? (
             <section className="cartao" aria-label="Avaliação de prestador">
               <h2 className="titulo-pagina">Avaliação de prestador</h2>
               <form

@@ -342,10 +342,12 @@ export function NotasTab({ podeEscrever }: { podeEscrever: boolean }) {
                   variante="secundario"
                   style={{ marginTop: 6 }}
                   onClick={() =>
-                    void restaurarVersaoNotaApi(selecionada.id, v.versao).then(() => {
-                      setDrawerVersoes(false);
-                      void carregar();
-                    })
+                    void restaurarVersaoNotaApi(selecionada.id, v.versao)
+                      .then(() => {
+                        setDrawerVersoes(false);
+                        void carregar();
+                      })
+                      .catch(() => notificar("erro", "Erro ao restaurar versão."))
                   }
                 >
                   Restaurar versão

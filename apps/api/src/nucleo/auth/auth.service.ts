@@ -12,10 +12,7 @@ import { type AtorAuditoria, AuditoriaService } from "../auditoria/auditoria.ser
 import { ModulosRegistryService } from "../modulos.registry.js";
 import { PermissoesService } from "../perfis/permissoes.service.js";
 import { type UsuarioPublico, UsuariosRepository } from "../usuarios/usuarios.repository.js";
-import {
-  invalidarCacheSessaoPorHash,
-  invalidarCacheSessaoPorUsuario,
-} from "./sessao-cache.js";
+import { invalidarCacheSessaoPorHash, invalidarCacheSessaoPorUsuario } from "./sessao-cache.js";
 import {
   hashTokenSessao,
   type SessaoAutenticada,

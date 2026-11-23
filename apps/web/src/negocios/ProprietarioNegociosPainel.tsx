@@ -305,7 +305,7 @@ export function ProprietarioNegociosPainel({
           ) : null}
         </div>
 
-        {linkWa ? (
+        {linkWa?.url.startsWith("https://") ? (
           <div
             style={{
               padding: 10,
