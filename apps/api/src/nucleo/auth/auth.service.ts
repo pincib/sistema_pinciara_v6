@@ -15,7 +15,7 @@ import { type UsuarioPublico, UsuariosRepository } from "../usuarios/usuarios.re
 import {
   invalidarCacheSessaoPorHash,
   invalidarCacheSessaoPorUsuario,
-} from "./sessao.guard.js";
+} from "./sessao-cache.js";
 import {
   hashTokenSessao,
   type SessaoAutenticada,
