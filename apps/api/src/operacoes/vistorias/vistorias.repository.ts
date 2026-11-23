@@ -8,6 +8,7 @@ import {
 } from "@pinciara/shared";
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { BancoDados } from "../../../db/types.js";
+import { escaparLike } from "../../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
 
 export interface VistoriaItemDto {
@@ -163,8 +164,8 @@ export class VistoriasRepository {
         query = query.where("v.estado", "=", filtro.estado) as Q;
       }
       if (filtro.q) {
-        const padrao = `%${filtro.q.toLowerCase()}%`;
-        query = query.where(sql<boolean>`lower(v.codigo) LIKE ${padrao}`, "=", true) as Q;
+        const padrao = `%${escaparLike(filtro.q.toLowerCase())}%`;
+        query = query.where(sql<boolean>`lower(v.codigo) LIKE ${padrao} ESCAPE '\\'`, "=", true) as Q;
       }
       return query;
     };

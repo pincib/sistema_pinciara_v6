@@ -4,6 +4,7 @@ import type { BancoDados } from "../../db/types.js";
 import { BuscaService } from "../nucleo/busca/busca.service.js";
 import { ExportacoesService } from "../nucleo/exportacoes/exportacoes.service.js";
 import { LixeiraService } from "../nucleo/lixeira/lixeira.registry.js";
+import { escaparLike } from "../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../shared-kernel/banco.module.js";
 import {
   contarDeletadosTabela,
@@ -84,7 +85,7 @@ export class ContratosLixeiraBuscaExportProvider implements OnModuleInit {
       acao: "ler",
       buscar: async (termo, limite) => {
         if (!this.db) return [];
-        const padrao = `%${termo.toLowerCase()}%`;
+        const padrao = `%${escaparLike(termo.toLowerCase())}%`;
         const rows = await this.db
           .selectFrom("contratos as c")
           .innerJoin("imoveis as i", "i.id", "c.imovel_id")
@@ -92,9 +93,9 @@ export class ContratosLixeiraBuscaExportProvider implements OnModuleInit {
           .where("c.deletado_em", "is", null)
           .where((eb) =>
             eb.or([
-              eb(sql<boolean>`lower(c.codigo) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(i.codigo) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(i.logradouro) LIKE ${padrao}`, "=", true),
+              eb(sql<boolean>`lower(c.codigo) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(i.codigo) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(i.logradouro) LIKE ${padrao} ESCAPE '\\'`, "=", true),
             ]),
           )
           .orderBy("c.id", "desc")
@@ -155,8 +156,8 @@ export class ContratosLixeiraBuscaExportProvider implements OnModuleInit {
           .select(["codigo", "status", "aluguel_centavos", "inicio", "fim", "indice_reajuste"])
           .where("deletado_em", "is", null);
         if (filtros.q) {
-          const padrao = `%${filtros.q.toLowerCase()}%`;
-          q = q.where(sql<boolean>`lower(codigo) LIKE ${padrao}`, "=", true);
+          const padrao = `%${escaparLike(filtros.q.toLowerCase())}%`;
+          q = q.where(sql<boolean>`lower(codigo) LIKE ${padrao} ESCAPE '\\'`, "=", true);
         }
         const rows = await q.orderBy("id", "desc").limit(5000).execute();
         return rows.map((r) => ({ ...r }));

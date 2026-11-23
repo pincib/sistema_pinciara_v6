@@ -2,6 +2,7 @@ import { Inject, Injectable, type OnModuleInit } from "@nestjs/common";
 import { type Kysely, sql } from "kysely";
 import type { BancoDados } from "../../db/types.js";
 import { ExportacoesService } from "../nucleo/exportacoes/exportacoes.service.js";
+import { escaparLike } from "../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../shared-kernel/banco.module.js";
 
 @Injectable()
@@ -37,11 +38,11 @@ export class FinanceiroExportacaoProvider implements OnModuleInit {
             "cb.valor_nominal_centavos as valor_centavos",
           ]);
         if (filtros.q) {
-          const padrao = `%${filtros.q.toLowerCase()}%`;
+          const padrao = `%${escaparLike(filtros.q.toLowerCase())}%`;
           q = q.where((eb) =>
             eb.or([
-              eb(sql<boolean>`lower(cb.competencia) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(c.codigo) LIKE ${padrao}`, "=", true),
+              eb(sql<boolean>`lower(cb.competencia) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(c.codigo) LIKE ${padrao} ESCAPE '\\'`, "=", true),
             ]),
           );
         }
@@ -82,12 +83,12 @@ export class FinanceiroExportacaoProvider implements OnModuleInit {
             "saldo_acumulado_centavos",
           ]);
         if (filtros.q) {
-          const padrao = `%${filtros.q.toLowerCase()}%`;
+          const padrao = `%${escaparLike(filtros.q.toLowerCase())}%`;
           q = q.where((eb) =>
             eb.or([
-              eb(sql<boolean>`lower(competencia) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(tipo) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(categoria) LIKE ${padrao}`, "=", true),
+              eb(sql<boolean>`lower(competencia) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(tipo) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(categoria) LIKE ${padrao} ESCAPE '\\'`, "=", true),
             ]),
           );
         }
@@ -136,11 +137,11 @@ export class FinanceiroExportacaoProvider implements OnModuleInit {
             "r.valor_liquido_centavos",
           ]);
         if (filtros.q) {
-          const padrao = `%${filtros.q.toLowerCase()}%`;
+          const padrao = `%${escaparLike(filtros.q.toLowerCase())}%`;
           q = q.where((eb) =>
             eb.or([
-              eb(sql<boolean>`lower(cb.competencia) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(p.nome) LIKE ${padrao}`, "=", true),
+              eb(sql<boolean>`lower(cb.competencia) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(p.nome) LIKE ${padrao} ESCAPE '\\'`, "=", true),
             ]),
           );
         }

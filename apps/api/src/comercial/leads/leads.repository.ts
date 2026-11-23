@@ -18,6 +18,7 @@ import {
 import { type Kysely, sql, type Transaction } from "kysely";
 import { z } from "zod";
 import type { BancoDados } from "../../../db/types.js";
+import { escaparLike } from "../../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
 
 export interface LeadImovelDto {
@@ -551,13 +552,13 @@ export class LeadsRepository {
         q = q.where("portal_origem_id", "=", filtros.portal_origem_id) as T;
       }
       if (filtros.q) {
-        const termo = `%${filtros.q.toLowerCase()}%`;
+        const termo = `%${escaparLike(filtros.q.toLowerCase())}%`;
         q = q.where((eb) =>
           eb.or([
-            eb(sql<boolean>`lower(nome) LIKE ${termo}`, "=", true),
-            eb(sql<boolean>`lower(codigo) LIKE ${termo}`, "=", true),
-            eb(sql<boolean>`coalesce(telefone, '') LIKE ${termo}`, "=", true),
-            eb(sql<boolean>`lower(coalesce(email, '')) LIKE ${termo}`, "=", true),
+            eb(sql<boolean>`lower(nome) LIKE ${termo} ESCAPE '\\'`, "=", true),
+            eb(sql<boolean>`lower(codigo) LIKE ${termo} ESCAPE '\\'`, "=", true),
+            eb(sql<boolean>`coalesce(telefone, '') LIKE ${termo} ESCAPE '\\'`, "=", true),
+            eb(sql<boolean>`lower(coalesce(email, '')) LIKE ${termo} ESCAPE '\\'`, "=", true),
           ]),
         ) as T;
       }

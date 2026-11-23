@@ -8,6 +8,7 @@ import {
 } from "@pinciara/shared";
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { BancoDados } from "../../../db/types.js";
+import { escaparLike } from "../../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
 
 export interface OrcamentoManutencaoDto {
@@ -203,12 +204,12 @@ export class ManutencoesRepository {
         q = q.where("prioridade", "=", filtros.prioridade) as T;
       }
       if (filtros.q) {
-        const termo = `%${filtros.q.toLowerCase()}%`;
+        const termo = `%${escaparLike(filtros.q.toLowerCase())}%`;
         q = q.where((eb) =>
           eb.or([
-            eb(sql<boolean>`lower(codigo) LIKE ${termo}`, "=", true),
-            eb(sql<boolean>`lower(descricao) LIKE ${termo}`, "=", true),
-            eb(sql<boolean>`lower(categoria) LIKE ${termo}`, "=", true),
+            eb(sql<boolean>`lower(codigo) LIKE ${termo} ESCAPE '\\'`, "=", true),
+            eb(sql<boolean>`lower(descricao) LIKE ${termo} ESCAPE '\\'`, "=", true),
+            eb(sql<boolean>`lower(categoria) LIKE ${termo} ESCAPE '\\'`, "=", true),
           ]),
         ) as T;
       }

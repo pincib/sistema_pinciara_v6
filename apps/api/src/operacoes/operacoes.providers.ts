@@ -4,6 +4,7 @@ import type { BancoDados } from "../../db/types.js";
 import { BuscaService } from "../nucleo/busca/busca.service.js";
 import { ExportacoesService } from "../nucleo/exportacoes/exportacoes.service.js";
 import { LixeiraService } from "../nucleo/lixeira/lixeira.registry.js";
+import { escaparLike } from "../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../shared-kernel/banco.module.js";
 import {
   contarDeletadosTabela,
@@ -105,16 +106,16 @@ export class OperacoesProviders implements OnModuleInit {
         if (!this.db) {
           return [];
         }
-        const padrao = `%${termo.toLowerCase()}%`;
+        const padrao = `%${escaparLike(termo.toLowerCase())}%`;
         const rows = await this.db
           .selectFrom("manutencoes")
           .select(["id", "codigo", "descricao", "categoria", "estado"])
           .where("deletado_em", "is", null)
           .where((eb) =>
             eb.or([
-              eb(sql<boolean>`lower(codigo) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(descricao) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(categoria) LIKE ${padrao}`, "=", true),
+              eb(sql<boolean>`lower(codigo) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(descricao) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(categoria) LIKE ${padrao} ESCAPE '\\'`, "=", true),
             ]),
           )
           .orderBy("id", "desc")
@@ -188,11 +189,11 @@ export class OperacoesProviders implements OnModuleInit {
           .where("deletado_em", "is", null);
 
         if (filtros.q) {
-          const padrao = `%${filtros.q.toLowerCase()}%`;
+          const padrao = `%${escaparLike(filtros.q.toLowerCase())}%`;
           q = q.where((eb) =>
             eb.or([
-              eb(sql<boolean>`lower(codigo) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(descricao) LIKE ${padrao}`, "=", true),
+              eb(sql<boolean>`lower(codigo) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(descricao) LIKE ${padrao} ESCAPE '\\'`, "=", true),
             ]),
           );
         }

@@ -38,6 +38,10 @@
         {
           "key": "X-Frame-Options",
           "value": "DENY"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "https://sistemapinciarav6.vercel.app"
         }
       ]
     }

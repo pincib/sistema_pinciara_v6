@@ -4,6 +4,7 @@ import type { BancoDados } from "../../../db/types.js";
 import { BuscaService } from "../../nucleo/busca/busca.service.js";
 import { ExportacoesService } from "../../nucleo/exportacoes/exportacoes.service.js";
 import { LixeiraService } from "../../nucleo/lixeira/lixeira.registry.js";
+import { escaparLike } from "../../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
 import {
   contarDeletadosTabela,
@@ -133,17 +134,17 @@ export class LeadProviders implements OnModuleInit {
         if (!this.db) {
           return [];
         }
-        const padrao = `%${termo.toLowerCase()}%`;
+        const padrao = `%${escaparLike(termo.toLowerCase())}%`;
         const rows = await this.db
           .selectFrom("leads")
           .select(["id", "codigo", "nome", "tipo_registro", "etapa"])
           .where("deletado_em", "is", null)
           .where((eb) =>
             eb.or([
-              eb(sql<boolean>`lower(codigo) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(nome) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`coalesce(telefone, '') LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(coalesce(email, '')) LIKE ${padrao}`, "=", true),
+              eb(sql<boolean>`lower(codigo) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(nome) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`coalesce(telefone, '') LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(coalesce(email, '')) LIKE ${padrao} ESCAPE '\\'`, "=", true),
             ]),
           )
           .orderBy("id", "desc")
@@ -209,11 +210,11 @@ export class LeadProviders implements OnModuleInit {
           .where("deletado_em", "is", null);
 
         if (filtros.q) {
-          const padrao = `%${filtros.q.toLowerCase()}%`;
+          const padrao = `%${escaparLike(filtros.q.toLowerCase())}%`;
           q = q.where((eb) =>
             eb.or([
-              eb(sql<boolean>`lower(codigo) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(nome) LIKE ${padrao}`, "=", true),
+              eb(sql<boolean>`lower(codigo) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(nome) LIKE ${padrao} ESCAPE '\\'`, "=", true),
             ]),
           );
         }

@@ -13,8 +13,6 @@ export class HealthController {
   async verificar(): Promise<{
     ok: boolean;
     banco: "ok" | "nao_configurado";
-    uptime_s: number;
-    memoria_rss_mb: number;
   }> {
     let banco: "ok" | "nao_configurado" = "nao_configurado";
     if (this.db) {
@@ -31,8 +29,6 @@ export class HealthController {
     return {
       ok: true,
       banco,
-      uptime_s: Math.trunc(process.uptime()),
-      memoria_rss_mb: Math.trunc(process.memoryUsage().rss / (1024 * 1024)),
     };
   }
 }

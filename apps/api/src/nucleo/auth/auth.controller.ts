@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpException,
+  Inject,
+  Post,
+  Req,
+  Res,
+} from "@nestjs/common";
 import { DominioErro, LoginSchema, TrocarSenhaSchema } from "@pinciara/shared";
 import type { Response } from "express";
 import type { z } from "zod";
@@ -28,6 +38,29 @@ function opcoesCookieSessao(): {
   };
 }
 
+// shortcut: rate limit em memória por instância, migrar para Postgres/Redis se escalar Cloud Run
+const JANELA_RATE_LIMIT_MS = 15 * 60 * 1000;
+const MAX_TENTATIVAS_AUTH = 10;
+const tentativasAuth = new Map<string, number[]>();
+
+export function verificarRateLimitAuth(chave: string, agora = Date.now()): void {
+  const inicioJanela = agora - JANELA_RATE_LIMIT_MS;
+  const recentes = (tentativasAuth.get(chave) ?? []).filter((t) => t > inicioJanela);
+  if (recentes.length >= MAX_TENTATIVAS_AUTH) {
+    tentativasAuth.set(chave, recentes);
+    throw new HttpException("Muitas tentativas. Tente novamente mais tarde.", 429);
+  }
+  recentes.push(agora);
+  if (tentativasAuth.size > 5000) {
+    tentativasAuth.clear();
+  }
+  tentativasAuth.set(chave, recentes);
+}
+
+export function limparRateLimitAuth(): void {
+  tentativasAuth.clear();
+}
+
 @Controller("auth")
 export class AuthController {
   constructor(@Inject(AuthService) private readonly authService: AuthService) {}
@@ -46,6 +79,7 @@ export class AuthController {
     permissoes: Record<string, ("ler" | "escrever" | "gerenciar")[]>;
   }> {
     const ip = req.ip ?? null;
+    verificarRateLimitAuth(`login:${ip ?? "desconhecido"}`);
     const userAgent = req.header("user-agent") ?? null;
     const resultado = await this.authService.login({
       email: corpo.email,
@@ -120,6 +154,7 @@ export class AuthController {
     if (!req.sessao || !req.usuario) {
       throw new DominioErro("NAO_AUTENTICADO", "Sessão não autenticada");
     }
+    verificarRateLimitAuth(`trocar-senha:${req.ip ?? "desconhecido"}:${req.usuario.id}`);
     await this.authService.trocarSenha({
       usuarioId: req.usuario.id,
       sessaoHashAtual: req.sessao.idHash,

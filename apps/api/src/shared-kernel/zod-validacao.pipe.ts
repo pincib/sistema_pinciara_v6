@@ -16,6 +16,30 @@ export function mapearIssuesZod(
   return campos;
 }
 
+const CAMPOS_SENHA = new Set(["senha", "senhaAtual", "senhaNova"]);
+
+function sanitizarValorEntrada(valor: unknown, chave?: string): unknown {
+  if (chave && CAMPOS_SENHA.has(chave)) {
+    return valor;
+  }
+  if (typeof valor === "string") {
+    return valor
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+      .replace(/<\/?[a-z][^>]*>/gi, "");
+  }
+  if (Array.isArray(valor)) {
+    return valor.map((item) => sanitizarValorEntrada(item));
+  }
+  if (valor !== null && typeof valor === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(valor)) {
+      out[k] = sanitizarValorEntrada(v, k);
+    }
+    return out;
+  }
+  return valor;
+}
+
 @Injectable()
 export class ZodValidationPipe<T> implements PipeTransform<unknown, T> {
   constructor(private readonly schema: z.ZodType<T>) {}
@@ -23,7 +47,7 @@ export class ZodValidationPipe<T> implements PipeTransform<unknown, T> {
   transform(valor: unknown): T {
     const resultado = this.schema.safeParse(valor);
     if (resultado.success) {
-      return resultado.data;
+      return sanitizarValorEntrada(resultado.data) as T;
     }
 
     throw new DominioErro("VALIDACAO", "Dados inválidos", {

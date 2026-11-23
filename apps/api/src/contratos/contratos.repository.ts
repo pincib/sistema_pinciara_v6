@@ -10,6 +10,7 @@ import type {
 } from "@pinciara/shared";
 import { type Kysely, type Selectable, sql, type Transaction } from "kysely";
 import type { BancoDados, ContratosTabela } from "../../db/types.js";
+import { escaparLike } from "../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../shared-kernel/banco.module.js";
 import { marcarComoDeletado } from "../shared-kernel/soft-delete.js";
 
@@ -167,17 +168,17 @@ export class ContratosRepository {
         ) as T;
       }
       if (filtros.q) {
-        const padrao = `%${filtros.q.toLowerCase()}%`;
+        const padrao = `%${escaparLike(filtros.q.toLowerCase())}%`;
         q = q.where((eb) =>
           eb.or([
-            eb(sql<boolean>`lower(codigo) LIKE ${padrao}`, "=", true),
+            eb(sql<boolean>`lower(codigo) LIKE ${padrao} ESCAPE '\\'`, "=", true),
             eb(
-              sql<boolean>`EXISTS (SELECT 1 FROM public.imoveis im WHERE im.id = contratos.imovel_id AND (lower(im.codigo) LIKE ${padrao} OR lower(im.logradouro) LIKE ${padrao}))`,
+              sql<boolean>`EXISTS (SELECT 1 FROM public.imoveis im WHERE im.id = contratos.imovel_id AND (lower(im.codigo) LIKE ${padrao} ESCAPE '\\' OR lower(im.logradouro) LIKE ${padrao} ESCAPE '\\'))`,
               "=",
               true,
             ),
             eb(
-              sql<boolean>`EXISTS (SELECT 1 FROM public.contrato_inquilinos ci JOIN public.pessoas p ON p.id = ci.pessoa_id WHERE ci.contrato_id = contratos.id AND ci.ativo = true AND lower(p.nome) LIKE ${padrao})`,
+              sql<boolean>`EXISTS (SELECT 1 FROM public.contrato_inquilinos ci JOIN public.pessoas p ON p.id = ci.pessoa_id WHERE ci.contrato_id = contratos.id AND ci.ativo = true AND lower(p.nome) LIKE ${padrao} ESCAPE '\\')`,
               "=",
               true,
             ),

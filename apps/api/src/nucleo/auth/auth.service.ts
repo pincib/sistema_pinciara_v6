@@ -13,6 +13,10 @@ import { ModulosRegistryService } from "../modulos.registry.js";
 import { PermissoesService } from "../perfis/permissoes.service.js";
 import { type UsuarioPublico, UsuariosRepository } from "../usuarios/usuarios.repository.js";
 import {
+  invalidarCacheSessaoPorHash,
+  invalidarCacheSessaoPorUsuario,
+} from "./sessao.guard.js";
+import {
   hashTokenSessao,
   type SessaoAutenticada,
   SessoesRepository,
@@ -152,6 +156,7 @@ export class AuthService {
   async logout(idHash: Buffer, ator: AtorAuditoria = {}): Promise<void> {
     const db = this.usuariosRepo.exigirBanco();
     await this.sessoesRepo.revogarPorHash(idHash, this.relogio.agora());
+    invalidarCacheSessaoPorHash(idHash);
     await this.auditoria.registrar(db, {
       usuarioId: ator.usuarioId ?? null,
       ip: ator.ip ?? null,
@@ -209,5 +214,6 @@ export class AuthService {
         depois: { senha_alterada: true, trocar_senha: false },
       });
     });
+    invalidarCacheSessaoPorUsuario(entrada.usuarioId);
   }
 }

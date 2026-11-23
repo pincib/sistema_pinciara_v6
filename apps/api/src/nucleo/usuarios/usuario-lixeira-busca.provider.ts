@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common";
 import { type Kysely, sql } from "kysely";
 import type { BancoDados } from "../../../db/types.js";
+import { escaparLike } from "../../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
 import {
   purgarRegistroDefinitivo,
@@ -113,15 +114,15 @@ export class UsuarioLixeiraBuscaProvider implements OnModuleInit {
         if (!this.db) {
           return [];
         }
-        const padrao = `%${termo.toLowerCase()}%`;
+        const padrao = `%${escaparLike(termo.toLowerCase())}%`;
         const rows = await this.db
           .selectFrom("usuarios")
           .select(["id", "nome", "email", "perfil"])
           .where("deletado_em", "is", null)
           .where((eb) =>
             eb.or([
-              eb(sql<boolean>`lower(nome) LIKE ${padrao}`, "=", true),
-              eb(sql<boolean>`lower(email) LIKE ${padrao}`, "=", true),
+              eb(sql<boolean>`lower(nome) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+              eb(sql<boolean>`lower(email) LIKE ${padrao} ESCAPE '\\'`, "=", true),
             ]),
           )
           .orderBy("id", "asc")

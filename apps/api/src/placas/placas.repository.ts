@@ -11,6 +11,7 @@ import type {
 } from "@pinciara/shared";
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { BancoDados } from "../../db/types.js";
+import { escaparLike } from "../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../shared-kernel/banco.module.js";
 import { marcarComoDeletado } from "../shared-kernel/soft-delete.js";
 
@@ -126,11 +127,11 @@ export class PlacasRepository {
         q = q.where("material", "=", filtros.material) as T;
       }
       if (filtros.q) {
-        const termo = `%${filtros.q.toLowerCase()}%`;
+        const termo = `%${escaparLike(filtros.q.toLowerCase())}%`;
         q = q.where((eb) =>
           eb.or([
-            eb(sql<boolean>`lower(codigo) LIKE ${termo}`, "=", true),
-            eb(sql<boolean>`lower(coalesce(observacoes, '')) LIKE ${termo}`, "=", true),
+            eb(sql<boolean>`lower(codigo) LIKE ${termo} ESCAPE '\\'`, "=", true),
+            eb(sql<boolean>`lower(coalesce(observacoes, '')) LIKE ${termo} ESCAPE '\\'`, "=", true),
           ]),
         ) as T;
       }

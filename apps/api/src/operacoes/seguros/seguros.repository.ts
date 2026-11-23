@@ -7,6 +7,7 @@ import {
 } from "@pinciara/shared";
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { BancoDados } from "../../../db/types.js";
+import { escaparLike } from "../../shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
 
 export interface SeguroSinistroDto {
@@ -167,12 +168,12 @@ export class SegurosRepository {
         query = query.where("s.estado", "=", filtro.estado) as Q;
       }
       if (filtro.q) {
-        const padrao = `%${filtro.q.toLowerCase()}%`;
+        const padrao = `%${escaparLike(filtro.q.toLowerCase())}%`;
         query = query.where((eb) =>
           eb.or([
-            eb(sql<boolean>`lower(s.codigo) LIKE ${padrao}`, "=", true),
-            eb(sql<boolean>`lower(s.seguradora) LIKE ${padrao}`, "=", true),
-            eb(sql<boolean>`lower(s.apolice) LIKE ${padrao}`, "=", true),
+            eb(sql<boolean>`lower(s.codigo) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+            eb(sql<boolean>`lower(s.seguradora) LIKE ${padrao} ESCAPE '\\'`, "=", true),
+            eb(sql<boolean>`lower(s.apolice) LIKE ${padrao} ESCAPE '\\'`, "=", true),
           ]),
         ) as Q;
       }

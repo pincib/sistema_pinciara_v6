@@ -65,15 +65,35 @@ export class FiltroExcecoesGlobal implements ExceptionFilter {
       return;
     }
 
+    if (
+      erroResolvido instanceof SyntaxError &&
+      "status" in erroResolvido &&
+      (erroResolvido as { status?: unknown }).status === 400
+    ) {
+      res.status(400).json({
+        erro: {
+          codigo: "VALIDACAO",
+          mensagem: "JSON inválido",
+          correlacao,
+        },
+      });
+      return;
+    }
+
     if (erroResolvido instanceof HttpException) {
       const status = erroResolvido.getStatus();
       const codigo = codigoPorStatusHttp(status);
+      const ehErroJson =
+        status === 400 &&
+        (erroResolvido.cause instanceof SyntaxError || /JSON/i.test(erroResolvido.message));
       const mensagem =
         status >= 500
           ? "Erro interno do servidor"
           : status === 404
             ? "Recurso não encontrado"
-            : erroResolvido.message;
+            : ehErroJson
+              ? "JSON inválido"
+              : erroResolvido.message;
       res.status(status).json({
         erro: {
           codigo,
