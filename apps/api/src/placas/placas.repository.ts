@@ -52,6 +52,7 @@ export interface PlacaMinimoDto {
   material: MaterialPlaca;
   altura_cm: number;
   comprimento_cm: number;
+  pretensao: PretensaoPlaca;
   quantidade_minima: number;
   atualizado_em: string;
 }
@@ -358,11 +359,13 @@ export class PlacasRepository {
       .orderBy("material", "asc")
       .orderBy("altura_cm", "asc")
       .orderBy("comprimento_cm", "asc")
+      .orderBy("pretensao", "asc")
       .execute();
     return rows.map((r) => ({
       material: r.material,
       altura_cm: r.altura_cm,
       comprimento_cm: r.comprimento_cm,
+      pretensao: r.pretensao,
       quantidade_minima: r.quantidade_minima,
       atualizado_em: r.atualizado_em.toISOString(),
     }));
@@ -379,10 +382,11 @@ export class PlacasRepository {
           material: item.material,
           altura_cm: item.altura_cm,
           comprimento_cm: item.comprimento_cm,
+          pretensao: item.pretensao,
           quantidade_minima: item.quantidade_minima,
         })
         .onConflict((oc) =>
-          oc.columns(["material", "altura_cm", "comprimento_cm"]).doUpdateSet({
+          oc.columns(["material", "altura_cm", "comprimento_cm", "pretensao"]).doUpdateSet({
             quantidade_minima: item.quantidade_minima,
             atualizado_em: sql`now()`,
           }),
@@ -396,6 +400,7 @@ export class PlacasRepository {
     material: MaterialPlaca,
     alturaCm: number,
     comprimentoCm: number,
+    pretensao: PretensaoPlaca,
     tx: Transaction<BancoDados>,
   ): Promise<number> {
     const res = await tx
@@ -404,6 +409,7 @@ export class PlacasRepository {
       .where("material", "=", material)
       .where("altura_cm", "=", alturaCm)
       .where("comprimento_cm", "=", comprimentoCm)
+      .where("pretensao", "=", pretensao)
       .where("estado", "in", ["estoque", "a_fazer"])
       .where("deletado_em", "is", null)
       .executeTakeFirst();

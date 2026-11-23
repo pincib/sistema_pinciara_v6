@@ -340,6 +340,7 @@ export interface PlacaMinimosTabela {
   material: MaterialPlaca;
   altura_cm: number;
   comprimento_cm: number;
+  pretensao: PretensaoPlaca;
   quantidade_minima: number;
   atualizado_em: Generated<Date>;
 }

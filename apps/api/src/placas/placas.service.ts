@@ -195,7 +195,8 @@ export class PlacasService {
       const corresponde = (p: PlacaDto) =>
         p.material === m.material &&
         p.altura_cm === m.altura_cm &&
-        p.comprimento_cm === m.comprimento_cm;
+        p.comprimento_cm === m.comprimento_cm &&
+        p.pretensao === m.pretensao;
       const quantidadeEstoque = estoque.filter(corresponde).length;
       const quantidadeAFazer = aFazer.filter(corresponde).length;
       const quantidadeDisponivel = quantidadeEstoque + quantidadeAFazer;
@@ -262,6 +263,7 @@ export class PlacasService {
           regra.material,
           regra.altura_cm,
           regra.comprimento_cm,
+          regra.pretensao,
           tx,
         );
         const falta = regra.quantidade_minima - atual;
@@ -272,7 +274,7 @@ export class PlacasService {
               altura_cm: regra.altura_cm,
               comprimento_cm: regra.comprimento_cm,
               material: regra.material,
-              pretensao: "ambos",
+              pretensao: regra.pretensao,
               estado_inicial: "a_fazer",
               observacoes: "Gerada automaticamente pelo estoque mínimo",
               codigo,

@@ -77,6 +77,7 @@ export const ItemMinimoPlacaSchema = z.object({
   material: z.enum(MATERIAIS_PLACA, { error: "Material inválido" }),
   altura_cm: z.number().int().positive("Altura inválida").max(2000),
   comprimento_cm: z.number().int().positive("Comprimento inválido").max(2000),
+  pretensao: z.enum(PRETENSOES_PLACA, { error: "Pretensão inválida" }).default("ambos"),
   quantidade_minima: z.number().int().min(0, "Quantidade mínima não pode ser negativa").max(5000),
 });
 

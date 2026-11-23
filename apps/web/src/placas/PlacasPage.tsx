@@ -93,6 +93,7 @@ export function PlacasPage({
   const [excluirPlaca, setExcluirPlaca] = useState<PlacaDto | null>(null);
 
   const [novoMinMaterial, setNovoMinMaterial] = useState<MaterialPlaca>("lona");
+  const [novoMinPretensao, setNovoMinPretensao] = useState<PretensaoPlaca>("ambos");
   const [novoMinAlt, setNovoMinAlt] = useState("100");
   const [novoMinComp, setNovoMinComp] = useState("200");
   const [novoMinQtd, setNovoMinQtd] = useState("5");
@@ -267,6 +268,7 @@ export function PlacasPage({
         material: m.material,
         altura_cm: m.altura_cm,
         comprimento_cm: m.comprimento_cm,
+        pretensao: m.pretensao ?? "ambos",
         quantidade_minima: m.quantidade_minima,
       })),
     });
@@ -296,12 +298,18 @@ export function PlacasPage({
     setMinimos((prev) => [
       ...prev.filter(
         (m) =>
-          !(m.material === novoMinMaterial && m.altura_cm === alt && m.comprimento_cm === comp),
+          !(
+            m.material === novoMinMaterial &&
+            m.altura_cm === alt &&
+            m.comprimento_cm === comp &&
+            (m.pretensao ?? "ambos") === novoMinPretensao
+          ),
       ),
       {
         material: novoMinMaterial,
         altura_cm: alt,
         comprimento_cm: comp,
+        pretensao: novoMinPretensao,
         quantidade_minima: qtd,
         atualizado_em: new Date().toISOString(),
       },
@@ -345,8 +353,8 @@ export function PlacasPage({
           </Botao>
         ) : undefined,
       cards: quadro.colunas.minimo.map((m) => ({
-        id: `min-${m.material}-${m.altura_cm}x${m.comprimento_cm}`,
-        titulo: `${m.material} ${m.altura_cm}x${m.comprimento_cm} cm`,
+        id: `min-${m.material}-${m.altura_cm}x${m.comprimento_cm}-${m.pretensao ?? "ambos"}`,
+        titulo: `${m.material} ${m.altura_cm}x${m.comprimento_cm} cm | ${m.pretensao ?? "ambos"}`,
         subtitulo: `Disponível: ${m.quantidade_disponivel ?? 0} / Mínimo: ${m.quantidade_minima}`,
         rotulo:
           (m.falta ?? 0) > 0
@@ -535,6 +543,23 @@ export function PlacasPage({
                 </select>
               </div>
               <div className="campo-grupo">
+                <label htmlFor="min-pretensao" className="campo-rotulo">
+                  Pretensão
+                </label>
+                <select
+                  id="min-pretensao"
+                  className="campo-input"
+                  value={novoMinPretensao}
+                  onChange={(e) => setNovoMinPretensao(e.target.value as PretensaoPlaca)}
+                >
+                  {PRETENSOES_PLACA.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="campo-grupo">
                 <label htmlFor="min-alt" className="campo-rotulo">
                   Altura (cm)
                 </label>
@@ -577,9 +602,14 @@ export function PlacasPage({
           <TabelaDados
             legenda="Regras de estoque mínimo"
             linhas={minimos}
-            obterId={(m) => `${m.material}-${m.altura_cm}-${m.comprimento_cm}`}
+            obterId={(m) => `${m.material}-${m.altura_cm}-${m.comprimento_cm}-${m.pretensao ?? "ambos"}`}
             colunas={[
               { chave: "material", titulo: "Material", renderizar: (m) => m.material },
+              {
+                chave: "pretensao",
+                titulo: "Pretensão",
+                renderizar: (m) => m.pretensao ?? "ambos",
+              },
               {
                 chave: "dimensoes",
                 titulo: "Dimensões",

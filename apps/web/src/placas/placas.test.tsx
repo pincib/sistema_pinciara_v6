@@ -42,6 +42,7 @@ describe("Placas: quadro de estoque, mínimos e histórico", () => {
             material: "lona",
             altura_cm: 100,
             comprimento_cm: 200,
+            pretensao: "compre",
             quantidade_minima: 3,
             quantidade_estoque: 1,
             quantidade_a_fazer: 0,

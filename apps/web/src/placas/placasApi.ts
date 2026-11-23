@@ -34,6 +34,7 @@ export interface PlacaMinimoQuadroDto {
   material: MaterialPlaca;
   altura_cm: number;
   comprimento_cm: number;
+  pretensao: PretensaoPlaca;
   quantidade_minima: number;
   quantidade_estoque?: number;
   quantidade_a_fazer?: number;
