@@ -349,26 +349,57 @@ export class PlacasRepository {
     }));
   }
 
+  private ehColunaAusente(erro: unknown): boolean {
+    return (
+      typeof erro === "object" &&
+      erro !== null &&
+      "code" in erro &&
+      (erro as { code?: string }).code === "42703"
+    );
+  }
+
   async listarMinimos(
     executor?: Kysely<BancoDados> | Transaction<BancoDados>,
   ): Promise<PlacaMinimoDto[]> {
     const db = executor ?? this.exigirBanco();
-    const rows = await db
-      .selectFrom("placa_minimos")
-      .selectAll()
-      .orderBy("material", "asc")
-      .orderBy("altura_cm", "asc")
-      .orderBy("comprimento_cm", "asc")
-      .orderBy("pretensao", "asc")
-      .execute();
-    return rows.map((r) => ({
-      material: r.material,
-      altura_cm: r.altura_cm,
-      comprimento_cm: r.comprimento_cm,
-      pretensao: r.pretensao,
-      quantidade_minima: r.quantidade_minima,
-      atualizado_em: r.atualizado_em.toISOString(),
-    }));
+    try {
+      const rows = await db
+        .selectFrom("placa_minimos")
+        .selectAll()
+        .orderBy("material", "asc")
+        .orderBy("altura_cm", "asc")
+        .orderBy("comprimento_cm", "asc")
+        .orderBy("pretensao", "asc")
+        .execute();
+      return rows.map((r) => ({
+        material: r.material,
+        altura_cm: r.altura_cm,
+        comprimento_cm: r.comprimento_cm,
+        pretensao: r.pretensao ?? "ambos",
+        quantidade_minima: r.quantidade_minima,
+        atualizado_em: r.atualizado_em.toISOString(),
+      }));
+    } catch (erro) {
+      if (!this.ehColunaAusente(erro)) {
+        throw erro;
+      }
+      // shortcut: fallback temporário enquanto migração 0050 não roda em produção; remover após migração aplicada
+      const rows = await db
+        .selectFrom("placa_minimos")
+        .select(["material", "altura_cm", "comprimento_cm", "quantidade_minima", "atualizado_em"])
+        .orderBy("material", "asc")
+        .orderBy("altura_cm", "asc")
+        .orderBy("comprimento_cm", "asc")
+        .execute();
+      return rows.map((r) => ({
+        material: r.material,
+        altura_cm: r.altura_cm,
+        comprimento_cm: r.comprimento_cm,
+        pretensao: "ambos",
+        quantidade_minima: r.quantidade_minima,
+        atualizado_em: r.atualizado_em.toISOString(),
+      }));
+    }
   }
 
   async salvarMinimos(

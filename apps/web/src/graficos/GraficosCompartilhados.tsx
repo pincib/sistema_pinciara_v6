@@ -308,6 +308,7 @@ export function GraficoFunilComercial({
       carregando={carregando}
       dados={linhas}
       csvNomeArquivo="funil-comercial"
+      usarResponsiveContainer={false}
       colunasTabela={[
         { chave: "etapa", titulo: "Etapa" },
         { chave: "quantidade", titulo: "Leads", numerica: true },

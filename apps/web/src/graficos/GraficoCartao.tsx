@@ -20,6 +20,7 @@ export interface GraficoCartaoProps<T extends Record<string, string | number>> {
   colunasTabela: readonly ColunaGraficoTabela<T>[];
   csvNomeArquivo: string;
   altura?: number;
+  usarResponsiveContainer?: boolean;
   children: ReactElement;
 }
 
@@ -61,6 +62,7 @@ export function GraficoCartao<T extends Record<string, string | number>>({
   colunasTabela,
   csvNomeArquivo,
   altura = 240,
+  usarResponsiveContainer = true,
   children,
 }: GraficoCartaoProps<T>) {
   const tituloId = useId();
@@ -124,7 +126,7 @@ export function GraficoCartao<T extends Record<string, string | number>>({
         </div>
       ) : vazio || dados.length === 0 ? (
         <EstadoTela estado="vazio" titulo={mensagemVazio} />
-      ) : (
+      ) : usarResponsiveContainer ? (
         <div style={{ width: "100%", height: altura, minWidth: 0 }}>
           <ResponsiveContainer
             width="100%"
@@ -134,6 +136,8 @@ export function GraficoCartao<T extends Record<string, string | number>>({
             {children}
           </ResponsiveContainer>
         </div>
+      ) : (
+        <div style={{ width: "100%", minHeight: altura, minWidth: 0 }}>{children}</div>
       )}
 
       {mostrarTabela && !carregando && dados.length > 0 ? (
