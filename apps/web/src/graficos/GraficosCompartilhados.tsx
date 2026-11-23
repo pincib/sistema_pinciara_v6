@@ -1,10 +1,24 @@
 import { formatarPontosBase, formatarReais } from "@pinciara/shared";
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import type {
   TotaisAdministrativoDto,
   TotaisComercialDto,
   TotaisFinanceiroDto,
 } from "../dashboards/indicadoresApi.js";
+import { GraficoFunil } from "../design/index.js";
 import { GraficoCartao } from "./GraficoCartao.js";
 
 function centavosParaEscalaReais(centavos: string): number {
@@ -71,7 +85,17 @@ export function GraficoPrevistoAtrasado({
         },
       ]}
     >
-      <BarChart data={linhas}>
+      <AreaChart data={linhas}>
+        <defs>
+          <linearGradient id="grad-previsto" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="var(--s1)" stopOpacity={0.35} />
+            <stop offset="95%" stopColor="var(--s1)" stopOpacity={0.02} />
+          </linearGradient>
+          <linearGradient id="grad-atrasado" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="var(--danger)" stopOpacity={0.35} />
+            <stop offset="95%" stopColor="var(--danger)" stopOpacity={0.02} />
+          </linearGradient>
+        </defs>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
         <XAxis dataKey="competencia" stroke="var(--border)" tick={ESTILO_EIXO} />
         <YAxis stroke="var(--border)" tick={ESTILO_EIXO} />
@@ -91,9 +115,23 @@ export function GraficoPrevistoAtrasado({
           }}
         />
         <Legend />
-        <Bar dataKey="previstoEscala" name="Previsto" fill="var(--s1)" radius={[4, 4, 0, 0]} />
-        <Bar dataKey="atrasadoEscala" name="Atrasado" fill="var(--danger)" radius={[4, 4, 0, 0]} />
-      </BarChart>
+        <Area
+          type="monotone"
+          dataKey="previstoEscala"
+          name="Previsto"
+          stroke="var(--s1)"
+          strokeWidth={2}
+          fill="url(#grad-previsto)"
+        />
+        <Area
+          type="monotone"
+          dataKey="atrasadoEscala"
+          name="Atrasado"
+          stroke="var(--danger)"
+          strokeWidth={2}
+          fill="url(#grad-atrasado)"
+        />
+      </AreaChart>
     </GraficoCartao>
   );
 }
@@ -275,13 +313,10 @@ export function GraficoFunilComercial({
         { chave: "quantidade", titulo: "Leads", numerica: true },
       ]}
     >
-      <BarChart data={linhas}>
-        <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
-        <XAxis dataKey="etapa" stroke="var(--border)" tick={ESTILO_EIXO} />
-        <YAxis allowDecimals={false} stroke="var(--border)" tick={ESTILO_EIXO} />
-        <Tooltip contentStyle={ESTILO_TOOLTIP} />
-        <Bar dataKey="quantidade" name="Leads" fill="var(--s1)" radius={[4, 4, 0, 0]} />
-      </BarChart>
+      <GraficoFunil
+        ariaLabel="Funil de Leads por Etapa"
+        etapas={linhas.map((l) => ({ rotulo: l.etapa, valor: l.quantidade }))}
+      />
     </GraficoCartao>
   );
 }
@@ -439,17 +474,26 @@ export function GraficoCarteiraImoveis({
         { chave: "quantidade", titulo: "Quantidade", numerica: true },
       ]}
     >
-      <BarChart data={linhas}>
-        <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
-        <XAxis dataKey="situacao" stroke="var(--border)" tick={ESTILO_EIXO} />
-        <YAxis allowDecimals={false} stroke="var(--border)" tick={ESTILO_EIXO} />
-        <Tooltip contentStyle={ESTILO_TOOLTIP} />
-        <Bar dataKey="quantidade" name="Imóveis" radius={[4, 4, 0, 0]}>
+      <PieChart>
+        <Pie
+          data={linhas}
+          dataKey="quantidade"
+          nameKey="situacao"
+          cx="50%"
+          cy="50%"
+          innerRadius="50%"
+          outerRadius="78%"
+          paddingAngle={2}
+          stroke="var(--surface)"
+          strokeWidth={2}
+        >
           {linhas.map((entry) => (
             <Cell key={entry.situacao} fill={entry.cor} />
           ))}
-        </Bar>
-      </BarChart>
+        </Pie>
+        <Tooltip contentStyle={ESTILO_TOOLTIP} />
+        <Legend />
+      </PieChart>
     </GraficoCartao>
   );
 }

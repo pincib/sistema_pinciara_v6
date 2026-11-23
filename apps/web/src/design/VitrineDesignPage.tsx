@@ -15,6 +15,10 @@ import {
   FaixaDesligado,
   FormGrade,
   FormSecao,
+  GraficoArea,
+  GraficoFunil,
+  GraficoHeatmap,
+  GraficoPizza,
   KanbanBase,
   type NoArvore,
   PaginaLista,
@@ -389,6 +393,65 @@ export function VitrineDesignPage() {
             />
           </FormSecao>
         </FormGrade>
+      </section>
+
+      <section className="cartao" style={{ marginTop: 16 }} aria-label="Gráficos Bklit">
+        <h2 className="titulo-pagina" style={{ marginTop: 0 }}>
+          Gráficos (Area, Pie, Funil e Heatmap)
+        </h2>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+            gap: 16,
+          }}
+        >
+          <GraficoArea
+            dados={[
+              { mes: "Set", previsto: 42000, recebido: 39500 },
+              { mes: "Out", previsto: 45000, recebido: 43200 },
+              { mes: "Nov", previsto: 48000, recebido: 46100 },
+            ]}
+            chaveX="mes"
+            series={[
+              { chave: "previsto", rotulo: "Previsto", cor: "var(--s1)" },
+              { chave: "recebido", rotulo: "Recebido", cor: "var(--ok)" },
+            ]}
+          />
+          <GraficoPizza
+            itens={[
+              { rotulo: "Locados", valor: 64, cor: "var(--ok)" },
+              { rotulo: "Disponíveis", valor: 22, cor: "var(--s1)" },
+              { rotulo: "Pendentes", valor: 9, cor: "var(--warn)" },
+            ]}
+          />
+          <GraficoFunil
+            etapas={[
+              { rotulo: "Leads novos", valor: 120 },
+              { rotulo: "Qualificados", valor: 74 },
+              { rotulo: "Visitas", valor: 38 },
+              { rotulo: "Fechados", valor: 16, cor: "var(--ok)" },
+            ]}
+          />
+          <GraficoHeatmap
+            linhas={["Seg", "Ter", "Qua"]}
+            colunas={["09h", "12h", "15h", "18h"]}
+            celulas={[
+              { linha: "Seg", coluna: "09h", valor: 4 },
+              { linha: "Seg", coluna: "12h", valor: 2 },
+              { linha: "Seg", coluna: "15h", valor: 7 },
+              { linha: "Seg", coluna: "18h", valor: 3 },
+              { linha: "Ter", coluna: "09h", valor: 6 },
+              { linha: "Ter", coluna: "12h", valor: 5 },
+              { linha: "Ter", coluna: "15h", valor: 9 },
+              { linha: "Ter", coluna: "18h", valor: 4 },
+              { linha: "Qua", coluna: "09h", valor: 3 },
+              { linha: "Qua", coluna: "12h", valor: 8 },
+              { linha: "Qua", coluna: "15h", valor: 6 },
+              { linha: "Qua", coluna: "18h", valor: 2 },
+            ]}
+          />
+        </div>
       </section>
 
       <Drawer

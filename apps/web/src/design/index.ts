@@ -7,6 +7,7 @@ export * from "./componentes/ConfirmacaoDialog.js";
 export * from "./componentes/Drawer.js";
 export * from "./componentes/EstadosEFaixas.js";
 export * from "./componentes/FormularioGrade.js";
+export * from "./componentes/GraficosBklit.js";
 export * from "./componentes/KanbanBase.js";
 export * from "./componentes/KanbanDnd.js";
 export * from "./componentes/PaginaLista.js";
