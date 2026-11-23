@@ -23,6 +23,9 @@ export class CorrelacaoMiddleware implements NestMiddleware {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     res.setHeader("X-Frame-Options", "DENY");
+    if (process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL)) {
+      res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    }
 
     const inicio = Date.now();
     res.on("finish", () => {

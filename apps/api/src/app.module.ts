@@ -47,6 +47,7 @@ import { MANIFESTO_PRODUTIVIDADE } from "./produtividade/produtividade.manifesto
 import { ProdutividadeModule } from "./produtividade/produtividade.module.js";
 import { BancoModule } from "./shared-kernel/banco.module.js";
 import { CorrelacaoMiddleware } from "./shared-kernel/correlacao.middleware.js";
+import { RateLimitGuard } from "./shared-kernel/rate-limit.guard.js";
 import { RelogioModule } from "./shared-kernel/relogio.js";
 
 export const MANIFESTO_NUCLEO: ModuleManifest = {
@@ -166,6 +167,7 @@ export const MANIFESTO_NUCLEO: ModuleManifest = {
   ],
   controllers: [HealthController],
   providers: [
+    { provide: APP_GUARD, useClass: RateLimitGuard },
     { provide: APP_GUARD, useClass: SessaoGuard },
     { provide: APP_GUARD, useClass: ModuloAtivoGuard },
     { provide: APP_GUARD, useClass: PermissoesGuard },

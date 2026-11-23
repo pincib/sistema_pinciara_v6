@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/main.ts",
+    "seed": "tsx db/seed.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

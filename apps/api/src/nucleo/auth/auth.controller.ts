@@ -3,6 +3,7 @@ import { DominioErro, LoginSchema, TrocarSenhaSchema } from "@pinciara/shared";
 import type { Response } from "express";
 import type { z } from "zod";
 import { ZodValidationPipe } from "../../shared-kernel/zod-validacao.pipe.js";
+import { LimiteTaxa } from "../../shared-kernel/rate-limit.guard.js";
 import { PermiteComSenhaTemporaria, RotaPublica, SomenteSessao } from "../modulos.registry.js";
 import type { UsuarioPublico } from "../usuarios/usuarios.repository.js";
 import { AuthService, HORAS_EXPIRACAO_SESSAO, NOME_COOKIE_SESSAO } from "./auth.service.js";
@@ -34,6 +35,7 @@ export class AuthController {
 
   @Post("login")
   @RotaPublica()
+  @LimiteTaxa({ janelaMs: 60_000, max: 10 })
   @HttpCode(200)
   async login(
     @Body(new ZodValidationPipe(LoginSchema)) corpo: LoginInput,

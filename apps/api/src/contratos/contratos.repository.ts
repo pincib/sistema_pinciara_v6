@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { escaparLike } from "../shared-kernel/sql-like.js";
 import type {
   AtualizarContratoInput,
   CotaInquilinoInput,
@@ -167,7 +168,7 @@ export class ContratosRepository {
         ) as T;
       }
       if (filtros.q) {
-        const padrao = `%${filtros.q.toLowerCase()}%`;
+        const padrao = `%${escaparLike(filtros.q.toLowerCase())}%`;
         q = q.where((eb) =>
           eb.or([
             eb(sql<boolean>`lower(codigo) LIKE ${padrao}`, "=", true),
