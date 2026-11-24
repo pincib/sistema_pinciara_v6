@@ -52,11 +52,19 @@ export function NotasTab({ podeEscrever }: { podeEscrever: boolean }) {
 
   const selecionada = notas.find((n) => n.id === selecionadaId) ?? null;
 
+  const conteudoEditor =
+    selecionada?.conteudo &&
+    typeof selecionada.conteudo === "object" &&
+    "type" in selecionada.conteudo &&
+    typeof (selecionada.conteudo as { type?: unknown }).type === "string"
+      ? selecionada.conteudo
+      : { type: "doc", content: [{ type: "paragraph" }] };
+
   const editor = useEditor(
     {
       extensions: [StarterKit],
       injectCSS: false,
-      content: selecionada?.conteudo ?? { type: "doc", content: [{ type: "paragraph" }] },
+      content: conteudoEditor,
       editable: podeEscrever && !verLixeira,
     },
     [selecionada?.id, selecionada?.versao, podeEscrever, verLixeira],
