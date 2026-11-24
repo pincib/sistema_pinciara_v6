@@ -1,34 +1,46 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-export type VarianteBotao = "primario" | "secundario" | "perigo" | "fantasma";
+export type VarianteBotao = "primario" | "secundario" | "terciario" | "perigo" | "fantasma";
+export type TamanhoBotao = "pequeno" | "medio" | "grande" | "padrao" | "sm";
 
 export interface BotaoProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variante?: VarianteBotao;
-  tamanho?: "padrao" | "sm";
+  tamanho?: TamanhoBotao;
+  carregando?: boolean;
   icone?: ReactNode;
   children: ReactNode;
 }
 
 export function Botao({
   variante = "secundario",
-  tamanho = "padrao",
+  tamanho = "medio",
+  carregando = false,
   icone,
   type = "button",
   className = "",
+  disabled,
   children,
   ...resto
 }: BotaoProps) {
-  const classes = [
-    "btn",
-    variante !== "secundario" ? `btn-${variante}` : "",
-    tamanho === "sm" ? "btn-sm" : "",
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const varClasse =
+    variante === "fantasma" || variante === "terciario"
+      ? "btn-terciario"
+      : variante !== "secundario"
+        ? `btn-${variante}`
+        : "";
+  const tamClasse =
+    tamanho === "sm" || tamanho === "pequeno" ? "btn-sm" : tamanho === "grande" ? "btn-lg" : "";
+
+  const classes = ["btn", varClasse, tamClasse, className].filter(Boolean).join(" ");
 
   return (
-    <button type={type} className={classes} {...resto}>
+    <button
+      type={type}
+      className={classes}
+      disabled={disabled || carregando}
+      aria-busy={carregando || undefined}
+      {...resto}
+    >
       {icone ? <span aria-hidden="true">{icone}</span> : null}
       <span>{children}</span>
     </button>

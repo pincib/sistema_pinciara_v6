@@ -1,7 +1,8 @@
-import { ChevronDown, LogOut, Moon, MoreHorizontal, Search, Sun } from "lucide-react";
+import { ChevronDown, LogOut, Menu, Moon, MoreHorizontal, Search, Sun } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { fazerLogout, type RespostaSessao } from "../api/cliente.js";
+import { Drawer } from "../design/index.js";
 import { useTema } from "../design/tema.js";
 import { BuscaGlobalDialog } from "./BuscaGlobalDialog.js";
 import { type ItemMigalha, Migalhas } from "./Migalhas.js";
@@ -35,6 +36,7 @@ export function ShellApp({
   const location = useLocation();
 
   const [buscaAberta, setBuscaAberta] = useState(false);
+  const [menuMobileAberto, setMenuMobileAberto] = useState(false);
   const [submenuAberto, setSubmenuAberto] = useState<string | null>(null);
   const [indiceAtivo, setIndiceAtivo] = useState(0);
   const [limiteResponsivo, setLimiteResponsivo] = useState(MAX_ITENS_PADRAO);
@@ -233,11 +235,25 @@ export function ShellApp({
 
       <header className="topbar">
         <div className="shell-topbar-esquerda">
+          <button
+            type="button"
+            className="btn-nav shell-btn-menu-mobile"
+            aria-label="Abrir menu de navegação"
+            aria-expanded={menuMobileAberto}
+            onClick={() => setMenuMobileAberto(true)}
+          >
+            <Menu size={18} aria-hidden="true" />
+          </button>
           <Link className="topbar-marca" to="/">
             Plataforma Pinciara v6
           </Link>
 
-          <nav ref={navRef} aria-label="Navegação principal" style={{ minWidth: 0, flex: 1 }}>
+          <nav
+            ref={navRef}
+            className="shell-nav-desktop"
+            aria-label="Navegação principal"
+            style={{ minWidth: 0, flex: 1 }}
+          >
             <div role="menubar" aria-label="Módulos" className="shell-nav-lista">
               {itensBarra.map((entrada, indice) => {
                 if (entrada.ehMais) {
@@ -369,9 +385,14 @@ export function ShellApp({
         </div>
 
         <div className="shell-topbar-controles">
-          <button type="button" className="btn-nav" onClick={() => setBuscaAberta(true)}>
+          <button
+            type="button"
+            className="btn-nav"
+            aria-label="Buscar"
+            onClick={() => setBuscaAberta(true)}
+          >
             <Search size={16} aria-hidden="true" />
-            <span>Buscar</span>
+            <span className="shell-texto-desktop">Buscar</span>
             <kbd className="shell-kbd">Ctrl+K</kbd>
           </button>
 
@@ -400,10 +421,47 @@ export function ShellApp({
             onClick={() => void aoSair()}
           >
             <LogOut size={16} aria-hidden="true" />
-            <span>Sair</span>
+            <span className="shell-texto-desktop">Sair</span>
           </button>
         </div>
       </header>
+
+      <Drawer
+        aberto={menuMobileAberto}
+        titulo="Navegação"
+        onFechar={() => setMenuMobileAberto(false)}
+      >
+        <nav aria-label="Navegação móvel" className="pilha-sm">
+          {itensVisiveis.map((item) =>
+            item.subitens && item.subitens.length > 0 ? (
+              <div key={item.id} className="pilha-sm">
+                <strong style={{ fontSize: 12, color: "var(--muted)", paddingInline: 12 }}>
+                  {item.rotulo}
+                </strong>
+                {item.subitens.map((sub) => (
+                  <Link
+                    key={sub.para}
+                    to={sub.para}
+                    className="shell-submenu-item"
+                    onClick={() => setMenuMobileAberto(false)}
+                  >
+                    {sub.rotulo}
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <Link
+                key={item.id}
+                to={item.para ?? "/"}
+                className="shell-submenu-item"
+                onClick={() => setMenuMobileAberto(false)}
+              >
+                {item.rotulo}
+              </Link>
+            ),
+          )}
+        </nav>
+      </Drawer>
 
       <main id="main-content" className="pagina-container">
         <Migalhas itens={migalhas} />

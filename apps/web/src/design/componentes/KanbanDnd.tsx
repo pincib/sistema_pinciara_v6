@@ -9,7 +9,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { GripVertical } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { SeloStatus, type TomStatus } from "./SeloStatus.js";
 
 export interface CardKanbanDnd {
@@ -34,6 +34,7 @@ export interface KanbanDndProps<T extends CardKanbanDnd> {
   colunas: readonly ColunaKanbanDnd<T>[];
   onMover: (cardId: T["id"], paraColuna: string) => void;
   obterAcoesCard?: (card: T) => ReactNode;
+  onAbrirCard?: (card: T) => void;
   destinosPermitidos?: readonly { chave: string; titulo: string }[];
   ariaLabel?: string;
 }
@@ -44,12 +45,14 @@ function CartaoArrastavel<T extends CardKanbanDnd>({
   destinos,
   onMover,
   obterAcoesCard,
+  onAbrirCard,
 }: {
   card: T;
   colunaAtual: string;
   destinos: readonly { chave: string; titulo: string }[];
   onMover: (cardId: T["id"], paraColuna: string) => void;
   obterAcoesCard?: ((card: T) => ReactNode) | undefined;
+  onAbrirCard?: ((card: T) => void) | undefined;
 }) {
   const bloqueado = Boolean(card.somenteLeitura);
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -66,27 +69,54 @@ function CartaoArrastavel<T extends CardKanbanDnd>({
     : undefined;
 
   return (
-    <article ref={setNodeRef} className="kanban-card" style={estilo}>
-      <div
-        style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-          {!bloqueado ? (
-            <button
-              type="button"
-              className="btn btn-fantasma btn-sm"
-              aria-label={`Arrastar ${card.titulo}`}
-              style={{ padding: "2px 4px", minHeight: 24, cursor: "grab" }}
-              {...listeners}
-              {...attributes}
-            >
-              <GripVertical size={14} aria-hidden="true" />
-            </button>
-          ) : null}
-          <strong>{card.titulo}</strong>
-        </div>
-        {card.rotulo ? <SeloStatus tom={card.rotulo.tom} texto={card.rotulo.texto} /> : null}
+    <article
+      ref={setNodeRef}
+      className={onAbrirCard ? "kanban-card kanban-card-clicavel" : "kanban-card"}
+      style={estilo}
+      onClick={
+        onAbrirCard
+          ? (e) => {
+              if ((e.target as HTMLElement).closest("button, a, select, input, label")) {
+                return;
+              }
+              onAbrirCard(card);
+            }
+          : undefined
+      }
+      onKeyDown={
+        onAbrirCard
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                if ((e.target as HTMLElement).closest("button, a, select, input, label")) {
+                  return;
+                }
+                e.preventDefault();
+                onAbrirCard(card);
+              }
+            }
+          : undefined
+      }
+    >
+      <div className="kanban-card-topo">
+        {!bloqueado ? (
+          <button
+            type="button"
+            className="btn btn-terciario btn-sm kanban-alca"
+            aria-label={`Arrastar ${card.titulo}`}
+            {...listeners}
+            {...attributes}
+          >
+            <GripVertical size={14} aria-hidden="true" />
+          </button>
+        ) : null}
+        <strong className="kanban-card-titulo">{card.titulo}</strong>
       </div>
+
+      {card.rotulo ? (
+        <div className="kanban-card-selo">
+          <SeloStatus tom={card.rotulo.tom} texto={card.rotulo.texto} />
+        </div>
+      ) : null}
 
       {card.subtitulo ? (
         <span className="texto-apoio" style={{ fontSize: 12 }}>
@@ -114,7 +144,7 @@ function CartaoArrastavel<T extends CardKanbanDnd>({
           </label>
           <select
             id={`mover-dnd-${colunaAtual}-${String(card.id)}`}
-            className="campo-input"
+            className="campo-select"
             value={colunaAtual}
             aria-label={`Mover cartão ${card.titulo}`}
             onChange={(e) => {
@@ -139,14 +169,18 @@ function CartaoArrastavel<T extends CardKanbanDnd>({
 
 function ColunaDroppable<T extends CardKanbanDnd>({
   col,
+  ativaMobile,
   destinos,
   onMover,
   obterAcoesCard,
+  onAbrirCard,
 }: {
   col: ColunaKanbanDnd<T>;
+  ativaMobile: boolean;
   destinos: readonly { chave: string; titulo: string }[];
   onMover: (cardId: T["id"], paraColuna: string) => void;
   obterAcoesCard?: ((card: T) => ReactNode) | undefined;
+  onAbrirCard?: ((card: T) => void) | undefined;
 }) {
   const { setNodeRef, isOver } = useDroppable({
     id: col.chave,
@@ -157,6 +191,7 @@ function ColunaDroppable<T extends CardKanbanDnd>({
     <section
       ref={setNodeRef}
       className="kanban-coluna"
+      data-ativa-mobile={ativaMobile ? "true" : "false"}
       aria-label={`Coluna ${col.titulo}`}
       style={isOver ? { outline: "2px solid var(--focus)" } : undefined}
     >
@@ -174,6 +209,7 @@ function ColunaDroppable<T extends CardKanbanDnd>({
             destinos={destinos}
             onMover={onMover}
             obterAcoesCard={obterAcoesCard}
+            onAbrirCard={onAbrirCard}
           />
         ))}
       </div>
@@ -185,9 +221,11 @@ export function KanbanDnd<T extends CardKanbanDnd>({
   colunas,
   onMover,
   obterAcoesCard,
+  onAbrirCard,
   destinosPermitidos,
   ariaLabel = "Quadro Kanban",
 }: KanbanDndProps<T>) {
+  const [colunaAtivaMobile, setColunaAtivaMobile] = useState<string>(colunas[0]?.chave ?? "");
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor),
@@ -196,6 +234,10 @@ export function KanbanDnd<T extends CardKanbanDnd>({
   const destinos =
     destinosPermitidos ??
     colunas.filter((c) => !c.somenteLeitura).map((c) => ({ chave: c.chave, titulo: c.titulo }));
+
+  const chaveAtiva = colunas.some((c) => c.chave === colunaAtivaMobile)
+    ? colunaAtivaMobile
+    : (colunas[0]?.chave ?? "");
 
   function aoSoltar(evento: DragEndEvent): void {
     const { active, over } = evento;
@@ -212,15 +254,31 @@ export function KanbanDnd<T extends CardKanbanDnd>({
 
   return (
     <DndContext sensors={sensors} onDragEnd={aoSoltar}>
+      <div className="kanban-chips-mobile" role="tablist" aria-label={`Etapas de ${ariaLabel}`}>
+        {colunas.map((col) => (
+          <button
+            key={col.chave}
+            type="button"
+            role="tab"
+            aria-selected={col.chave === chaveAtiva}
+            className={col.chave === chaveAtiva ? "btn btn-primario btn-sm" : "btn btn-sm"}
+            onClick={() => setColunaAtivaMobile(col.chave)}
+          >
+            {col.titulo} ({col.cards.length})
+          </button>
+        ))}
+      </div>
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: região rolável precisa de foco por teclado (WCAG scrollable-region-focusable) */}
       <section className="kanban-quadro" aria-label={ariaLabel} tabIndex={0}>
         {colunas.map((col) => (
           <ColunaDroppable
             key={col.chave}
             col={col}
+            ativaMobile={col.chave === chaveAtiva}
             destinos={destinos}
             onMover={onMover}
             obterAcoesCard={obterAcoesCard}
+            onAbrirCard={onAbrirCard}
           />
         ))}
       </section>

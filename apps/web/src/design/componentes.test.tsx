@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RotasApp } from "../app/App.js";
-import { BarraAbas } from "./index.js";
+import { BarraAbas, Botao } from "./index.js";
 
 function listarArquivosCodigo(diretorio: string): string[] {
   const saida: string[] = [];
@@ -153,5 +153,28 @@ describe("Design System e componentes base", () => {
     expect(onMudar).toHaveBeenCalledWith("a");
     fireEvent.keyDown(abaA, { key: "ArrowLeft" });
     expect(onMudar).toHaveBeenCalledWith("c");
+  });
+
+  it("renderiza variantes do Botao com disabled e aria-busy quando carregando", () => {
+    render(
+      <div>
+        <Botao variante="primario" tamanho="grande">
+          Salvar
+        </Botao>
+        <Botao variante="terciario" tamanho="pequeno">
+          Detalhes
+        </Botao>
+        <Botao variante="perigo" carregando>
+          Excluir
+        </Botao>
+      </div>,
+    );
+
+    expect(screen.getByRole("button", { name: "Salvar" })).toHaveClass("btn-primario", "btn-lg");
+    expect(screen.getByRole("button", { name: "Detalhes" })).toHaveClass("btn-terciario", "btn-sm");
+    const btnPerigo = screen.getByRole("button", { name: "Excluir" });
+    expect(btnPerigo).toHaveClass("btn-perigo");
+    expect(btnPerigo).toBeDisabled();
+    expect(btnPerigo).toHaveAttribute("aria-busy", "true");
   });
 });

@@ -232,46 +232,50 @@ export function AgendaTab({
           <strong style={{ fontSize: 16, marginRight: 6 }}>
             {MESES_PT[mesBase]} {anoBase}
           </strong>
-          <Botao variante="secundario" tamanho="sm" onClick={() => setDataBase(hoje)}>
-            Hoje
-          </Botao>
-          <Botao
-            variante="secundario"
-            tamanho="sm"
-            aria-label="Período anterior"
-            onClick={() => navegar(-1)}
-          >
-            <ChevronLeft size={14} aria-hidden="true" />
-          </Botao>
-          <Botao
-            variante="secundario"
-            tamanho="sm"
-            aria-label="Próximo período"
-            onClick={() => navegar(1)}
-          >
-            <ChevronRight size={14} aria-hidden="true" />
-          </Botao>
-          <Botao
-            variante={visao === "semana" ? "primario" : "secundario"}
-            tamanho="sm"
-            onClick={() => setVisao("semana")}
-          >
-            Semana
-          </Botao>
-          <Botao
-            variante={visao === "mes" ? "primario" : "secundario"}
-            tamanho="sm"
-            onClick={() => setVisao("mes")}
-          >
-            Mês
-          </Botao>
-          <Botao
-            variante={visao === "dia" ? "primario" : "secundario"}
-            tamanho="sm"
-            onClick={() => setVisao("dia")}
-          >
-            Dia
-          </Botao>
+          <div className="btn-grupo">
+            <Botao variante="secundario" tamanho="sm" onClick={() => setDataBase(hoje)}>
+              Hoje
+            </Botao>
+            <Botao
+              variante="secundario"
+              tamanho="sm"
+              aria-label="Período anterior"
+              onClick={() => navegar(-1)}
+            >
+              <ChevronLeft size={14} aria-hidden="true" />
+            </Botao>
+            <Botao
+              variante="secundario"
+              tamanho="sm"
+              aria-label="Próximo período"
+              onClick={() => navegar(1)}
+            >
+              <ChevronRight size={14} aria-hidden="true" />
+            </Botao>
+          </div>
+          <div className="btn-grupo">
+            <Botao
+              variante={visao === "semana" ? "primario" : "secundario"}
+              tamanho="sm"
+              onClick={() => setVisao("semana")}
+            >
+              Semana
+            </Botao>
+            <Botao
+              variante={visao === "mes" ? "primario" : "secundario"}
+              tamanho="sm"
+              onClick={() => setVisao("mes")}
+            >
+              Mês
+            </Botao>
+            <Botao
+              variante={visao === "dia" ? "primario" : "secundario"}
+              tamanho="sm"
+              onClick={() => setVisao("dia")}
+            >
+              Dia
+            </Botao>
+          </div>
           <CampoForm
             rotulo="Data referência"
             renderControle={({ id }) => (
@@ -314,14 +318,7 @@ export function AgendaTab({
         </div>
       ) : null}
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(220px, 250px) minmax(0, 1fr)",
-          gap: 16,
-          alignItems: "start",
-        }}
-      >
+      <div className="agenda-layout">
         <aside
           className="cartao"
           aria-label="Mini calendário e categorias"
@@ -433,15 +430,7 @@ export function AgendaTab({
               descricao="Crie um compromisso manual ou alterne entre Dia, Semana e Mês."
             />
           ) : visao === "semana" ? (
-            <div
-              className="cartao"
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(7, minmax(110px, 1fr))",
-                gap: 8,
-                overflowX: "auto",
-              }}
-            >
+            <div className="cartao agenda-semana">
               {diasSemana.map((diaIso, idx) => {
                 const doDia = filtrados.filter((ev) => ev.inicio.slice(0, 10) === diaIso);
                 const tarefasDia = tarefas.filter((t) => t.prazo === diaIso);
@@ -480,52 +469,23 @@ export function AgendaTab({
                       return (
                         <article
                           key={ev.id}
-                          style={{
-                            padding: 8,
-                            borderRadius: 6,
-                            backgroundColor: "var(--surface-2)",
-                            borderLeft: `3px solid ${cor}`,
-                            display: "grid",
-                            gap: 4,
-                            fontSize: 12,
-                          }}
+                          className="agenda-evento-card"
+                          style={{ borderLeftColor: cor }}
                         >
-                          <strong>{ev.titulo}</strong>
-                          <span style={{ color: "var(--muted)", fontSize: 11 }}>
-                            {formatarDataHoraPtBr(ev.inicio)}
-                          </span>
-                          <div
-                            style={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "center",
-                              gap: 4,
-                              flexWrap: "wrap",
-                            }}
+                          <button
+                            type="button"
+                            className="agenda-evento-btn"
+                            onClick={() => setEventoDetalhe(ev)}
                           >
+                            <strong className="agenda-card-titulo">{ev.titulo}</strong>
+                            <span style={{ color: "var(--muted)", fontSize: 11 }}>
+                              {formatarDataHoraPtBr(ev.inicio)}
+                            </span>
                             <SeloStatus
                               tom={ev.visibilidade === "publico" ? "ok" : "info"}
                               texto={ROTULO_VISIBILIDADE[ev.visibilidade] ?? ev.visibilidade}
                             />
-                            <div style={{ display: "flex", gap: 4 }}>
-                              <Botao
-                                tamanho="sm"
-                                variante="secundario"
-                                onClick={() => setEventoDetalhe(ev)}
-                              >
-                                Detalhes
-                              </Botao>
-                              {podeEscrever && ev.origem === "manual" ? (
-                                <Botao
-                                  tamanho="sm"
-                                  variante="perigo"
-                                  onClick={() => setEventoExcluir(ev)}
-                                >
-                                  Excluir
-                                </Botao>
-                              ) : null}
-                            </div>
-                          </div>
+                          </button>
                         </article>
                       );
                     })}
@@ -910,6 +870,20 @@ export function AgendaTab({
         aberto={eventoDetalhe !== null}
         titulo={eventoDetalhe ? eventoDetalhe.titulo : "Detalhes do compromisso"}
         onFechar={() => setEventoDetalhe(null)}
+        rodape={
+          eventoDetalhe && podeEscrever && eventoDetalhe.origem === "manual" ? (
+            <Botao
+              variante="perigo"
+              onClick={() => {
+                const alvo = eventoDetalhe;
+                setEventoDetalhe(null);
+                setEventoExcluir(alvo);
+              }}
+            >
+              Excluir
+            </Botao>
+          ) : undefined
+        }
       >
         {eventoDetalhe ? (
           <div style={{ display: "grid", gap: 12 }}>

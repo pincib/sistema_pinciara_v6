@@ -28,7 +28,7 @@ export function NotasVinculadasSecao({
         ...(pessoaId ? { pessoa_id: pessoaId } : {}),
       };
       const res = await listarNotasApi("ativa", filtro);
-      setNotas(res.dados);
+      setNotas(res.dados ?? []);
     } catch {
       setNotas([]);
     } finally {

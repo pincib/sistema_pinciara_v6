@@ -128,7 +128,11 @@ export function TabelaDados<T>({
                   </td>
                 ) : null}
                 {colunas.map((col) => (
-                  <td key={col.chave} className={col.numerica ? "num" : undefined}>
+                  <td
+                    key={col.chave}
+                    data-label={col.titulo}
+                    className={col.numerica ? "num" : undefined}
+                  >
                     {col.renderizar(linha)}
                   </td>
                 ))}

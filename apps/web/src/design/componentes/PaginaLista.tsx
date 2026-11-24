@@ -1,5 +1,7 @@
-import { Search } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { Search, SlidersHorizontal } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
+import { Botao } from "./Botao.js";
+import { Drawer } from "./Drawer.js";
 import { FaixaPendencia } from "./EstadosEFaixas.js";
 
 export interface PaginaListaProps {
@@ -33,6 +35,7 @@ export function PaginaLista({
   children,
 }: PaginaListaProps) {
   const buscaId = useId();
+  const [filtrosAberto, setFiltrosAberto] = useState(false);
 
   return (
     <section aria-labelledby={`${buscaId}-titulo`}>
@@ -71,10 +74,38 @@ export function PaginaLista({
                 </div>
               </search>
             ) : null}
-            {filtrosExtras}
+            {filtrosExtras ? (
+              <>
+                <div className="lista-filtros-extras-desktop">{filtrosExtras}</div>
+                <div className="lista-filtros-extras-mobile">
+                  <Botao
+                    variante="secundario"
+                    icone={<SlidersHorizontal size={15} aria-hidden="true" />}
+                    onClick={() => setFiltrosAberto(true)}
+                  >
+                    Filtros
+                  </Botao>
+                </div>
+              </>
+            ) : null}
           </div>
           {filtroAtivoTexto ? <span className="texto-apoio">{filtroAtivoTexto}</span> : null}
         </div>
+      ) : null}
+
+      {filtrosExtras ? (
+        <Drawer
+          aberto={filtrosAberto}
+          titulo="Filtros"
+          onFechar={() => setFiltrosAberto(false)}
+          rodape={
+            <Botao variante="primario" onClick={() => setFiltrosAberto(false)}>
+              Aplicar
+            </Botao>
+          }
+        >
+          <div className="pilha-md">{filtrosExtras}</div>
+        </Drawer>
       ) : null}
 
       {barraLote && barraLote.quantidade > 0 ? (

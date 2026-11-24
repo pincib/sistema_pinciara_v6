@@ -73,12 +73,14 @@ export function KanbanBase<T extends CardKanbanBase>({
                   }}
                   onDragEnd={() => setArrastandoId(null)}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <strong>{card.titulo}</strong>
-                    {card.rotulo ? (
-                      <SeloStatus tom={card.rotulo.tom} texto={card.rotulo.texto} />
-                    ) : null}
+                  <div className="kanban-card-topo">
+                    <strong className="kanban-card-titulo">{card.titulo}</strong>
                   </div>
+                  {card.rotulo ? (
+                    <div className="kanban-card-selo">
+                      <SeloStatus tom={card.rotulo.tom} texto={card.rotulo.texto} />
+                    </div>
+                  ) : null}
                   {card.responsavel ? (
                     <span className="texto-apoio" style={{ fontSize: 12 }}>
                       Responsável: {card.responsavel}

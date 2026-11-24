@@ -319,7 +319,11 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
         <div>
           <h1 className="titulo-pagina">Comercial</h1>
         </div>
-        {podeEscrever ? <Botao onClick={() => setDrawerNovo(true)}>Novo lead</Botao> : null}
+        {podeEscrever ? (
+          <Botao variante="primario" onClick={() => setDrawerNovo(true)}>
+            Novo lead
+          </Botao>
+        ) : null}
       </header>
 
       <div className="tabs" role="tablist" aria-label="Seções do Comercial">

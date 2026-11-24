@@ -25,6 +25,19 @@ import {
   listarImoveisApi,
 } from "./cadastrosApi.js";
 
+const ROTULOS_PRETENSAO: Record<string, string> = {
+  locacao: "Locação",
+  venda: "Venda",
+  ambos: "Ambos",
+};
+
+export function rotuloPretensao(valor: string | null | undefined): string {
+  if (!valor) {
+    return "Não informado";
+  }
+  return ROTULOS_PRETENSAO[valor.toLowerCase()] ?? valor;
+}
+
 export function ImoveisListPage({ sessao }: { sessao: RespostaSessao }) {
   const navigate = useNavigate();
   const { notificar } = useToast();
@@ -114,19 +127,21 @@ export function ImoveisListPage({ sessao }: { sessao: RespostaSessao }) {
       titulo="Imóveis"
       acoes={
         <>
-          <Botao
-            variante="secundario"
-            icone={<Download size={15} aria-hidden="true" />}
-            onClick={() => void exportar("csv")}
-          >
-            Exportar CSV
-          </Botao>
-          <Botao variante="secundario" onClick={() => void exportar("xlsx")}>
-            Exportar XLSX
-          </Botao>
-          <Botao variante="secundario" onClick={() => void exportar("pdf")}>
-            Exportar PDF
-          </Botao>
+          <div className="btn-grupo">
+            <Botao
+              variante="secundario"
+              icone={<Download size={15} aria-hidden="true" />}
+              onClick={() => void exportar("csv")}
+            >
+              CSV
+            </Botao>
+            <Botao variante="secundario" onClick={() => void exportar("xlsx")}>
+              XLSX
+            </Botao>
+            <Botao variante="secundario" onClick={() => void exportar("pdf")}>
+              PDF
+            </Botao>
+          </div>
           {podeEscrever ? (
             <Botao
               variante="primario"
@@ -149,7 +164,7 @@ export function ImoveisListPage({ sessao }: { sessao: RespostaSessao }) {
       busca={{
         valor: busca,
         rotulo: "Buscar imóvel",
-        placeholder: "Código, código antigo, rua ou bairro...",
+        placeholder: "Buscar código ou endereço",
         onMudar: setBusca,
       }}
       {...(filtrosAtivos ? { filtroAtivoTexto: filtrosAtivos } : {})}
@@ -157,7 +172,7 @@ export function ImoveisListPage({ sessao }: { sessao: RespostaSessao }) {
         <>
           <select
             aria-label="Filtrar por tipo de imóvel"
-            className="campo-input"
+            className="campo-select"
             value={tipo}
             onChange={(e) => setTipo(e.target.value as TipoImovel | "")}
           >
@@ -171,21 +186,21 @@ export function ImoveisListPage({ sessao }: { sessao: RespostaSessao }) {
 
           <select
             aria-label="Filtrar por pretensão"
-            className="campo-input"
+            className="campo-select"
             value={pretensao}
             onChange={(e) => setPretensao(e.target.value as PretensaoImovel | "")}
           >
             <option value="">Todas as pretensões</option>
             {PRETENSOES_IMOVEL.map((p) => (
               <option key={p} value={p}>
-                {p}
+                {rotuloPretensao(p)}
               </option>
             ))}
           </select>
 
           <select
             aria-label="Filtrar por ocupação"
-            className="campo-input"
+            className="campo-select"
             value={locadoFiltro}
             onChange={(e) => setLocadoFiltro(e.target.value as "" | "true" | "false")}
           >
@@ -262,7 +277,11 @@ export function ImoveisListPage({ sessao }: { sessao: RespostaSessao }) {
               renderizar: (i) =>
                 `${i.logradouro}, ${i.numero}${i.bairro ? ` - ${i.bairro}` : ""}, ${i.cidade}`,
             },
-            { chave: "pretensao", titulo: "Pretensão", renderizar: (i) => i.pretensao },
+            {
+              chave: "pretensao",
+              titulo: "Pretensão",
+              renderizar: (i) => <SeloStatus tom="neutro" texto={rotuloPretensao(i.pretensao)} />,
+            },
             {
               chave: "situacao",
               titulo: "Situação",

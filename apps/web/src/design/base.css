@@ -151,6 +151,7 @@ dialog {
   max-width: 1440px;
   margin: 0 auto;
   padding: 24px;
+  overflow-x: clip;
 }
 
 .cartao {
@@ -158,6 +159,8 @@ dialog {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 20px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .titulo-pagina {

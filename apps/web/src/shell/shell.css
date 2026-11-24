@@ -292,3 +292,46 @@
   font-size: 12px;
   color: var(--muted);
 }
+
+.shell-btn-menu-mobile {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .shell-nav-desktop {
+    display: none;
+  }
+  .shell-btn-menu-mobile {
+    display: inline-flex;
+  }
+  .topbar {
+    padding: 0 12px;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  .shell-texto-desktop,
+  .shell-kbd,
+  .shell-usuario {
+    display: none;
+  }
+  .topbar-marca {
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .shell-topbar-esquerda {
+    gap: 8px;
+  }
+  .shell-topbar-controles {
+    gap: 4px;
+  }
+  .btn-nav {
+    padding: 0 8px;
+  }
+  .shell-popover-avisos {
+    width: min(380px, calc(100vw - 24px));
+  }
+}

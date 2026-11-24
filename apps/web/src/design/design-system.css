@@ -51,20 +51,118 @@
 }
 
 .btn-perigo {
+  background-color: var(--surface);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.btn-perigo:hover:not(:disabled) {
+  background-color: var(--surface-2);
+}
+
+dialog.modal-confirmacao .btn-perigo {
   background-color: var(--danger);
   border-color: var(--danger);
   color: var(--on-danger);
 }
 
+.btn-terciario,
 .btn-fantasma {
   background-color: transparent;
   border-color: transparent;
+  color: var(--text);
+}
+
+.btn-terciario:hover:not(:disabled),
+.btn-fantasma:hover:not(:disabled) {
+  background-color: var(--surface-2);
 }
 
 .btn-sm {
-  min-height: 28px;
+  min-height: 30px;
   padding: 0 10px;
   font-size: 12px;
+}
+
+.btn-lg {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+.btn-grupo {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.btn-grupo > .btn {
+  border-radius: 0;
+  margin-inline-start: -1px;
+}
+
+.btn-grupo > .btn:first-child {
+  border-start-start-radius: var(--radius);
+  border-end-start-radius: var(--radius);
+  margin-inline-start: 0;
+}
+
+.btn-grupo > .btn:last-child {
+  border-start-end-radius: var(--radius);
+  border-end-end-radius: var(--radius);
+}
+
+/* Controles de formulário padronizados (sem visual nativo) */
+select,
+.campo-select {
+  appearance: none;
+  min-height: 36px;
+  padding: 6px 32px 6px 10px;
+  border: 1px solid var(--border-controle);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  color: var(--text);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c677d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 15px 15px;
+  cursor: pointer;
+}
+
+input[type="checkbox"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--border-controle);
+  border-radius: 4px;
+  background-color: var(--surface);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+input[type="checkbox"]:checked {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  .btn,
+  .btn-sm,
+  .btn-nav,
+  .tab-btn,
+  .admin-tab-btn,
+  .tabs > button,
+  select,
+  .campo-input,
+  .campo-select {
+    min-height: 44px;
+  }
 }
 
 /* Selos de status (cor + ícone + texto) */
@@ -197,6 +295,84 @@
 
 .lista-busca-input {
   width: 280px;
+  min-width: 240px;
+  max-width: 100%;
+}
+
+.lista-filtros-extras-desktop {
+  display: contents;
+}
+
+.lista-filtros-extras-mobile {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .lista-cabecalho {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lista-filtros {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lista-filtros-grupo {
+    width: 100%;
+  }
+  .lista-busca-wrap {
+    width: 100%;
+  }
+  .lista-busca-input {
+    width: 100%;
+    min-width: 0;
+  }
+  .lista-filtros-extras-desktop {
+    display: none;
+  }
+  .lista-filtros-extras-mobile {
+    display: inline-flex;
+  }
+  table.data-table,
+  table.data-table tbody,
+  table.data-table tr,
+  table.data-table td {
+    display: block;
+    width: 100%;
+  }
+  table.data-table thead {
+    display: none;
+  }
+  .tabela-regiao {
+    border: 0;
+    background: transparent;
+    overflow-x: visible;
+  }
+  table.data-table tr {
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background-color: var(--surface);
+    padding: 8px 12px;
+  }
+  table.data-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+  }
+  table.data-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--muted);
+    text-align: left;
+    flex-shrink: 0;
+  }
+  table.data-table td:last-child {
+    border-bottom: 0;
+  }
 }
 
 .lista-lote {
@@ -577,27 +753,42 @@ dialog.modal-confirmacao[open] {
 }
 
 /* Kanban Base */
+.kanban-chips-mobile {
+  display: none;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+
 .kanban-quadro {
   display: flex;
   gap: 16px;
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
+  scroll-snap-type: x proximity;
   padding-bottom: 8px;
+  align-items: flex-start;
 }
 
 .kanban-coluna {
-  min-width: 280px;
-  flex: 1 0 280px;
+  min-width: 0;
+  flex: 0 0 min(85vw, 320px);
   display: flex;
   flex-direction: column;
-  max-height: 620px;
+  scroll-snap-align: start;
   border: 1px solid var(--border);
   border-radius: calc(var(--radius) + 4px);
   background-color: var(--surface-2);
 }
 
 .kanban-coluna-cabecalho {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: var(--surface-2);
+  border-radius: calc(var(--radius) + 4px) calc(var(--radius) + 4px) 0 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -648,6 +839,52 @@ dialog.modal-confirmacao[open] {
 .kanban-card:hover {
   border-color: var(--border-controle);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.kanban-card-clicavel {
+  cursor: pointer;
+}
+
+.kanban-card-topo {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.kanban-alca {
+  flex: 0 0 24px;
+  padding: 2px 4px;
+  min-height: 24px;
+  cursor: grab;
+}
+
+.kanban-card-titulo {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.kanban-card-selo {
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .kanban-chips-mobile {
+    display: flex;
+  }
+  .kanban-quadro {
+    overflow-x: visible;
+  }
+  .kanban-coluna {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  .kanban-coluna[data-ativa-mobile="false"] {
+    display: none;
+  }
 }
 
 /* Árvore */
@@ -859,4 +1096,74 @@ ul.arvore-raiz {
 
 .mt-12 {
   margin-top: 12px;
+}
+
+/* Agenda responsiva */
+.agenda-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 250px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.agenda-semana {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(110px, 1fr));
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.agenda-evento-card {
+  border-radius: 6px;
+  background-color: var(--surface-2);
+  border-left: 3px solid var(--s1);
+  min-width: 0;
+}
+
+.agenda-evento-btn {
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.agenda-card-titulo {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .agenda-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .agenda-semana {
+    grid-template-columns: 1fr;
+    overflow-x: visible;
+  }
+  .form-layout-com-indice {
+    grid-template-columns: 1fr;
+  }
+  .form-grade-2,
+  .form-grade-3,
+  .form-grade-4 {
+    grid-template-columns: 1fr;
+  }
+  .grade-dashboard {
+    grid-template-columns: 1fr;
+  }
+  .pagina-container {
+    padding: 16px;
+  }
 }
