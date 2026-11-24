@@ -286,6 +286,90 @@ describe("Produtividade: kanban, agenda, notas e tabelas livres", () => {
     });
   });
 
+  it("cria e troca entre múltiplos quadros no Kanban", async () => {
+    window.localStorage.clear();
+    const quadrosMock = [{ id: 1, nome: "Operacional Diário", tipo: "tarefas" as const }];
+    const postCalls: Array<{ url: string; body: unknown }> = [];
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+        const u = String(url);
+        const metodo = init?.method ?? "GET";
+        const body = init?.body ? JSON.parse(String(init.body)) : {};
+
+        if (u.includes("/avisos/contador")) {
+          return respostaJson({ nao_lidos: 0 });
+        }
+        if (metodo === "POST" && u.endsWith("/kanban/quadros")) {
+          postCalls.push({ url: u, body });
+          const novo = { id: 2, nome: body.nome, tipo: body.tipo ?? "tarefas" };
+          quadrosMock.push(novo);
+          return respostaJson({ ...novo, imovel_id: null, colunas: [] }, 201);
+        }
+        if (metodo === "POST" && u.endsWith("/kanban/quadros/2/colunas")) {
+          return respostaJson({
+            id: 20,
+            quadro_id: 2,
+            nome: body.nome,
+            posicao: "1000",
+            regra: null,
+            cards: [],
+          });
+        }
+        if (u.endsWith("/kanban/quadros")) {
+          return respostaJson({ dados: quadrosMock });
+        }
+        if (u.endsWith("/kanban/quadros/1")) {
+          return respostaJson({
+            id: 1,
+            nome: "Operacional Diário",
+            tipo: "tarefas",
+            imovel_id: null,
+            colunas: [{ id: 10, quadro_id: 1, nome: "A fazer", posicao: "1000", regra: null, cards: [] }],
+          });
+        }
+        if (u.endsWith("/kanban/quadros/2")) {
+          return respostaJson({
+            id: 2,
+            nome: "Funil Locação",
+            tipo: "funil_interno",
+            imovel_id: null,
+            colunas: [{ id: 20, quadro_id: 2, nome: "A fazer", posicao: "1000", regra: null, cards: [] }],
+          });
+        }
+        return respostaJson({ dados: [] });
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/produtividade"]}>
+        <RotasApp sessaoInicial={sessaoProd()} />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByLabelText("Quadro ativo")).toHaveValue("1");
+    fireEvent.click(screen.getByRole("button", { name: "Novo quadro" }));
+    const drawer = await screen.findByRole("dialog");
+    fireEvent.change(within(drawer).getByLabelText(/Nome do quadro/i), {
+      target: { value: "Funil Locação" },
+    });
+    fireEvent.change(within(drawer).getByLabelText(/Tipo/i), {
+      target: { value: "funil_interno" },
+    });
+    fireEvent.click(within(drawer).getByRole("button", { name: "Criar quadro" }));
+
+    await waitFor(() => {
+      expect(postCalls).toContainEqual({
+        url: "/api/v1/kanban/quadros",
+        body: { nome: "Funil Locação", tipo: "funil_interno" },
+      });
+    });
+    await waitFor(() => {
+      expect(screen.getByLabelText("Quadro ativo")).toHaveValue("2");
+    });
+  });
+
   it("alterna visões da Agenda e gera feed ICS revogável", async () => {
     const postCalls: Array<{ url: string; body: unknown }> = [];
     vi.stubGlobal(

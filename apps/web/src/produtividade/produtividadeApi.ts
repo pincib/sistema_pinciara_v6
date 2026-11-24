@@ -126,6 +126,20 @@ export function criarQuadroApi(dados: { nome: string; tipo?: TipoQuadroKanban })
   return requisitarApi<KanbanQuadroDto>("/kanban/quadros", { metodo: "POST", corpo: dados });
 }
 
+export function atualizarQuadroApi(
+  id: number,
+  dados: { nome?: string; tipo?: TipoQuadroKanban },
+) {
+  return requisitarApi<KanbanQuadroDto>(`/kanban/quadros/${id}`, {
+    metodo: "PATCH",
+    corpo: dados,
+  });
+}
+
+export function removerQuadroApi(id: number) {
+  return requisitarApi<void>(`/kanban/quadros/${id}`, { metodo: "DELETE" });
+}
+
 export function criarColunaKanbanApi(
   quadroId: number,
   dados: { nome: string; regra?: RegraColunaKanban | null },
