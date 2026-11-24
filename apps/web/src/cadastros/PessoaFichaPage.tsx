@@ -8,7 +8,6 @@ import {
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ErroApiCliente, type RespostaSessao, temPermissaoSessao } from "../api/cliente.js";
-import { NotasVinculadasSecao } from "../produtividade/NotasVinculadasSecao.js";
 import { formatarDataHoraPtBr } from "../design/formatadores.js";
 import {
   Botao,
@@ -21,6 +20,7 @@ import {
   SeloStatus,
   useToast,
 } from "../design/index.js";
+import { NotasVinculadasSecao } from "../produtividade/NotasVinculadasSecao.js";
 import {
   adicionarPapelPessoaApi,
   apagarPessoaApi,

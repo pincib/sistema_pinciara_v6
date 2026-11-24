@@ -8,7 +8,6 @@ import {
   TIPOS_FOLLOWUP_LEAD,
   type TipoFollowUpLead,
 } from "@pinciara/shared";
-import { NotasVinculadasSecao } from "../produtividade/NotasVinculadasSecao.js";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { ErroApiCliente, type RespostaSessao, temPermissaoSessao } from "../api/cliente.js";
@@ -23,6 +22,7 @@ import {
   SeloStatus,
   useToast,
 } from "../design/index.js";
+import { NotasVinculadasSecao } from "../produtividade/NotasVinculadasSecao.js";
 import {
   alterarStatusFollowUpApi,
   buscarLeadApi,

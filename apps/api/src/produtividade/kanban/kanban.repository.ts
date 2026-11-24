@@ -248,7 +248,14 @@ export class KanbanRepository {
     const rows = await db
       .selectFrom("kanban_cards as c")
       .innerJoin("kanban_quadros as q", "q.id", "c.quadro_id")
-      .select(["c.id", "c.quadro_id", "q.nome as quadro_nome", "c.titulo", "c.prazo", "c.prioridade"])
+      .select([
+        "c.id",
+        "c.quadro_id",
+        "q.nome as quadro_nome",
+        "c.titulo",
+        "c.prazo",
+        "c.prioridade",
+      ])
       .where("q.deletado_em", "is", null)
       .where("c.prazo", "is not", null)
       .where("c.prazo", ">=", inicio)

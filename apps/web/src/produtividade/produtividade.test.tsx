@@ -326,7 +326,9 @@ describe("Produtividade: kanban, agenda, notas e tabelas livres", () => {
             nome: "Operacional Diário",
             tipo: "tarefas",
             imovel_id: null,
-            colunas: [{ id: 10, quadro_id: 1, nome: "A fazer", posicao: "1000", regra: null, cards: [] }],
+            colunas: [
+              { id: 10, quadro_id: 1, nome: "A fazer", posicao: "1000", regra: null, cards: [] },
+            ],
           });
         }
         if (u.endsWith("/kanban/quadros/2")) {
@@ -335,7 +337,9 @@ describe("Produtividade: kanban, agenda, notas e tabelas livres", () => {
             nome: "Funil Locação",
             tipo: "funil_interno",
             imovel_id: null,
-            colunas: [{ id: 20, quadro_id: 2, nome: "A fazer", posicao: "1000", regra: null, cards: [] }],
+            colunas: [
+              { id: 20, quadro_id: 2, nome: "A fazer", posicao: "1000", regra: null, cards: [] },
+            ],
           });
         }
         return respostaJson({ dados: [] });

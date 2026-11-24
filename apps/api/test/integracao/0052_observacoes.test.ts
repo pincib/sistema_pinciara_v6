@@ -62,15 +62,12 @@ describe("Produtividade — Observações em cards e eventos", () => {
       const csrfA = loginA.body.csrf as string;
 
       // Criar segundo usuário
-      const uB = await agA
-        .post("/api/v1/usuarios")
-        .set("X-CSRF-Token", csrfA)
-        .send({
-          nome: "Comercial Obs",
-          email: "comercial@obs.local",
-          senha: "SenhaComercial!2026",
-          perfil: "comercial",
-        });
+      const uB = await agA.post("/api/v1/usuarios").set("X-CSRF-Token", csrfA).send({
+        nome: "Comercial Obs",
+        email: "comercial@obs.local",
+        senha: "SenhaComercial!2026",
+        perfil: "comercial",
+      });
       expect(uB.status).toBe(201);
 
       const agB = request.agent(srv);
@@ -125,15 +122,12 @@ describe("Produtividade — Observações em cards e eventos", () => {
       expect(delPropria.status).toBe(204);
 
       // Evento privado de A
-      const evPrivado = await agA
-        .post("/api/v1/agenda/eventos")
-        .set("X-CSRF-Token", csrfA)
-        .send({
-          titulo: "Privado A",
-          inicio: "2026-11-25T10:00:00.000Z",
-          fim: "2026-11-25T11:00:00.000Z",
-          visibilidade: "privado",
-        });
+      const evPrivado = await agA.post("/api/v1/agenda/eventos").set("X-CSRF-Token", csrfA).send({
+        titulo: "Privado A",
+        inicio: "2026-11-25T10:00:00.000Z",
+        fim: "2026-11-25T11:00:00.000Z",
+        visibilidade: "privado",
+      });
       expect(evPrivado.status).toBe(201);
       const evId = evPrivado.body.evento.id as number;
 

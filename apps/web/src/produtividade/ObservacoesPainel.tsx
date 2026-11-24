@@ -31,9 +31,7 @@ export function ObservacoesPainel({
     setCarregando(true);
     try {
       const res =
-        alvo === "card"
-          ? await listarObservacoesCardApi(id)
-          : await listarObservacoesEventoApi(id);
+        alvo === "card" ? await listarObservacoesCardApi(id) : await listarObservacoesEventoApi(id);
       setItens(res.dados);
     } catch {
       setItens([]);

@@ -66,7 +66,11 @@ export function NotasVinculadasSecao({
   }
 
   return (
-    <section className="cartao" aria-label="Notas vinculadas" style={{ padding: 16, display: "grid", gap: 10 }}>
+    <section
+      className="cartao"
+      aria-label="Notas vinculadas"
+      style={{ padding: 16, display: "grid", gap: 10 }}
+    >
       <strong style={{ fontSize: 14 }}>Notas ({notas.length})</strong>
       {carregando ? (
         <span style={{ fontSize: 12, color: "var(--muted)" }}>Carregando notas...</span>

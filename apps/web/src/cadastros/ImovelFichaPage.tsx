@@ -7,7 +7,6 @@ import {
   temPermissaoSessao,
 } from "../api/cliente.js";
 import { formatarDataHoraPtBr } from "../design/formatadores.js";
-import { NotasVinculadasSecao } from "../produtividade/NotasVinculadasSecao.js";
 import {
   BarraAbas,
   Botao,
@@ -19,6 +18,7 @@ import {
   TabelaDados,
   useToast,
 } from "../design/index.js";
+import { NotasVinculadasSecao } from "../produtividade/NotasVinculadasSecao.js";
 import {
   apagarImovelApi,
   buscarImovelApi,

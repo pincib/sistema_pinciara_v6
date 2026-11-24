@@ -584,8 +584,18 @@ export function AgendaTab({
                 const doDia = filtrados.filter((ev) => ev.inicio.slice(0, 10) === diaIso);
                 const tarefasDia = tarefas.filter((t) => t.prazo === diaIso);
                 const todos = [
-                  ...doDia.map((ev) => ({ tipo: "evento" as const, id: ev.id, titulo: ev.titulo, ev })),
-                  ...tarefasDia.map((t) => ({ tipo: "tarefa" as const, id: t.id, titulo: t.titulo, t })),
+                  ...doDia.map((ev) => ({
+                    tipo: "evento" as const,
+                    id: ev.id,
+                    titulo: ev.titulo,
+                    ev,
+                  })),
+                  ...tarefasDia.map((t) => ({
+                    tipo: "tarefa" as const,
+                    id: t.id,
+                    titulo: t.titulo,
+                    t,
+                  })),
                 ];
                 const visiveis = todos.slice(0, MAX_ITENS_DIA_MES);
                 const restantes = todos.length - visiveis.length;
@@ -596,7 +606,8 @@ export function AgendaTab({
                       minHeight: 96,
                       padding: 6,
                       borderRadius: 6,
-                      border: diaIso === hoje ? "1px solid var(--primary)" : "1px solid var(--border)",
+                      border:
+                        diaIso === hoje ? "1px solid var(--primary)" : "1px solid var(--border)",
                       backgroundColor: diaIso === hoje ? "var(--surface-2)" : "transparent",
                       display: "grid",
                       gap: 4,

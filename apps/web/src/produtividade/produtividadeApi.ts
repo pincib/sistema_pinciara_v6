@@ -138,10 +138,7 @@ export function criarQuadroApi(dados: { nome: string; tipo?: TipoQuadroKanban })
   return requisitarApi<KanbanQuadroDto>("/kanban/quadros", { metodo: "POST", corpo: dados });
 }
 
-export function atualizarQuadroApi(
-  id: number,
-  dados: { nome?: string; tipo?: TipoQuadroKanban },
-) {
+export function atualizarQuadroApi(id: number, dados: { nome?: string; tipo?: TipoQuadroKanban }) {
   return requisitarApi<KanbanQuadroDto>(`/kanban/quadros/${id}`, {
     metodo: "PATCH",
     corpo: dados,
