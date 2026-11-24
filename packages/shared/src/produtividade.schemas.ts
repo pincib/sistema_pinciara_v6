@@ -264,6 +264,8 @@ export const CriarNotaSchema = z.object({
   conteudo: TiptapDocSchema.default({ type: "doc", content: [] }),
   favorita: z.boolean().default(false),
   imovel_id: z.number().int().positive().nullable().optional(),
+  lead_id: z.number().int().positive().nullable().optional(),
+  pessoa_id: z.number().int().positive().nullable().optional(),
 });
 
 export type CriarNotaInput = z.infer<typeof CriarNotaSchema>;
@@ -273,6 +275,8 @@ export const AtualizarNotaSchema = z.object({
   titulo: z.string().trim().min(1).max(240).optional(),
   conteudo: TiptapDocSchema.optional(),
   imovel_id: z.number().int().positive().nullable().optional(),
+  lead_id: z.number().int().positive().nullable().optional(),
+  pessoa_id: z.number().int().positive().nullable().optional(),
 });
 
 export type AtualizarNotaInput = z.infer<typeof AtualizarNotaSchema>;
@@ -298,6 +302,8 @@ export const FiltroNotasSchema = z.object({
     .transform((v) => v === "true")
     .optional(),
   imovel_id: z.coerce.number().int().positive().optional(),
+  lead_id: z.coerce.number().int().positive().optional(),
+  pessoa_id: z.coerce.number().int().positive().optional(),
   parentId: z.coerce.number().int().positive().optional(),
 });
 

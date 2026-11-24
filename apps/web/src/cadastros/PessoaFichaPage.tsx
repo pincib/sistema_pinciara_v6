@@ -8,6 +8,7 @@ import {
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ErroApiCliente, type RespostaSessao, temPermissaoSessao } from "../api/cliente.js";
+import { NotasVinculadasSecao } from "../produtividade/NotasVinculadasSecao.js";
 import { formatarDataHoraPtBr } from "../design/formatadores.js";
 import {
   Botao,
@@ -608,6 +609,8 @@ export function PessoaFichaPage({ sessao }: { sessao: RespostaSessao }) {
               </ul>
             )}
           </section>
+
+          {pessoa ? <NotasVinculadasSecao vinculo={{ pessoa_id: pessoa.id }} /> : null}
         </div>
       ) : null}
 

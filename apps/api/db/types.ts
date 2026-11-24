@@ -1077,6 +1077,8 @@ export interface NotasTabela {
   estado: "ativa" | "arquivada" | "lixeira";
   arquivado_em: Date | null;
   imovel_id: number | null;
+  lead_id: number | null;
+  pessoa_id: number | null;
   versao: Generated<number>;
   posicao: bigint;
   criado_por: number | null;

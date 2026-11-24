@@ -14,6 +14,8 @@ export interface NotaDto {
   estado: EstadoNota;
   arquivado_em: string | null;
   imovel_id: number | null;
+  lead_id: number | null;
+  pessoa_id: number | null;
   versao: number;
   posicao: string;
   criado_por: number | null;
@@ -45,6 +47,8 @@ function mapearNota(row: {
   estado: EstadoNota;
   arquivado_em: Date | null;
   imovel_id: number | null;
+  lead_id: number | null;
+  pessoa_id: number | null;
   versao: number;
   posicao: bigint;
   criado_por: number | null;
@@ -61,6 +65,8 @@ function mapearNota(row: {
     estado: row.estado,
     arquivado_em: row.arquivado_em ? row.arquivado_em.toISOString() : null,
     imovel_id: row.imovel_id,
+    lead_id: row.lead_id,
+    pessoa_id: row.pessoa_id,
     versao: row.versao,
     posicao: String(row.posicao),
     criado_por: row.criado_por,
@@ -112,6 +118,12 @@ export class NotasRepository {
     }
     if (filtro.imovel_id) {
       q = q.where("imovel_id", "=", filtro.imovel_id);
+    }
+    if (filtro.lead_id) {
+      q = q.where("lead_id", "=", filtro.lead_id);
+    }
+    if (filtro.pessoa_id) {
+      q = q.where("pessoa_id", "=", filtro.pessoa_id);
     }
     if (filtro.parentId) {
       q = q.where("parent_id", "=", filtro.parentId);

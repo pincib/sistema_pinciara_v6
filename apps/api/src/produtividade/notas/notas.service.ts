@@ -102,6 +102,30 @@ export class NotasService {
         }
       }
 
+      if (dados.lead_id) {
+        const lead = await tx
+          .selectFrom("leads")
+          .select("id")
+          .where("id", "=", dados.lead_id)
+          .where("deletado_em", "is", null)
+          .executeTakeFirst();
+        if (!lead) {
+          throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
+        }
+      }
+
+      if (dados.pessoa_id) {
+        const pessoa = await tx
+          .selectFrom("pessoas")
+          .select("id")
+          .where("id", "=", dados.pessoa_id)
+          .where("deletado_em", "is", null)
+          .executeTakeFirst();
+        if (!pessoa) {
+          throw new DominioErro("NAO_ENCONTRADO", "Pessoa não encontrada");
+        }
+      }
+
       const maxRow = await tx
         .selectFrom("notas")
         .select(sql<string | null>`max(posicao)::text`.as("max_pos"))
@@ -121,6 +145,8 @@ export class NotasService {
           estado: "ativa",
           arquivado_em: null,
           imovel_id: dados.imovel_id ?? null,
+          lead_id: dados.lead_id ?? null,
+          pessoa_id: dados.pessoa_id ?? null,
           posicao: novaPos,
           criado_por: usuario.id,
         })
@@ -168,6 +194,40 @@ export class NotasService {
       }
       await this.verificarAutorizacaoEdicao(atual.criado_por, usuario);
 
+      if (dados.imovel_id) {
+        const imovel = await tx
+          .selectFrom("imoveis")
+          .select("id")
+          .where("id", "=", dados.imovel_id)
+          .where("deletado_em", "is", null)
+          .executeTakeFirst();
+        if (!imovel) {
+          throw new DominioErro("NAO_ENCONTRADO", "Imóvel não encontrado");
+        }
+      }
+      if (dados.lead_id) {
+        const lead = await tx
+          .selectFrom("leads")
+          .select("id")
+          .where("id", "=", dados.lead_id)
+          .where("deletado_em", "is", null)
+          .executeTakeFirst();
+        if (!lead) {
+          throw new DominioErro("NAO_ENCONTRADO", "Lead não encontrado");
+        }
+      }
+      if (dados.pessoa_id) {
+        const pessoa = await tx
+          .selectFrom("pessoas")
+          .select("id")
+          .where("id", "=", dados.pessoa_id)
+          .where("deletado_em", "is", null)
+          .executeTakeFirst();
+        if (!pessoa) {
+          throw new DominioErro("NAO_ENCONTRADO", "Pessoa não encontrada");
+        }
+      }
+
       const atualizada = await tx
         .updateTable("notas")
         .set({
@@ -176,6 +236,8 @@ export class NotasService {
             ? { conteudo: dados.conteudo as unknown as Record<string, unknown> }
             : {}),
           ...(dados.imovel_id !== undefined ? { imovel_id: dados.imovel_id } : {}),
+          ...(dados.lead_id !== undefined ? { lead_id: dados.lead_id } : {}),
+          ...(dados.pessoa_id !== undefined ? { pessoa_id: dados.pessoa_id } : {}),
           atualizado_em: agora,
         })
         .where("id", "=", id)

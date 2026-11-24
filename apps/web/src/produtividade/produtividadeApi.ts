@@ -79,6 +79,8 @@ export interface NotaDto {
   favorita: boolean;
   estado: EstadoNota;
   imovel_id: number | null;
+  lead_id: number | null;
+  pessoa_id: number | null;
   versao: number;
   posicao: string;
 }
@@ -255,10 +257,22 @@ export function revogarTokenIcsApi() {
   });
 }
 
-export function listarNotasApi(estado?: EstadoNota) {
+export function listarNotasApi(
+  estado?: EstadoNota,
+  vinculos?: { imovel_id?: number; lead_id?: number; pessoa_id?: number },
+) {
   const sp = new URLSearchParams();
   if (estado) {
     sp.set("estado", estado);
+  }
+  if (vinculos?.imovel_id) {
+    sp.set("imovel_id", String(vinculos.imovel_id));
+  }
+  if (vinculos?.lead_id) {
+    sp.set("lead_id", String(vinculos.lead_id));
+  }
+  if (vinculos?.pessoa_id) {
+    sp.set("pessoa_id", String(vinculos.pessoa_id));
   }
   const q = sp.toString();
   return requisitarApi<{ dados: NotaDto[]; arvore: NotaArvoreDto[] }>(`/notas${q ? `?${q}` : ""}`);
@@ -268,13 +282,23 @@ export function criarNotaApi(dados: {
   parent_id?: number | null;
   titulo: string;
   conteudo: Record<string, unknown>;
+  imovel_id?: number | null;
+  lead_id?: number | null;
+  pessoa_id?: number | null;
 }) {
   return requisitarApi<NotaDto>("/notas", { metodo: "POST", corpo: dados });
 }
 
 export function atualizarNotaApi(
   id: number,
-  dados: { versao: number; titulo?: string; conteudo?: Record<string, unknown> },
+  dados: {
+    versao: number;
+    titulo?: string;
+    conteudo?: Record<string, unknown>;
+    imovel_id?: number | null;
+    lead_id?: number | null;
+    pessoa_id?: number | null;
+  },
 ) {
   return requisitarApi<NotaDto>(`/notas/${id}`, { metodo: "PATCH", corpo: dados });
 }

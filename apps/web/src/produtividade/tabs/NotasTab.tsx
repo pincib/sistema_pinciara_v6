@@ -41,6 +41,9 @@ export function NotasTab({ podeEscrever }: { podeEscrever: boolean }) {
   const [verLixeira, setVerLixeira] = useState(false);
   const [selecionadaId, setSelecionadaId] = useState<number | null>(null);
   const [tituloNota, setTituloNota] = useState("");
+  const [imovelIdStr, setImovelIdStr] = useState("");
+  const [leadIdStr, setLeadIdStr] = useState("");
+  const [pessoaIdStr, setPessoaIdStr] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -95,6 +98,9 @@ export function NotasTab({ podeEscrever }: { podeEscrever: boolean }) {
     const n = notas.find((x) => x.id === idNum);
     setSelecionadaId(idNum);
     setTituloNota(n?.titulo ?? "");
+    setImovelIdStr(n?.imovel_id ? String(n.imovel_id) : "");
+    setLeadIdStr(n?.lead_id ? String(n.lead_id) : "");
+    setPessoaIdStr(n?.pessoa_id ? String(n.pessoa_id) : "");
   }
 
   async function criarNovaNota() {
@@ -118,11 +124,18 @@ export function NotasTab({ podeEscrever }: { podeEscrever: boolean }) {
       return;
     }
     const jsonDoc = editor?.getJSON() ?? selecionada.conteudo;
+    const parseId = (v: string) => {
+      const n = Number.parseInt(v.trim(), 10);
+      return Number.isInteger(n) && n > 0 ? n : null;
+    };
     try {
       await atualizarNotaApi(selecionada.id, {
         versao: selecionada.versao,
         titulo: tituloNota.trim() || selecionada.titulo,
         conteudo: jsonDoc,
+        imovel_id: parseId(imovelIdStr),
+        lead_id: parseId(leadIdStr),
+        pessoa_id: parseId(pessoaIdStr),
       });
       notificar("sucesso", "Nota salva.");
       await carregar();
@@ -222,6 +235,53 @@ export function NotasTab({ podeEscrever }: { podeEscrever: boolean }) {
                       value={tituloNota}
                       onChange={(e) => setTituloNota(e.target.value)}
                       readOnly={!podeEscrever || verLixeira}
+                    />
+                  )}
+                />
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <CampoForm
+                  rotulo="Imóvel ID"
+                  renderControle={({ id }) => (
+                    <input
+                      id={id}
+                      type="number"
+                      min={1}
+                      style={{ width: 92 }}
+                      value={imovelIdStr}
+                      onChange={(e) => setImovelIdStr(e.target.value)}
+                      readOnly={!podeEscrever || verLixeira}
+                      placeholder="—"
+                    />
+                  )}
+                />
+                <CampoForm
+                  rotulo="Lead ID"
+                  renderControle={({ id }) => (
+                    <input
+                      id={id}
+                      type="number"
+                      min={1}
+                      style={{ width: 92 }}
+                      value={leadIdStr}
+                      onChange={(e) => setLeadIdStr(e.target.value)}
+                      readOnly={!podeEscrever || verLixeira}
+                      placeholder="—"
+                    />
+                  )}
+                />
+                <CampoForm
+                  rotulo="Proprietário ID"
+                  renderControle={({ id }) => (
+                    <input
+                      id={id}
+                      type="number"
+                      min={1}
+                      style={{ width: 108 }}
+                      value={pessoaIdStr}
+                      onChange={(e) => setPessoaIdStr(e.target.value)}
+                      readOnly={!podeEscrever || verLixeira}
+                      placeholder="—"
                     />
                   )}
                 />

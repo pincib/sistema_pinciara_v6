@@ -7,6 +7,7 @@ import {
   temPermissaoSessao,
 } from "../api/cliente.js";
 import { formatarDataHoraPtBr } from "../design/formatadores.js";
+import { NotasVinculadasSecao } from "../produtividade/NotasVinculadasSecao.js";
 import {
   BarraAbas,
   Botao,
@@ -316,6 +317,8 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
           ]}
         />
       )}
+
+      <NotasVinculadasSecao vinculo={{ imovel_id: imovel.id }} />
 
       <ConfirmacaoDialog
         aberto={confirmarExcluir}

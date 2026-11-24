@@ -8,6 +8,7 @@ import {
   TIPOS_FOLLOWUP_LEAD,
   type TipoFollowUpLead,
 } from "@pinciara/shared";
+import { NotasVinculadasSecao } from "../produtividade/NotasVinculadasSecao.js";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { ErroApiCliente, type RespostaSessao, temPermissaoSessao } from "../api/cliente.js";
@@ -568,6 +569,7 @@ export function LeadFichaPage({ sessao }: { sessao: RespostaSessao }) {
           </div>
         </form>
       </Drawer>
+      <NotasVinculadasSecao vinculo={{ lead_id: lead.id }} podeEscrever={editavel} />
     </div>
   );
 }
