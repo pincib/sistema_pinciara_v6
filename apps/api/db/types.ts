@@ -1058,6 +1058,16 @@ export interface AgendaTokensTabela {
   revogado_em: Date | null;
 }
 
+export interface ProdutividadeObservacoesTabela {
+  id: Generated<number>;
+  card_id: number | null;
+  evento_id: number | null;
+  autor_id: number;
+  texto: string;
+  criado_em: Generated<Date>;
+  deletado_em: Date | null;
+}
+
 export interface NotasTabela {
   id: Generated<number>;
   parent_id: number | null;
@@ -1254,6 +1264,7 @@ export interface BancoDados {
   agenda_eventos: AgendaEventosTabela;
   agenda_participantes: AgendaParticipantesTabela;
   agenda_tokens: AgendaTokensTabela;
+  produtividade_observacoes: ProdutividadeObservacoesTabela;
   notas: NotasTabela;
   nota_versoes: NotaVersoesTabela;
   tabelas_livres: TabelasLivresTabela;

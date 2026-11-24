@@ -37,9 +37,9 @@ export function ProdutividadePage({ sessao }: { sessao: RespostaSessao }) {
 
       <div role="tabpanel" aria-labelledby={`tab-prod-${aba}`}>
         {aba === "kanban" ? (
-          <KanbanTarefasTab podeEscrever={podeEscrever} />
+          <KanbanTarefasTab podeEscrever={podeEscrever} usuarioId={sessao.usuario.id} />
         ) : aba === "agenda" ? (
-          <AgendaTab podeEscrever={podeEscrever} />
+          <AgendaTab podeEscrever={podeEscrever} usuarioId={sessao.usuario.id} />
         ) : aba === "notas" ? (
           <NotasTab podeEscrever={podeEscrever} />
         ) : (

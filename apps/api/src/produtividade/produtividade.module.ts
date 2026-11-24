@@ -9,6 +9,8 @@ import { KanbanService } from "./kanban/kanban.service.js";
 import { NotasController } from "./notas/notas.controller.js";
 import { NotasRepository } from "./notas/notas.repository.js";
 import { NotasService } from "./notas/notas.service.js";
+import { ObservacoesController } from "./observacoes/observacoes.controller.js";
+import { ObservacoesService } from "./observacoes/observacoes.service.js";
 import { ProdutividadeProviders } from "./produtividade.providers.js";
 import { TabelasLivresController } from "./tabelas-livres/tabelas-livres.controller.js";
 import { TabelasLivresRepository } from "./tabelas-livres/tabelas-livres.repository.js";
@@ -16,7 +18,13 @@ import { TabelasLivresService } from "./tabelas-livres/tabelas-livres.service.js
 
 @Module({
   imports: [NucleoModule],
-  controllers: [KanbanController, AgendaController, NotasController, TabelasLivresController],
+  controllers: [
+    KanbanController,
+    AgendaController,
+    NotasController,
+    ObservacoesController,
+    TabelasLivresController,
+  ],
   providers: [
     KanbanRepository,
     KanbanService,
@@ -24,6 +32,7 @@ import { TabelasLivresService } from "./tabelas-livres/tabelas-livres.service.js
     AgendaService,
     NotasRepository,
     NotasService,
+    ObservacoesService,
     TabelasLivresRepository,
     TabelasLivresService,
     ProdutividadeProviders,
@@ -35,6 +44,7 @@ import { TabelasLivresService } from "./tabelas-livres/tabelas-livres.service.js
     AgendaService,
     NotasRepository,
     NotasService,
+    ObservacoesService,
     TabelasLivresRepository,
     TabelasLivresService,
   ],

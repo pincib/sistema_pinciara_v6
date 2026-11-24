@@ -112,6 +112,16 @@ export interface TabelaLivreLinhaDto {
   versao: number;
 }
 
+export interface ObservacaoProdutividadeDto {
+  id: number;
+  card_id: number | null;
+  evento_id: number | null;
+  autor_id: number;
+  autor_nome: string;
+  texto: string;
+  criado_em: string;
+}
+
 export function listarQuadrosApi() {
   return requisitarApi<{ dados: Array<{ id: number; nome: string; tipo: TipoQuadroKanban }> }>(
     "/kanban/quadros",
@@ -328,4 +338,34 @@ export function gravarCsvTabelaLivreApi(id: number, conteudo_csv: string) {
 
 export async function exportarCsvTabelaLivreApi(id: number): Promise<void> {
   await baixarArquivoApi(`/tabelas-livres/${id}/exportacao.csv`, `tabela-${id}.csv`);
+}
+
+export function listarObservacoesCardApi(cardId: number) {
+  return requisitarApi<{ dados: ObservacaoProdutividadeDto[] }>(
+    `/kanban/cards/${cardId}/observacoes`,
+  );
+}
+
+export function criarObservacaoCardApi(cardId: number, texto: string) {
+  return requisitarApi<ObservacaoProdutividadeDto>(`/kanban/cards/${cardId}/observacoes`, {
+    metodo: "POST",
+    corpo: { texto },
+  });
+}
+
+export function listarObservacoesEventoApi(eventoId: number) {
+  return requisitarApi<{ dados: ObservacaoProdutividadeDto[] }>(
+    `/agenda/eventos/${eventoId}/observacoes`,
+  );
+}
+
+export function criarObservacaoEventoApi(eventoId: number, texto: string) {
+  return requisitarApi<ObservacaoProdutividadeDto>(`/agenda/eventos/${eventoId}/observacoes`, {
+    metodo: "POST",
+    corpo: { texto },
+  });
+}
+
+export function removerObservacaoApi(id: number) {
+  return requisitarApi<void>(`/produtividade/observacoes/${id}`, { metodo: "DELETE" });
 }

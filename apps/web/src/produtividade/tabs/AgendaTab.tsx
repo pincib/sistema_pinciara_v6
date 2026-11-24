@@ -18,6 +18,7 @@ import {
   SeloStatus,
   useToast,
 } from "../../design/index.js";
+import { ObservacoesPainel } from "../ObservacoesPainel.js";
 import {
   type AgendaEventoDto,
   criarAgendaEventoApi,
@@ -72,7 +73,13 @@ function diasDoMes(ano: number, mesZero: number): Array<string | null> {
   return celulas;
 }
 
-export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
+export function AgendaTab({
+  podeEscrever,
+  usuarioId,
+}: {
+  podeEscrever: boolean;
+  usuarioId: number;
+}) {
   const { notificar } = useToast();
   const hoje = dataHojeSaoPaulo();
   const [visao, setVisao] = useState<"semana" | "mes" | "dia">("semana");
@@ -88,6 +95,7 @@ export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
   });
 
   const [drawerNovo, setDrawerNovo] = useState(false);
+  const [eventoDetalhe, setEventoDetalhe] = useState<AgendaEventoDto | null>(null);
   const [eventoExcluir, setEventoExcluir] = useState<AgendaEventoDto | null>(null);
   const [titulo, setTitulo] = useState("");
   const [inicio, setInicio] = useState(`${hoje}T09:00`);
@@ -482,15 +490,24 @@ export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
                             }}
                           >
                             <SeloStatus tom="info" texto={ev.visibilidade} />
-                            {podeEscrever && ev.origem === "manual" ? (
+                            <div style={{ display: "flex", gap: 4 }}>
                               <Botao
                                 tamanho="sm"
-                                variante="perigo"
-                                onClick={() => setEventoExcluir(ev)}
+                                variante="secundario"
+                                onClick={() => setEventoDetalhe(ev)}
                               >
-                                Excluir
+                                Detalhes
                               </Botao>
-                            ) : null}
+                              {podeEscrever && ev.origem === "manual" ? (
+                                <Botao
+                                  tamanho="sm"
+                                  variante="perigo"
+                                  onClick={() => setEventoExcluir(ev)}
+                                >
+                                  Excluir
+                                </Botao>
+                              ) : null}
+                            </div>
                           </div>
                         </article>
                       );
@@ -536,11 +553,24 @@ export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
                       }}
                     >
                       <span>Origem: {ev.origem}</span>
-                      {podeEscrever && ev.origem === "manual" ? (
-                        <Botao tamanho="sm" variante="perigo" onClick={() => setEventoExcluir(ev)}>
-                          Excluir
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <Botao
+                          tamanho="sm"
+                          variante="secundario"
+                          onClick={() => setEventoDetalhe(ev)}
+                        >
+                          Detalhes
                         </Botao>
-                      ) : null}
+                        {podeEscrever && ev.origem === "manual" ? (
+                          <Botao
+                            tamanho="sm"
+                            variante="perigo"
+                            onClick={() => setEventoExcluir(ev)}
+                          >
+                            Excluir
+                          </Botao>
+                        ) : null}
+                      </div>
                     </div>
                   </article>
                 );
@@ -669,6 +699,29 @@ export function AgendaTab({ podeEscrever }: { podeEscrever: boolean }) {
             </Botao>
           </div>
         </form>
+      </Drawer>
+      <Drawer
+        aberto={eventoDetalhe !== null}
+        titulo={eventoDetalhe ? eventoDetalhe.titulo : "Detalhes do compromisso"}
+        onFechar={() => setEventoDetalhe(null)}
+      >
+        {eventoDetalhe ? (
+          <div style={{ display: "grid", gap: 12 }}>
+            <div style={{ fontSize: 13, color: "var(--muted)" }}>
+              {formatarDataHoraPtBr(eventoDetalhe.inicio)} até{" "}
+              {formatarDataHoraPtBr(eventoDetalhe.fim)}
+            </div>
+            {eventoDetalhe.descricao ? (
+              <p style={{ margin: 0, fontSize: 13 }}>{eventoDetalhe.descricao}</p>
+            ) : null}
+            <ObservacoesPainel
+              alvo="evento"
+              id={eventoDetalhe.id}
+              podeEscrever={podeEscrever}
+              usuarioId={usuarioId}
+            />
+          </div>
+        ) : null}
       </Drawer>
     </div>
   );

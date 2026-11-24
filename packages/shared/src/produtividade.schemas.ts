@@ -183,6 +183,16 @@ export const EscopoAgendaQuerySchema = z.object({
 
 export type EscopoAgendaQueryInput = z.infer<typeof EscopoAgendaQuerySchema>;
 
+export const CriarObservacaoProdutividadeSchema = z.object({
+  texto: z
+    .string()
+    .trim()
+    .min(1, "Texto da observação é obrigatório")
+    .max(2000, "Observação deve ter no máximo 2000 caracteres"),
+});
+
+export type CriarObservacaoProdutividadeInput = z.infer<typeof CriarObservacaoProdutividadeSchema>;
+
 export const ESTADOS_NOTA = ["ativa", "arquivada", "lixeira"] as const;
 export type EstadoNota = (typeof ESTADOS_NOTA)[number];
 

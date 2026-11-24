@@ -17,6 +17,7 @@ import {
   KanbanDnd,
   useToast,
 } from "../../design/index.js";
+import { ObservacoesPainel } from "../ObservacoesPainel.js";
 import {
   adicionarChecklistCardApi,
   atualizarChecklistCardApi,
@@ -65,7 +66,13 @@ function salvarUltimoQuadroId(id: number | null): void {
   }
 }
 
-export function KanbanTarefasTab({ podeEscrever }: { podeEscrever: boolean }) {
+export function KanbanTarefasTab({
+  podeEscrever,
+  usuarioId,
+}: {
+  podeEscrever: boolean;
+  usuarioId: number;
+}) {
   const { notificar } = useToast();
   const [quadros, setQuadros] = useState<
     Array<{ id: number; nome: string; tipo: TipoQuadroKanban }>
@@ -485,6 +492,12 @@ export function KanbanTarefasTab({ podeEscrever }: { podeEscrever: boolean }) {
                 </Botao>
               </form>
             ) : null}
+            <ObservacoesPainel
+              alvo="card"
+              id={drawerCard.id}
+              podeEscrever={podeEscrever}
+              usuarioId={usuarioId}
+            />
           </div>
         ) : null}
       </Drawer>
