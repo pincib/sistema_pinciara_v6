@@ -97,6 +97,13 @@ export const AtualizarChecklistKanbanSchema = z.object({
 
 export type AtualizarChecklistKanbanInput = z.infer<typeof AtualizarChecklistKanbanSchema>;
 
+export const ListarCardsPrazosQuerySchema = z.object({
+  inicio: z.string().refine(ehDataIsoValida, "Data inicial inválida (YYYY-MM-DD)"),
+  fim: z.string().refine(ehDataIsoValida, "Data final inválida (YYYY-MM-DD)"),
+});
+
+export type ListarCardsPrazosQueryInput = z.infer<typeof ListarCardsPrazosQuerySchema>;
+
 export const VISIBILIDADES_AGENDA = ["privado", "publico", "perfis", "pessoas"] as const;
 export type VisibilidadeAgenda = (typeof VISIBILIDADES_AGENDA)[number];
 

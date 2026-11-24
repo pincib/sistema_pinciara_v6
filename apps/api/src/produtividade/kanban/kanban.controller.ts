@@ -10,6 +10,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   Req,
 } from "@nestjs/common";
 import {
@@ -29,6 +30,8 @@ import {
   CriarColunaKanbanSchema,
   type CriarQuadroKanbanInput,
   CriarQuadroKanbanSchema,
+  type ListarCardsPrazosQueryInput,
+  ListarCardsPrazosQuerySchema,
   type MoverCardKanbanInput,
   MoverCardKanbanSchema,
 } from "@pinciara/shared";
@@ -48,6 +51,15 @@ export class KanbanController {
   @Header("Cache-Control", "no-store")
   async listarQuadros() {
     return this.kanban.listarQuadros();
+  }
+
+  @Get("cards/prazos")
+  @Permite("produtividade", "ler")
+  @Header("Cache-Control", "no-store")
+  async listarCardsComPrazo(
+    @Query(new ZodValidationPipe(ListarCardsPrazosQuerySchema)) query: ListarCardsPrazosQueryInput,
+  ) {
+    return this.kanban.listarCardsComPrazo(query.inicio, query.fim);
   }
 
   @Post("quadros")

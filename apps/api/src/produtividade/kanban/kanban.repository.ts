@@ -242,4 +242,29 @@ export class KanbanRepository {
       })),
     };
   }
+
+  async listarCardsComPrazo(inicio: string, fim: string) {
+    const db = this.exigirBanco();
+    const rows = await db
+      .selectFrom("kanban_cards as c")
+      .innerJoin("kanban_quadros as q", "q.id", "c.quadro_id")
+      .select(["c.id", "c.quadro_id", "q.nome as quadro_nome", "c.titulo", "c.prazo", "c.prioridade"])
+      .where("q.deletado_em", "is", null)
+      .where("c.prazo", "is not", null)
+      .where("c.prazo", ">=", inicio)
+      .where("c.prazo", "<=", fim)
+      .orderBy("c.prazo", "asc")
+      .orderBy("c.id", "asc")
+      .execute();
+    return {
+      dados: rows.map((r) => ({
+        id: r.id,
+        quadro_id: r.quadro_id,
+        quadro_nome: r.quadro_nome,
+        titulo: r.titulo,
+        prazo: r.prazo as string,
+        prioridade: r.prioridade,
+      })),
+    };
+  }
 }

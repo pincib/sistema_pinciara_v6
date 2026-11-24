@@ -2,7 +2,6 @@ import {
   dataHojeSaoPaulo,
   REGRAS_RECORRENCIA_AGENDA,
   type RegraRecorrenciaAgenda,
-  VISIBILIDADES_AGENDA,
   type VisibilidadeAgenda,
 } from "@pinciara/shared";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
@@ -18,11 +17,20 @@ import {
   SeloStatus,
   useToast,
 } from "../../design/index.js";
+import {
+  adicionarDiasIso,
+  calcularIntervaloAgenda,
+  diasDoMes,
+  inicioSemanaIso,
+  type VisaoAgenda,
+} from "../agendaIntervalo.js";
 import { ObservacoesPainel } from "../ObservacoesPainel.js";
 import {
   type AgendaEventoDto,
   criarAgendaEventoApi,
+  type KanbanCardPrazoDto,
   listarAgendaApi,
+  listarCardsPrazosApi,
   removerAgendaEventoApi,
   revogarTokenIcsApi,
 } from "../produtividadeApi.js";
@@ -43,54 +51,47 @@ const MESES_PT = [
   "Dezembro",
 ] as const;
 
-const COR_VISIBILIDADE: Record<string, string> = {
-  privado: "var(--s5)",
-  equipe: "var(--s1)",
-  publico: "var(--ok)",
+const OPCOES_VISIBILIDADE_UI: ReadonlyArray<{ valor: "privado" | "publico"; rotulo: string }> = [
+  { valor: "privado", rotulo: "Pessoal" },
+  { valor: "publico", rotulo: "Público" },
+];
+
+const ROTULO_VISIBILIDADE: Record<string, string> = {
+  privado: "Pessoal",
+  publico: "Público",
+  perfis: "Perfis",
+  pessoas: "Pessoas",
 };
 
-function adicionarDiasIso(iso: string, delta: number): string {
-  const dt = new Date(`${iso}T12:00:00Z`);
-  dt.setUTCDate(dt.getUTCDate() + delta);
-  return dt.toISOString().slice(0, 10);
-}
+const COR_VISIBILIDADE: Record<string, string> = {
+  privado: "var(--s5)",
+  publico: "var(--ok)",
+  perfis: "var(--s1)",
+  pessoas: "var(--s1)",
+};
 
-function inicioSemanaIso(iso: string): string {
-  const dt = new Date(`${iso}T12:00:00Z`);
-  dt.setUTCDate(dt.getUTCDate() - dt.getUTCDay());
-  return dt.toISOString().slice(0, 10);
-}
-
-function diasDoMes(ano: number, mesZero: number): Array<string | null> {
-  const primeiro = new Date(Date.UTC(ano, mesZero, 1, 12));
-  const ultimo = new Date(Date.UTC(ano, mesZero + 1, 0, 12));
-  const celulas: Array<string | null> = Array.from({ length: primeiro.getUTCDay() }, () => null);
-  for (let d = 1; d <= ultimo.getUTCDate(); d += 1) {
-    celulas.push(
-      `${String(ano)}-${String(mesZero + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
-    );
-  }
-  return celulas;
-}
+const MAX_ITENS_DIA_MES = 3;
 
 export function AgendaTab({
   podeEscrever,
   usuarioId,
+  onAbrirTarefa,
 }: {
   podeEscrever: boolean;
   usuarioId: number;
+  onAbrirTarefa?: (quadroId: number, cardId: number) => void;
 }) {
   const { notificar } = useToast();
   const hoje = dataHojeSaoPaulo();
-  const [visao, setVisao] = useState<"semana" | "mes" | "dia">("semana");
+  const [visao, setVisao] = useState<VisaoAgenda>("semana");
   const [dataBase, setDataBase] = useState(hoje);
   const [eventos, setEventos] = useState<AgendaEventoDto[]>([]);
+  const [tarefas, setTarefas] = useState<KanbanCardPrazoDto[]>([]);
   const [feedIcsUrl, setFeedIcsUrl] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [filtroVisibilidade, setFiltroVisibilidade] = useState<Record<string, boolean>>({
     privado: true,
-    equipe: true,
     publico: true,
   });
 
@@ -103,26 +104,37 @@ export function AgendaTab({
   const [visibilidade, setVisibilidade] = useState<VisibilidadeAgenda>("privado");
   const [recorrencia, setRecorrencia] = useState<RegraRecorrenciaAgenda | "">("");
 
-  const carregar = useCallback(async (signal?: AbortSignal) => {
-    setCarregando(true);
-    setErro(null);
-    try {
-      const res = await listarAgendaApi();
-      if (signal?.aborted) {
-        return;
+  const intervalo = useMemo(() => calcularIntervaloAgenda(visao, dataBase), [visao, dataBase]);
+
+  const carregar = useCallback(
+    async (signal?: AbortSignal) => {
+      setCarregando(true);
+      setErro(null);
+      try {
+        const [resEventos, resTarefas] = await Promise.all([
+          listarAgendaApi(intervalo.inicioIso, intervalo.fimIso),
+          listarCardsPrazosApi(intervalo.inicioData, intervalo.fimData).catch(() => ({
+            dados: [] as KanbanCardPrazoDto[],
+          })),
+        ]);
+        if (signal?.aborted) {
+          return;
+        }
+        setEventos(resEventos.dados);
+        setTarefas(resTarefas.dados);
+      } catch (causa) {
+        if (signal?.aborted) {
+          return;
+        }
+        setErro(causa instanceof ErroApiCliente ? causa.message : "Erro ao carregar agenda.");
+      } finally {
+        if (!signal?.aborted) {
+          setCarregando(false);
+        }
       }
-      setEventos(res.dados);
-    } catch (causa) {
-      if (signal?.aborted) {
-        return;
-      }
-      setErro(causa instanceof ErroApiCliente ? causa.message : "Erro ao carregar agenda.");
-    } finally {
-      if (!signal?.aborted) {
-        setCarregando(false);
-      }
-    }
-  }, []);
+    },
+    [intervalo.inicioIso, intervalo.fimIso, intervalo.inicioData, intervalo.fimData],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -376,9 +388,9 @@ export function AgendaTab({
               Categorias
             </strong>
             <div style={{ display: "grid", gap: 6 }}>
-              {VISIBILIDADES_AGENDA.map((v) => (
+              {OPCOES_VISIBILIDADE_UI.map((v) => (
                 <label
-                  key={v}
+                  key={v.valor}
                   style={{
                     display: "flex",
                     alignItems: "center",
@@ -389,9 +401,9 @@ export function AgendaTab({
                 >
                   <input
                     type="checkbox"
-                    checked={filtroVisibilidade[v] !== false}
+                    checked={filtroVisibilidade[v.valor] !== false}
                     onChange={(e) =>
-                      setFiltroVisibilidade((prev) => ({ ...prev, [v]: e.target.checked }))
+                      setFiltroVisibilidade((prev) => ({ ...prev, [v.valor]: e.target.checked }))
                     }
                   />
                   <span
@@ -399,10 +411,10 @@ export function AgendaTab({
                       width: 8,
                       height: 8,
                       borderRadius: 999,
-                      backgroundColor: COR_VISIBILIDADE[v] ?? "var(--s1)",
+                      backgroundColor: COR_VISIBILIDADE[v.valor] ?? "var(--s1)",
                     }}
                   />
-                  <span>{v}</span>
+                  <span>{v.rotulo}</span>
                 </label>
               ))}
             </div>
@@ -414,7 +426,7 @@ export function AgendaTab({
             <EstadoTela estado="carregando" titulo="Carregando compromissos..." />
           ) : erro ? (
             <EstadoTela estado="erro" mensagem={erro} onTentarNovamente={() => void carregar()} />
-          ) : filtrados.length === 0 ? (
+          ) : filtrados.length === 0 && tarefas.length === 0 ? (
             <EstadoTela
               estado="vazio"
               titulo="Sem compromissos neste recorte"
@@ -432,6 +444,7 @@ export function AgendaTab({
             >
               {diasSemana.map((diaIso, idx) => {
                 const doDia = filtrados.filter((ev) => ev.inicio.slice(0, 10) === diaIso);
+                const tarefasDia = tarefas.filter((t) => t.prazo === diaIso);
                 const ehHoje = diaIso === hoje;
                 return (
                   <div
@@ -487,9 +500,13 @@ export function AgendaTab({
                               justifyContent: "space-between",
                               alignItems: "center",
                               gap: 4,
+                              flexWrap: "wrap",
                             }}
                           >
-                            <SeloStatus tom="info" texto={ev.visibilidade} />
+                            <SeloStatus
+                              tom={ev.visibilidade === "publico" ? "ok" : "info"}
+                              texto={ROTULO_VISIBILIDADE[ev.visibilidade] ?? ev.visibilidade}
+                            />
                             <div style={{ display: "flex", gap: 4 }}>
                               <Botao
                                 tamanho="sm"
@@ -512,6 +529,148 @@ export function AgendaTab({
                         </article>
                       );
                     })}
+                    {tarefasDia.map((t) => (
+                      <article
+                        key={`tarefa-${t.id}`}
+                        style={{
+                          padding: 8,
+                          borderRadius: 6,
+                          backgroundColor: "var(--surface-1)",
+                          border: "1px dashed var(--border)",
+                          display: "grid",
+                          gap: 4,
+                          fontSize: 12,
+                        }}
+                      >
+                        <strong>Tarefa: {t.titulo}</strong>
+                        <span style={{ fontSize: 11, color: "var(--muted)" }}>{t.quadro_nome}</span>
+                        {onAbrirTarefa ? (
+                          <Botao
+                            tamanho="sm"
+                            variante="secundario"
+                            onClick={() => onAbrirTarefa(t.quadro_id, t.id)}
+                          >
+                            Abrir no Kanban
+                          </Botao>
+                        ) : null}
+                      </article>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          ) : visao === "mes" ? (
+            <div
+              className="cartao"
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(7, minmax(110px, 1fr))",
+                gap: 6,
+                overflowX: "auto",
+              }}
+            >
+              {DIAS_SEMANA_CURTOS.map((d) => (
+                <div
+                  key={d}
+                  style={{ fontSize: 12, fontWeight: 600, color: "var(--muted)", padding: 4 }}
+                >
+                  {d}
+                </div>
+              ))}
+              {diasMiniCalendario.map((diaIso, idx) => {
+                if (!diaIso) {
+                  return <div key={`mes-vazio-${String(idx)}`} style={{ minHeight: 96 }} />;
+                }
+                const doDia = filtrados.filter((ev) => ev.inicio.slice(0, 10) === diaIso);
+                const tarefasDia = tarefas.filter((t) => t.prazo === diaIso);
+                const todos = [
+                  ...doDia.map((ev) => ({ tipo: "evento" as const, id: ev.id, titulo: ev.titulo, ev })),
+                  ...tarefasDia.map((t) => ({ tipo: "tarefa" as const, id: t.id, titulo: t.titulo, t })),
+                ];
+                const visiveis = todos.slice(0, MAX_ITENS_DIA_MES);
+                const restantes = todos.length - visiveis.length;
+                return (
+                  <div
+                    key={diaIso}
+                    style={{
+                      minHeight: 96,
+                      padding: 6,
+                      borderRadius: 6,
+                      border: diaIso === hoje ? "1px solid var(--primary)" : "1px solid var(--border)",
+                      backgroundColor: diaIso === hoje ? "var(--surface-2)" : "transparent",
+                      display: "grid",
+                      gap: 4,
+                      alignContent: "start",
+                      fontSize: 11,
+                    }}
+                  >
+                    <strong>{Number.parseInt(diaIso.slice(8, 10), 10)}</strong>
+                    {visiveis.map((item) =>
+                      item.tipo === "evento" ? (
+                        <button
+                          key={`ev-${item.id}`}
+                          type="button"
+                          onClick={() => setEventoDetalhe(item.ev)}
+                          style={{
+                            textAlign: "left",
+                            padding: "2px 4px",
+                            borderRadius: 4,
+                            border: "none",
+                            borderLeft: `3px solid ${COR_VISIBILIDADE[item.ev.visibilidade] ?? "var(--s1)"}`,
+                            backgroundColor: "var(--surface-2)",
+                            color: "var(--text)",
+                            fontSize: 11,
+                            cursor: "pointer",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {item.titulo}
+                        </button>
+                      ) : (
+                        <button
+                          key={`tf-${item.id}`}
+                          type="button"
+                          onClick={() => onAbrirTarefa?.(item.t.quadro_id, item.t.id)}
+                          style={{
+                            textAlign: "left",
+                            padding: "2px 4px",
+                            borderRadius: 4,
+                            border: "1px dashed var(--border)",
+                            backgroundColor: "var(--surface-1)",
+                            color: "var(--text)",
+                            fontSize: 11,
+                            cursor: "pointer",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          Tarefa: {item.titulo}
+                        </button>
+                      ),
+                    )}
+                    {restantes > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDataBase(diaIso);
+                          setVisao("dia");
+                        }}
+                        style={{
+                          border: "none",
+                          background: "transparent",
+                          color: "var(--primary)",
+                          fontSize: 11,
+                          textAlign: "left",
+                          cursor: "pointer",
+                          padding: 0,
+                        }}
+                      >
+                        +{restantes} mais
+                      </button>
+                    ) : null}
                   </div>
                 );
               })}
@@ -539,7 +698,10 @@ export function AgendaTab({
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                       <strong style={{ fontSize: 14 }}>{ev.titulo}</strong>
-                      <SeloStatus tom="info" texto={ev.visibilidade} />
+                      <SeloStatus
+                        tom={ev.visibilidade === "publico" ? "ok" : "info"}
+                        texto={ROTULO_VISIBILIDADE[ev.visibilidade] ?? ev.visibilidade}
+                      />
                     </div>
                     <div style={{ fontSize: 12, color: "var(--muted)" }}>
                       {formatarDataHoraPtBr(ev.inicio)} até {formatarDataHoraPtBr(ev.fim)}
@@ -575,6 +737,39 @@ export function AgendaTab({
                   </article>
                 );
               })}
+              {tarefas
+                .filter((t) => t.prazo === dataBase)
+                .map((t) => (
+                  <article
+                    key={`tarefa-dia-${t.id}`}
+                    className="cartao"
+                    style={{
+                      padding: 14,
+                      display: "grid",
+                      gap: 6,
+                      border: "1px dashed var(--border)",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                      <strong style={{ fontSize: 14 }}>Tarefa: {t.titulo}</strong>
+                      <SeloStatus tom="info" texto="Kanban" />
+                    </div>
+                    <div style={{ fontSize: 12, color: "var(--muted)" }}>
+                      Quadro: {t.quadro_nome} · Prazo: {t.prazo}
+                    </div>
+                    {onAbrirTarefa ? (
+                      <div>
+                        <Botao
+                          tamanho="sm"
+                          variante="secundario"
+                          onClick={() => onAbrirTarefa(t.quadro_id, t.id)}
+                        >
+                          Abrir no Kanban
+                        </Botao>
+                      </div>
+                    ) : null}
+                  </article>
+                ))}
             </div>
           )}
         </section>
@@ -661,12 +856,12 @@ export function AgendaTab({
               <select
                 id={id}
                 className="campo-input"
-                value={visibilidade}
+                value={visibilidade === "publico" ? "publico" : "privado"}
                 onChange={(e) => setVisibilidade(e.target.value as VisibilidadeAgenda)}
               >
-                {VISIBILIDADES_AGENDA.map((v) => (
-                  <option key={v} value={v}>
-                    {v}
+                {OPCOES_VISIBILIDADE_UI.map((v) => (
+                  <option key={v.valor} value={v.valor}>
+                    {v.rotulo}
                   </option>
                 ))}
               </select>

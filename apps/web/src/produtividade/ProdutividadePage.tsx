@@ -39,7 +39,18 @@ export function ProdutividadePage({ sessao }: { sessao: RespostaSessao }) {
         {aba === "kanban" ? (
           <KanbanTarefasTab podeEscrever={podeEscrever} usuarioId={sessao.usuario.id} />
         ) : aba === "agenda" ? (
-          <AgendaTab podeEscrever={podeEscrever} usuarioId={sessao.usuario.id} />
+          <AgendaTab
+            podeEscrever={podeEscrever}
+            usuarioId={sessao.usuario.id}
+            onAbrirTarefa={(quadroId) => {
+              try {
+                window.localStorage.setItem("pinciara:kanban:ultimoQuadroId", String(quadroId));
+              } catch {
+                // ignore storage errors
+              }
+              setAba("kanban");
+            }}
+          />
         ) : aba === "notas" ? (
           <NotasTab podeEscrever={podeEscrever} />
         ) : (

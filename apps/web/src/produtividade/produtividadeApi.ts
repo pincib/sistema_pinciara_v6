@@ -201,6 +201,20 @@ export function atualizarChecklistCardApi(itemId: number, feito: boolean) {
   });
 }
 
+export interface KanbanCardPrazoDto {
+  id: number;
+  quadro_id: number;
+  quadro_nome: string;
+  titulo: string;
+  prazo: string;
+  prioridade: PrioridadeCardKanban;
+}
+
+export function listarCardsPrazosApi(inicio: string, fim: string) {
+  const sp = new URLSearchParams({ inicio, fim });
+  return requisitarApi<{ dados: KanbanCardPrazoDto[] }>(`/kanban/cards/prazos?${sp.toString()}`);
+}
+
 export function listarAgendaApi(inicio?: string, fim?: string) {
   const sp = new URLSearchParams();
   if (inicio) {

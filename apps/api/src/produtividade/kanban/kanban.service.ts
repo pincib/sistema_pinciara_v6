@@ -37,6 +37,10 @@ export class KanbanService {
     return this.repo.listarQuadros();
   }
 
+  async listarCardsComPrazo(inicio: string, fim: string) {
+    return this.repo.listarCardsComPrazo(inicio, fim);
+  }
+
   async buscarQuadroPorId(id: number): Promise<KanbanQuadroDto> {
     const quadro = await this.repo.buscarQuadroCompleto(id);
     if (!quadro) {
