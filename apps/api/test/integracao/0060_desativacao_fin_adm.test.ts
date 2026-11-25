@@ -166,6 +166,12 @@ describe("Desativação Financeiro e Administrativo — estado padrão pós-migr
         ),
       ).toBe(false);
 
+      // Seeds limpos por padrão: faixas IRRF demo ausentes, feriados públicos preservados
+      const faixasIrrf = await db.selectFrom("irrf_faixas").select("faixa").execute();
+      expect(faixasIrrf).toHaveLength(0);
+      const feriados = await db.selectFrom("feriados").select("data").limit(1).execute();
+      expect(feriados.length).toBeGreaterThan(0);
+
       // Dependências cruzadas com fin/adm desligados:
       // 1) Negócios: ciclo bimestral abre e proprietário pode ir para retirado mesmo com contrato legado na tabela
       await sql`

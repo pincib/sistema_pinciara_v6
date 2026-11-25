@@ -11,6 +11,7 @@ import { IrrfService } from "../../src/financeiro/irrf/irrf.service.js";
 import { criarPrimeiroGestor } from "../../src/nucleo/usuarios/criar-gestor.js";
 import { criarBanco, fecharPool, obterUrlBancoTeste } from "../../src/shared-kernel/banco.js";
 import { BANCO_KYSELY } from "../../src/shared-kernel/banco.module.js";
+import { semearIrrfTeste } from "../helpers/irrf-fixture.js";
 
 function carregarEnvRaiz(): void {
   const caminhoEnv = resolve(process.cwd(), "../../.env");
@@ -30,7 +31,10 @@ describe("4.8 — IRRF por vigência, tabela 2024-02-01 (P2), erro sem vigência
     await sql`DROP SCHEMA IF EXISTS public CASCADE`.execute(db);
     await sql`CREATE SCHEMA public`.execute(db);
     await migrarAteUltima(db);
-    await sql`UPDATE public.modulos_ativos SET ativo = true, ativado_em = now(), desativado_em = NULL`.execute(db);
+    await sql`UPDATE public.modulos_ativos SET ativo = true, ativado_em = now(), desativado_em = NULL`.execute(
+      db,
+    );
+    await semearIrrfTeste(db);
   });
 
   afterAll(async () => {
