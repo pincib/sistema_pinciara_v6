@@ -231,7 +231,9 @@ export function ShellApp({ sessao, migalhas = [], onLogout, children }: ShellApp
             <span className="sidebar-marca-sigla" aria-hidden="true">
               P
             </span>
-            <span className="sidebar-rotulo">Plataforma Pinciara v6</span>
+            <span className="sidebar-rotulo" title="Plataforma Pinciara v6">
+              Pinciara v6
+            </span>
           </Link>
           <button
             type="button"
@@ -360,6 +362,7 @@ export function ShellApp({ sessao, migalhas = [], onLogout, children }: ShellApp
               className="btn-nav shell-btn-menu-mobile"
               aria-label="Abrir menu de navegação"
               aria-expanded={menuMobileAberto}
+              aria-controls="menu-movel"
               onClick={() => setMenuMobileAberto(true)}
             >
               <Menu size={18} aria-hidden="true" />
@@ -382,7 +385,7 @@ export function ShellApp({ sessao, migalhas = [], onLogout, children }: ShellApp
               className="btn-nav"
               onClick={alternar}
               aria-pressed={ehEscuro}
-              aria-label={ehEscuro ? "Alternar tema escuro" : "Alternar tema claro"}
+              aria-label="Tema escuro"
             >
               {ehEscuro ? (
                 <Sun size={16} aria-hidden="true" />
@@ -410,7 +413,7 @@ export function ShellApp({ sessao, migalhas = [], onLogout, children }: ShellApp
           titulo="Navegação"
           onFechar={() => setMenuMobileAberto(false)}
         >
-          <nav aria-label="Navegação móvel" className="pilha-sm">
+          <nav id="menu-movel" aria-label="Navegação móvel" className="pilha-sm">
             {itensVisiveis.map((item) =>
               item.subitens && item.subitens.length > 0 ? (
                 <div key={item.id} className="pilha-sm">

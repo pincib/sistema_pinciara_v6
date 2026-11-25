@@ -13,7 +13,7 @@ body {
   background-color: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: var(--fs-md);
   line-height: 1.5;
 }
 
@@ -77,7 +77,7 @@ dialog {
   left: -9999px;
   top: 8px;
   z-index: var(--z-modal);
-  padding: 8px 16px;
+  padding: var(--sp-2) var(--sp-4);
   border-radius: var(--radius);
   background: var(--primary);
   color: var(--on-primary);
@@ -126,7 +126,7 @@ table {
 }
 
 .topbar-marca {
-  font-size: 16px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   color: var(--text);
   text-decoration: none;
@@ -142,8 +142,8 @@ table {
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--fs-base);
+  font-weight: 400;
   cursor: pointer;
   text-decoration: none;
 }

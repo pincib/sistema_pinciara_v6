@@ -217,7 +217,7 @@ describe("componentes base", () => {
     expect(screen.getAllByRole("row")).toHaveLength(1);
   });
 
-  it("modal de confirmação: abre como dialog e fecha com Esc (foco preso e retorno são do <dialog> nativo, conferidos no navegador)", async () => {
+  it("modal de confirmação: abre como dialog e fecha com Esc (devolve o foco ao gatilho)", async () => {
     render(<ExemploModal />);
     const gatilho = screen.getByRole("button", { name: "Abrir" });
     gatilho.focus();
@@ -229,5 +229,6 @@ describe("componentes base", () => {
 
     fireEvent.keyDown(dialogo, { key: "Escape" });
     await waitFor(() => expect(document.querySelector("dialog.modal-confirmacao")).toBeNull());
+    expect(gatilho).toHaveFocus();
   });
 });

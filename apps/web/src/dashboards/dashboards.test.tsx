@@ -186,7 +186,7 @@ describe("Dashboards e painel inicial", () => {
     }
     fireEvent.click(primeiroBotaoTabela);
     expect((await screen.findAllByText("R$ 5.000,00")).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: /Alternar tema/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tema escuro" })).toBeInTheDocument();
   });
 
   it("bloqueia /dashboards para financeiro/administrativo sem consultar endpoints de gestor", async () => {

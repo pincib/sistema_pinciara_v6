@@ -15,6 +15,7 @@ export interface DrawerProps {
 
 function DrawerPainel({ titulo, onFechar, rodape, children }: Omit<DrawerProps, "aberto">) {
   const ref = useRef<HTMLDialogElement>(null);
+  const ultimoFoco = useRef(document.activeElement as HTMLElement | null);
   const tituloId = useId();
 
   useEffect(() => {
@@ -22,7 +23,6 @@ function DrawerPainel({ titulo, onFechar, rodape, children }: Omit<DrawerProps, 
     if (!dialog) {
       return;
     }
-    const ultimoFoco = document.activeElement as HTMLElement | null;
     if (typeof dialog.showModal === "function") {
       if (!dialog.open) {
         dialog.showModal();
@@ -36,8 +36,9 @@ function DrawerPainel({ titulo, onFechar, rodape, children }: Omit<DrawerProps, 
       } else {
         dialog.removeAttribute("open");
       }
-      if (ultimoFoco && typeof ultimoFoco.focus === "function") {
-        ultimoFoco.focus();
+      const gatilho = ultimoFoco.current;
+      if (gatilho && typeof gatilho.focus === "function") {
+        gatilho.focus();
       }
     };
   }, []);

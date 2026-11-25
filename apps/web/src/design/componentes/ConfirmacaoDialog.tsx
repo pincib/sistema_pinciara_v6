@@ -27,6 +27,7 @@ function ConfirmacaoModal({
   onCancelar,
 }: Omit<ConfirmacaoDialogProps, "aberto">) {
   const ref = useRef<HTMLDialogElement>(null);
+  const ultimoFoco = useRef(document.activeElement as HTMLElement | null);
   const tituloId = useId();
   const descId = useId();
 
@@ -48,6 +49,7 @@ function ConfirmacaoModal({
       } else {
         dialog.removeAttribute("open");
       }
+      ultimoFoco.current?.focus?.();
     };
   }, []);
 

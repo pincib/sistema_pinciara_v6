@@ -213,6 +213,30 @@ describe("Navegação principal, busca global e avisos", () => {
     expect(document.querySelector(".app-shell")).toHaveAttribute("data-sidebar", "expandida");
   });
 
+  it("menu móvel abre com aria-controls, devolve o foco ao fechar e botão de tema tem rótulo fixo", async () => {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <ProvedorToast>
+          <ShellApp sessao={criarSessaoTeste()} onLogout={vi.fn()}>
+            <h1>Início</h1>
+          </ShellApp>
+        </ProvedorToast>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("button", { name: "Tema escuro" })).toHaveAttribute("aria-pressed");
+
+    const gatilho = screen.getByRole("button", { name: "Abrir menu de navegação" });
+    expect(gatilho).toHaveAttribute("aria-controls", "menu-movel");
+    gatilho.focus();
+    fireEvent.click(gatilho);
+    expect(document.getElementById("menu-movel")).not.toBeNull();
+
+    fireEvent.keyDown(document.getElementById("menu-movel") as HTMLElement, { key: "Escape" });
+    await waitFor(() => expect(document.getElementById("menu-movel")).toBeNull());
+    expect(gatilho).toHaveFocus();
+  });
+
   it("abre busca global com Ctrl+K mostrando CPF mascarado e exibe contador no sino de avisos", async () => {
     const fetchMock = vi.fn().mockImplementation(async (url: string) => {
       if (String(url).includes("/avisos/contador")) {

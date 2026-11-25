@@ -43,10 +43,16 @@
   gap: var(--sp-3);
   min-width: 0;
   color: var(--nav-fg);
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
+}
+
+.sidebar-rotulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar-marca-sigla {
@@ -112,7 +118,7 @@
   background: transparent;
   color: var(--nav-muted);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-base);
   font-weight: 600;
   text-align: left;
   text-decoration: none;
@@ -244,7 +250,7 @@
   border-radius: var(--radius-sm);
   background-color: var(--text);
   color: var(--bg);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
@@ -259,8 +265,8 @@
   padding: var(--sp-2) var(--sp-3);
   border-radius: var(--radius);
   color: var(--text);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--fs-base);
+  font-weight: 400;
   text-decoration: none;
 }
 
@@ -277,7 +283,7 @@
 
 .shell-grupo-rotulo {
   padding-inline: var(--sp-3);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
@@ -307,7 +313,7 @@
   border-radius: var(--radius);
   background-color: var(--surface-2);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-base);
   cursor: pointer;
 }
 
@@ -322,7 +328,7 @@
   border-radius: var(--radius-sm);
   background-color: var(--surface);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -340,7 +346,7 @@
   border-radius: 999px;
   background-color: var(--danger);
   color: var(--on-danger);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -363,7 +369,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--sp-2);
   padding-bottom: 10px;
   border-bottom: 1px solid var(--border);
 }
@@ -381,12 +387,12 @@
 
 .shell-aviso-item {
   display: block;
-  padding: 8px 10px;
+  padding: var(--sp-2) 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
   color: var(--text);
   text-decoration: none;
-  font-size: 13px;
+  font-size: var(--fs-base);
 }
 
 .shell-aviso-item:hover {
@@ -397,15 +403,15 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 0 8px;
-  font-size: 13px;
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-base);
   font-weight: 600;
   color: var(--text);
   white-space: nowrap;
 }
 
 .shell-migalhas {
-  margin-bottom: 16px;
+  margin-bottom: var(--sp-4);
 }
 
 .shell-migalhas-lista {
@@ -416,7 +422,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  font-size: 13px;
+  font-size: var(--fs-base);
   color: var(--muted);
 }
 
@@ -451,34 +457,34 @@
 }
 
 .busca-global-corpo {
-  padding: 16px;
+  padding: var(--sp-4);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--sp-3);
 }
 
 .busca-global-cabecalho {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--sp-3);
 }
 
 .busca-global-form {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .busca-global-input {
   width: 100%;
   height: 40px;
-  padding: 0 12px;
+  padding: 0 var(--sp-3);
   border: 1px solid var(--border);
   border-radius: 6px;
   background-color: var(--bg);
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 
 .busca-resultados {
@@ -496,9 +502,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--sp-3);
   width: 100%;
-  padding: 10px 12px;
+  padding: 10px var(--sp-3);
   border: 1px solid var(--border);
   border-radius: 6px;
   background-color: var(--surface);
@@ -515,8 +521,8 @@
 .busca-resultado-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
