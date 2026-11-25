@@ -175,15 +175,13 @@ export class ExportacoesService {
     const provedor = this.provedores.get(listagem);
     const desc = provedor ?? DEFINICOES_PADRAO[listagem];
 
+    if (!(await this.modulos.estaAtivo(desc.modulo))) {
+      throw new DominioErro("NAO_ENCONTRADO", "Módulo desativado");
+    }
+
     const permitido = await this.permissoes.temPermissao(usuario.perfil, desc.modulo, desc.acao);
     if (!permitido) {
       throw new DominioErro("SEM_PERMISSAO", "Permissão insuficiente para exportar esta listagem");
-    }
-
-    const modulos = await this.modulos.listar();
-    const infoModulo = modulos.find((m) => m.nome === desc.modulo);
-    if (infoModulo && !infoModulo.ativo) {
-      throw new DominioErro("SEM_PERMISSAO", `Módulo '${desc.modulo}' encontra-se desativado`);
     }
 
     const linhas = provedor

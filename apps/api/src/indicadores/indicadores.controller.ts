@@ -1,7 +1,12 @@
 import { Controller, Get, Header, Inject, Query, Req } from "@nestjs/common";
 import { DominioErro, type IndicadoresQueryInput, IndicadoresQuerySchema } from "@pinciara/shared";
 import type { RequisicaoAutenticada } from "../nucleo/auth/sessao.guard.js";
-import { Modulo, SomenteGestor, SomenteSessao } from "../nucleo/modulos.registry.js";
+import {
+  Modulo,
+  ModulosRegistryService,
+  SomenteGestor,
+  SomenteSessao,
+} from "../nucleo/modulos.registry.js";
 import { RELOGIO_TOKEN, type Relogio } from "../shared-kernel/relogio.js";
 import { ZodValidationPipe } from "../shared-kernel/zod-validacao.pipe.js";
 import { IndicadorAdministrativoService } from "./indicador-administrativo.service.js";
@@ -20,6 +25,7 @@ export class IndicadoresController {
     @Inject(IndicadorComercialService) private readonly comercialService: IndicadorComercialService,
     @Inject(IndicadorAdministrativoService)
     private readonly administrativoService: IndicadorAdministrativoService,
+    @Inject(ModulosRegistryService) private readonly modulos: ModulosRegistryService,
     @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
   ) {}
 
@@ -46,6 +52,9 @@ export class IndicadoresController {
   async financeiro(
     @Query(new ZodValidationPipe(IndicadoresQuerySchema)) query: IndicadoresQueryInput,
   ) {
+    if (!(await this.modulos.estaAtivo("financeiro"))) {
+      throw new DominioErro("NAO_ENCONTRADO", "Módulo desativado");
+    }
     const periodo = resolverPeriodoIndicador(query, this.relogio.agora());
     return this.financeiroService.calcular(periodo, query.comparar);
   }

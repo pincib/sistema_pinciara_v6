@@ -101,7 +101,7 @@ describe("9.3 — Quadro de placas em Negócios (5 colunas, faltas exatas, movim
         material: "lona",
         altura_cm: 100,
         comprimento_cm: 100,
-        pretensao: "alugue",
+        pretensao: "ambos",
         estado_inicial: "estoque",
       });
       expect(placa1.status).toBe(201);

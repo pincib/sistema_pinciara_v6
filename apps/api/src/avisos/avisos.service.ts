@@ -9,6 +9,7 @@ import {
 } from "@pinciara/shared";
 import { type Kysely, sql } from "kysely";
 import type { BancoDados } from "../../db/types.js";
+import { ModulosRegistryService } from "../nucleo/modulos.registry.js";
 import { BANCO_KYSELY } from "../shared-kernel/banco.module.js";
 import { RELOGIO_TOKEN, type Relogio } from "../shared-kernel/relogio.js";
 
@@ -25,6 +26,7 @@ export class AvisosService {
   constructor(
     @Inject(BANCO_KYSELY) private readonly db: Kysely<BancoDados> | null,
     @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
+    @Inject(ModulosRegistryService) private readonly modulos: ModulosRegistryService,
   ) {}
 
   private exigirBanco(): Kysely<BancoDados> {
@@ -197,6 +199,15 @@ export class AvisosService {
         return [...res];
       };
 
+      const [finAtivo, ctAtivo, opAtivo, negAtivo, cadAtivo, comAtivo] = await Promise.all([
+        this.modulos.estaAtivo("financeiro"),
+        this.modulos.estaAtivo("contratos"),
+        this.modulos.estaAtivo("operacoes"),
+        this.modulos.estaAtivo("negocios"),
+        this.modulos.estaAtivo("cadastros"),
+        this.modulos.estaAtivo("comercial"),
+      ]);
+
       const [
         cobrancas,
         contratos,
@@ -209,74 +220,94 @@ export class AvisosService {
         leadsAtrib,
         followUps,
       ] = await Promise.all([
-        db
-          .selectFrom("cobrancas as c")
-          .select(["c.id", "c.competencia", "c.vencimento_efetivo", "c.status"])
-          .where("c.status", "in", ["aberta", "atrasada"])
-          .where("c.vencimento_efetivo", "<=", limiteD5)
-          .execute(),
-        db
-          .selectFrom("contratos as c")
-          .select(["c.id", "c.codigo", "c.fim"])
-          .where("c.status", "in", ["ativo", "em_renovacao"])
-          .where("c.deletado_em", "is", null)
-          .where("c.fim", "<=", limiteD30)
-          .execute(),
-        db
-          .selectFrom("seguros as s")
-          .select(["s.id", "s.codigo", "s.vigencia_fim"])
-          .where("s.estado", "!=", "cancelado")
-          .where("s.deletado_em", "is", null)
-          .where("s.vigencia_fim", "<=", limiteD30)
-          .execute(),
-        db
-          .selectFrom("tributos_imovel as t")
-          .select(["t.id", "t.tipo", "t.exercicio", "t.numero_cota", "t.vencimento"])
-          .where("t.pago_em", "is", null)
-          .where("t.vencimento", "<=", limiteD5)
-          .execute(),
-        db
-          .selectFrom("garantias as g")
-          .innerJoin("contratos as c", "c.id", "g.contrato_id")
-          .select(["g.id", "c.codigo as contrato_codigo", "g.status", "c.fim"])
-          .where("c.status", "in", ["ativo", "em_renovacao"])
-          .where("c.deletado_em", "is", null)
-          .where((eb) => eb.or([eb("g.status", "=", "pendente"), eb("c.fim", "<=", limiteD30)]))
-          .execute(),
-        db
-          .selectFrom("negocios_ciclos")
-          .select(["id", "inicio", "duracao_dias"])
-          .where("estado", "=", "aberto")
-          .executeTakeFirst(),
-        db
-          .selectFrom("pessoas")
-          .select(["id", "codigo", "nome"])
-          .where("pendente", "=", true)
-          .where("deletado_em", "is", null)
-          .execute(),
-        db
-          .selectFrom("imoveis")
-          .select(["id", "codigo"])
-          .where("pendente", "=", true)
-          .where("deletado_em", "is", null)
-          .execute(),
-        db
-          .selectFrom("leads as l")
-          .innerJoin("pessoa_corretor as pc", "pc.pessoa_id", "l.corretor_id")
-          .select(["l.id", "l.codigo", "l.nome", "pc.usuario_id"])
-          .where("l.tipo_registro", "=", "lead")
-          .where("l.deletado_em", "is", null)
-          .where("pc.usuario_id", "is not", null)
-          .execute(),
-        db
-          .selectFrom("lead_followups as f")
-          .innerJoin("leads as l", "l.id", "f.lead_id")
-          .leftJoin("pessoa_corretor as pc", "pc.pessoa_id", "l.corretor_id")
-          .select(["f.id", "f.lead_id", "l.nome as lead_nome", "f.data_agendada", "pc.usuario_id"])
-          .where("f.status", "=", "pendente")
-          .where("l.deletado_em", "is", null)
-          .where("f.data_agendada", "<=", hojeIso)
-          .execute(),
+        finAtivo
+          ? db
+              .selectFrom("cobrancas as c")
+              .select(["c.id", "c.competencia", "c.vencimento_efetivo", "c.status"])
+              .where("c.status", "in", ["aberta", "atrasada"])
+              .where("c.vencimento_efetivo", "<=", limiteD5)
+              .execute()
+          : Promise.resolve([]),
+        ctAtivo
+          ? db
+              .selectFrom("contratos as c")
+              .select(["c.id", "c.codigo", "c.fim"])
+              .where("c.status", "in", ["ativo", "em_renovacao"])
+              .where("c.deletado_em", "is", null)
+              .where("c.fim", "<=", limiteD30)
+              .execute()
+          : Promise.resolve([]),
+        opAtivo
+          ? db
+              .selectFrom("seguros as s")
+              .select(["s.id", "s.codigo", "s.vigencia_fim"])
+              .where("s.estado", "!=", "cancelado")
+              .where("s.deletado_em", "is", null)
+              .where("s.vigencia_fim", "<=", limiteD30)
+              .execute()
+          : Promise.resolve([]),
+        opAtivo
+          ? db
+              .selectFrom("tributos_imovel as t")
+              .select(["t.id", "t.tipo", "t.exercicio", "t.numero_cota", "t.vencimento"])
+              .where("t.pago_em", "is", null)
+              .where("t.vencimento", "<=", limiteD5)
+              .execute()
+          : Promise.resolve([]),
+        ctAtivo
+          ? db
+              .selectFrom("garantias as g")
+              .innerJoin("contratos as c", "c.id", "g.contrato_id")
+              .select(["g.id", "c.codigo as contrato_codigo", "g.status", "c.fim"])
+              .where("c.status", "in", ["ativo", "em_renovacao"])
+              .where("c.deletado_em", "is", null)
+              .where((eb) => eb.or([eb("g.status", "=", "pendente"), eb("c.fim", "<=", limiteD30)]))
+              .execute()
+          : Promise.resolve([]),
+        negAtivo
+          ? db
+              .selectFrom("negocios_ciclos")
+              .select(["id", "inicio", "duracao_dias"])
+              .where("estado", "=", "aberto")
+              .executeTakeFirst()
+          : Promise.resolve(undefined),
+        cadAtivo
+          ? db
+              .selectFrom("pessoas")
+              .select(["id", "codigo", "nome"])
+              .where("pendente", "=", true)
+              .where("deletado_em", "is", null)
+              .execute()
+          : Promise.resolve([]),
+        cadAtivo
+          ? db
+              .selectFrom("imoveis")
+              .select(["id", "codigo"])
+              .where("pendente", "=", true)
+              .where("deletado_em", "is", null)
+              .execute()
+          : Promise.resolve([]),
+        comAtivo
+          ? db
+              .selectFrom("leads as l")
+              .innerJoin("pessoa_corretor as pc", "pc.pessoa_id", "l.corretor_id")
+              .select(["l.id", "l.codigo", "l.nome", "pc.usuario_id"])
+              .where("l.tipo_registro", "=", "lead")
+              .where("l.deletado_em", "is", null)
+              .where("pc.usuario_id", "is not", null)
+              .execute()
+          : Promise.resolve([]),
+        comAtivo
+          ? db
+              .selectFrom("lead_followups as f")
+              .innerJoin("leads as l", "l.id", "f.lead_id")
+              .leftJoin("pessoa_corretor as pc", "pc.pessoa_id", "l.corretor_id")
+              .select(["f.id", "f.lead_id", "l.nome as lead_nome", "f.data_agendada", "pc.usuario_id"])
+              .where("f.status", "=", "pendente")
+              .where("l.deletado_em", "is", null)
+              .where("f.data_agendada", "<=", hojeIso)
+              .execute()
+          : Promise.resolve([]),
       ]);
 
       const candidatos: AvisoCandidato[] = [];

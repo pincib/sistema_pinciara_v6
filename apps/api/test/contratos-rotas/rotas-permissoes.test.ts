@@ -124,29 +124,32 @@ describe("Contrato de rotas: nenhuma rota sobe sem permissão declarada", () => 
         expect((await request(srv).get("/api/v1/usuarios")).status).toBe(401);
         expect((await request(srv).get("/api/v1/imoveis")).status).toBe(401);
 
-        // Gestor -> 200 nas rotas administrativas e operacionais
+        // Gestor -> 200 nas rotas administrativas e operacionais ativas; 404 nos módulos desligados
         const rotasGestor = [
           "/api/v1/usuarios",
           "/api/v1/auditoria",
           "/api/v1/imoveis",
           "/api/v1/pessoas",
-          "/api/v1/contratos",
-          "/api/v1/financeiro/cobrancas",
           "/api/v1/leads",
           "/api/v1/placas",
           "/api/v1/kanban/quadros",
-          "/api/v1/indicadores/financeiro",
+          "/api/v1/indicadores/comercial",
         ];
         for (const rota of rotasGestor) {
           const r = await agGestor.get(rota);
           expect(r.status, `gestor GET ${rota}`).toBe(200);
         }
 
+        for (const rotaDesligada of ["/api/v1/contratos", "/api/v1/financeiro/cobrancas"]) {
+          const r = await agGestor.get(rotaDesligada);
+          expect(r.status, `gestor GET ${rotaDesligada} desligado`).toBe(404);
+        }
+
         // Comercial -> 403 nas rotas restritas a gestor / sem permissão
         const rotasProibidasComercial = [
           "/api/v1/usuarios",
           "/api/v1/auditoria",
-          "/api/v1/indicadores/financeiro",
+          "/api/v1/indicadores/comercial",
         ];
         for (const rota of rotasProibidasComercial) {
           const r = await agComercial.get(rota);

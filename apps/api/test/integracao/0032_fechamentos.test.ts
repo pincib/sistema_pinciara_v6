@@ -29,6 +29,7 @@ describe("4.11 — Fechamento de mês com travas SQL em todas tabelas (incl. ane
     await sql`DROP SCHEMA IF EXISTS public CASCADE`.execute(db);
     await sql`CREATE SCHEMA public`.execute(db);
     await migrarAteUltima(db);
+    await sql`UPDATE public.modulos_ativos SET ativo = true, ativado_em = now(), desativado_em = NULL`.execute(db);
   });
 
   afterAll(async () => {

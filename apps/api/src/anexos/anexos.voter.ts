@@ -45,7 +45,7 @@ export class AnexosVoterService {
   }): Promise<void> {
     const regra = MAPA_MODULO_ENTIDADE[entrada.entidadeTipo];
     const moduloAtivo = await this.modulos.estaAtivo(regra.modulo);
-    if (!moduloAtivo && entrada.perfil !== "gestor") {
+    if (!moduloAtivo) {
       throw new DominioErro("NAO_ENCONTRADO", "Módulo dono do anexo está desligado");
     }
 

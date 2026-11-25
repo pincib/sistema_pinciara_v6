@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { DominioErro, type PerfilUsuario } from "@pinciara/shared";
 import type { Kysely } from "kysely";
 import type { BancoDados } from "../../db/types.js";
+import { ModulosRegistryService } from "../nucleo/modulos.registry.js";
 import { PermissoesService } from "../nucleo/perfis/permissoes.service.js";
 import { BANCO_KYSELY } from "../shared-kernel/banco.module.js";
 import { IndicadorAdministrativoService } from "./indicador-administrativo.service.js";
@@ -14,6 +15,7 @@ export class IndicadorInicioService {
   constructor(
     @Inject(BANCO_KYSELY) private readonly db: Kysely<BancoDados> | null,
     @Inject(PermissoesService) private readonly permissoes: PermissoesService,
+    @Inject(ModulosRegistryService) private readonly modulos: ModulosRegistryService,
     @Inject(IndicadorFinanceiroService) private readonly financeiro: IndicadorFinanceiroService,
     @Inject(IndicadorComercialService) private readonly comercial: IndicadorComercialService,
     @Inject(IndicadorAdministrativoService)
@@ -31,8 +33,9 @@ export class IndicadorInicioService {
     const db = this.exigirBanco();
 
     if (usuario.perfil === "gestor") {
+      const finAtivo = await this.modulos.estaAtivo("financeiro");
       const [fin, com, adm, atividade] = await Promise.all([
-        this.financeiro.calcular(periodo, false),
+        finAtivo ? this.financeiro.calcular(periodo, false) : Promise.resolve(null),
         this.comercial.calcular(periodo, { comparar: false }),
         this.administrativo.calcular(periodo),
         db
@@ -45,10 +48,10 @@ export class IndicadorInicioService {
 
       return {
         perfil: "gestor" as const,
-        series: fin.series,
-        categorias: fin.categorias,
+        series: fin ? fin.series : com.series,
+        categorias: fin ? fin.categorias : com.categorias,
         total: {
-          financeiro: fin.total,
+          ...(fin ? { financeiro: fin.total } : {}),
           comercial: com.total,
           administrativo: adm.total,
         },
@@ -64,6 +67,9 @@ export class IndicadorInicioService {
     }
 
     if (usuario.perfil === "financeiro") {
+      if (!(await this.modulos.estaAtivo("financeiro"))) {
+        throw new DominioErro("NAO_ENCONTRADO", "Módulo desativado");
+      }
       const fin = await this.financeiro.calcular(periodo, false);
       return { perfil: "financeiro" as const, ...fin };
     }

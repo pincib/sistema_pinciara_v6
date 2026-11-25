@@ -29,6 +29,7 @@ describe("3.4 — Linha do tempo append-only, aditivos e rescisão Lei 8.245/91 
     await sql`DROP SCHEMA IF EXISTS public CASCADE`.execute(db);
     await sql`CREATE SCHEMA public`.execute(db);
     await migrarAteUltima(db);
+    await sql`UPDATE public.modulos_ativos SET ativo = true, ativado_em = now(), desativado_em = NULL`.execute(db);
   });
 
   afterAll(async () => {

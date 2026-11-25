@@ -104,6 +104,9 @@ export class LixeiraService {
     ator: AtorAuditoria & { perfil: PerfilUsuario },
   ): Promise<ItemLixeiraDto> {
     const provedor = this.exigirProvedor(entidade);
+    if (!(await this.modulos.estaAtivo(provedor.modulo))) {
+      throw new DominioErro("NAO_ENCONTRADO", "Módulo desativado");
+    }
     const permitido = await this.podeGerenciar(ator.perfil, provedor);
     if (!permitido) {
       throw new DominioErro("SEM_PERMISSAO", "Sem permissão para restaurar este item");
@@ -136,6 +139,9 @@ export class LixeiraService {
     ator: AtorAuditoria & { perfil: PerfilUsuario },
   ): Promise<void> {
     const provedor = this.exigirProvedor(entidade);
+    if (!(await this.modulos.estaAtivo(provedor.modulo))) {
+      throw new DominioErro("NAO_ENCONTRADO", "Módulo desativado");
+    }
     const permitido = await this.podeGerenciar(ator.perfil, provedor);
     if (!permitido) {
       throw new DominioErro("SEM_PERMISSAO", "Sem permissão para apagar este item definitivamente");

@@ -2,12 +2,16 @@ import { Inject, Injectable } from "@nestjs/common";
 import { DominioErro, somarDias } from "@pinciara/shared";
 import { type Kysely, sql } from "kysely";
 import type { BancoDados } from "../../db/types.js";
+import { ModulosRegistryService } from "../nucleo/modulos.registry.js";
 import { BANCO_KYSELY } from "../shared-kernel/banco.module.js";
 import { calcularPontosBase, type PeriodoResolvido } from "./periodo.helper.js";
 
 @Injectable()
 export class IndicadorAdministrativoService {
-  constructor(@Inject(BANCO_KYSELY) private readonly db: Kysely<BancoDados> | null) {}
+  constructor(
+    @Inject(BANCO_KYSELY) private readonly db: Kysely<BancoDados> | null,
+    @Inject(ModulosRegistryService) private readonly modulos: ModulosRegistryService,
+  ) {}
 
   private exigirBanco(): Kysely<BancoDados> {
     if (!this.db) {
@@ -21,6 +25,11 @@ export class IndicadorAdministrativoService {
     const hoje = periodo.referencia;
     const daqui30d = somarDias(hoje, 30);
     const daqui60d = somarDias(hoje, 60);
+
+    const [contratosAtivo, operacoesAtivo] = await Promise.all([
+      this.modulos.estaAtivo("contratos"),
+      this.modulos.estaAtivo("operacoes"),
+    ]);
 
     const [imoveisRes, contratosRes, operacoesRes, pessoasRes] = await Promise.all([
       sql<{
@@ -41,45 +50,58 @@ export class IndicadorAdministrativoService {
         FROM public.imoveis
       `.execute(db),
 
-      sql<{ ativos: number; a_reajustar: number }>`
-        SELECT
-          count(*) FILTER (WHERE deletado_em IS NULL AND status = 'ativo')::int AS ativos,
-          count(*) FILTER (
-            WHERE deletado_em IS NULL
-              AND status IN ('ativo', 'em_renovacao')
-              AND fim >= ${hoje}
-              AND fim <= ${daqui60d}
-          )::int AS a_reajustar
-        FROM public.contratos
-      `.execute(db),
+      contratosAtivo
+        ? sql<{ ativos: number; a_reajustar: number }>`
+            SELECT
+              count(*) FILTER (WHERE deletado_em IS NULL AND status = 'ativo')::int AS ativos,
+              count(*) FILTER (
+                WHERE deletado_em IS NULL
+                  AND status IN ('ativo', 'em_renovacao')
+                  AND fim >= ${hoje}
+                  AND fim <= ${daqui60d}
+              )::int AS a_reajustar
+            FROM public.contratos
+          `.execute(db)
+        : Promise.resolve({ rows: [{ ativos: 0, a_reajustar: 0 }] }),
 
-      sql<{
-        manutencoes_abertas: number;
-        manutencoes_recorrentes: number;
-        vistorias_abertas: number;
-        seguros_a_vencer: number;
-      }>`
-        SELECT
-          (
-            SELECT count(*)::int FROM public.manutencoes
-            WHERE deletado_em IS NULL AND estado NOT IN ('concluida', 'cancelada')
-          ) AS manutencoes_abertas,
-          (
-            SELECT count(*)::int FROM public.manutencoes
-            WHERE deletado_em IS NULL AND recorrente = true
-          ) AS manutencoes_recorrentes,
-          (
-            SELECT count(*)::int FROM public.vistorias
-            WHERE deletado_em IS NULL AND estado IN ('rascunho', 'emitida', 'contestada')
-          ) AS vistorias_abertas,
-          (
-            SELECT count(*)::int FROM public.seguros
-            WHERE deletado_em IS NULL
-              AND estado <> 'cancelado'
-              AND vigencia_fim >= ${hoje}
-              AND vigencia_fim <= ${daqui30d}
-          ) AS seguros_a_vencer
-      `.execute(db),
+      operacoesAtivo
+        ? sql<{
+            manutencoes_abertas: number;
+            manutencoes_recorrentes: number;
+            vistorias_abertas: number;
+            seguros_a_vencer: number;
+          }>`
+            SELECT
+              (
+                SELECT count(*)::int FROM public.manutencoes
+                WHERE deletado_em IS NULL AND estado NOT IN ('concluida', 'cancelada')
+              ) AS manutencoes_abertas,
+              (
+                SELECT count(*)::int FROM public.manutencoes
+                WHERE deletado_em IS NULL AND recorrente = true
+              ) AS manutencoes_recorrentes,
+              (
+                SELECT count(*)::int FROM public.vistorias
+                WHERE deletado_em IS NULL AND estado IN ('rascunho', 'emitida', 'contestada')
+              ) AS vistorias_abertas,
+              (
+                SELECT count(*)::int FROM public.seguros
+                WHERE deletado_em IS NULL
+                  AND estado <> 'cancelado'
+                  AND vigencia_fim >= ${hoje}
+                  AND vigencia_fim <= ${daqui30d}
+              ) AS seguros_a_vencer
+          `.execute(db)
+        : Promise.resolve({
+            rows: [
+              {
+                manutencoes_abertas: 0,
+                manutencoes_recorrentes: 0,
+                vistorias_abertas: 0,
+                seguros_a_vencer: 0,
+              },
+            ],
+          }),
 
       sql<{ pendentes: number }>`
         SELECT count(*) FILTER (WHERE deletado_em IS NULL AND pendente = true)::int AS pendentes

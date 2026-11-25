@@ -94,6 +94,8 @@ describe("0002_modulos_ativos — ModuleRegistry e guarda de módulo", () => {
     const registry = modulo.get(ModulosRegistryService);
     registry.registrarManifestos([MANIFESTO_NUCLEO, MANIFESTO_CADASTROS, MANIFESTO_CONTRATOS]);
     await registry.sincronizarNoBanco();
+    await registry.ativar("cadastros");
+    await registry.ativar("contratos");
 
     const app = modulo.createNestApplication();
     configurarAplicacaoNest(app);

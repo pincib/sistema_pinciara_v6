@@ -174,7 +174,16 @@ describe("2.8 — Exportações (xlsx, pdf, csv), formatação monetária, segur
       expect(resCsvPessoas.text).toContain("'=SUM(1;2) Fulano");
       expect(resCsvPessoas.text).toContain("***.***.247-**");
 
-      // 4. Exportação monetária (cobrancas) -> PDF formatado (R$ 1.500,50) e CSV vírgula (1500,50)
+      // 4. Exportação monetária (cobrancas): com financeiro desligado responde 404; quando religado formata R$ 1.500,50
+      const resCobDesligado = await agGestor.get("/api/v1/exportacoes/cobrancas?formato=csv");
+      expect(resCobDesligado.status).toBe(404);
+
+      await db
+        .updateTable("modulos_ativos")
+        .set({ ativo: true, ativado_em: new Date(), desativado_em: null })
+        .where("nome", "in", ["contratos", "financeiro"])
+        .execute();
+
       const exportacoesSvc = app.get(ExportacoesService);
       exportacoesSvc.registrarProvedor({
         listagem: "cobrancas",

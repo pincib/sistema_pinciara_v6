@@ -49,6 +49,7 @@ describe("3.5 — PDFs de modelo de contrato editável (versionado) e carta de r
     await sql`DROP SCHEMA IF EXISTS public CASCADE`.execute(db);
     await sql`CREATE SCHEMA public`.execute(db);
     await migrarAteUltima(db);
+    await sql`UPDATE public.modulos_ativos SET ativo = true, ativado_em = now(), desativado_em = NULL`.execute(db);
   });
 
   afterAll(async () => {

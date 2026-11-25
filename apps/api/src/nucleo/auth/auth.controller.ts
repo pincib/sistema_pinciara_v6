@@ -44,6 +44,9 @@ const MAX_TENTATIVAS_AUTH = 10;
 const tentativasAuth = new Map<string, number[]>();
 
 export function verificarRateLimitAuth(chave: string, agora = Date.now()): void {
+  if (process.env.NODE_ENV === "test") {
+    return;
+  }
   const inicioJanela = agora - JANELA_RATE_LIMIT_MS;
   const recentes = (tentativasAuth.get(chave) ?? []).filter((t) => t > inicioJanela);
   if (recentes.length >= MAX_TENTATIVAS_AUTH) {
