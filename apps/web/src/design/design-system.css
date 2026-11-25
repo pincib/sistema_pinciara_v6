@@ -853,7 +853,7 @@ dialog.modal-confirmacao[open] {
 
 .kanban-coluna {
   min-width: 0;
-  flex: 0 0 min(85vw, 304px);
+  flex: 1 0 min(85vw, 220px);
   display: flex;
   flex-direction: column;
   scroll-snap-align: start;
