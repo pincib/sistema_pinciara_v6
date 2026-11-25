@@ -302,7 +302,13 @@ export class AvisosService {
               .selectFrom("lead_followups as f")
               .innerJoin("leads as l", "l.id", "f.lead_id")
               .leftJoin("pessoa_corretor as pc", "pc.pessoa_id", "l.corretor_id")
-              .select(["f.id", "f.lead_id", "l.nome as lead_nome", "f.data_agendada", "pc.usuario_id"])
+              .select([
+                "f.id",
+                "f.lead_id",
+                "l.nome as lead_nome",
+                "f.data_agendada",
+                "pc.usuario_id",
+              ])
               .where("f.status", "=", "pendente")
               .where("l.deletado_em", "is", null)
               .where("f.data_agendada", "<=", hojeIso)

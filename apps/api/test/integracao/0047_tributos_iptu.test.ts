@@ -29,7 +29,9 @@ describe("7.4 — Tributos e IPTU parcelado (residuais nas primeiras cotas, UNIQ
     await sql`DROP SCHEMA IF EXISTS public CASCADE`.execute(db);
     await sql`CREATE SCHEMA public`.execute(db);
     await migrarAteUltima(db);
-    await sql`UPDATE public.modulos_ativos SET ativo = true, ativado_em = now(), desativado_em = NULL`.execute(db);
+    await sql`UPDATE public.modulos_ativos SET ativo = true, ativado_em = now(), desativado_em = NULL`.execute(
+      db,
+    );
   });
 
   afterAll(async () => {

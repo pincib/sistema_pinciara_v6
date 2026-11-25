@@ -18,36 +18,43 @@ export function mapearIssuesZod(
 
 const CAMPOS_SENHA = new Set(["senha", "senhaAtual", "senhaNova"]);
 
-function sanitizarValorEntrada(valor: unknown, chave?: string): unknown {
-  if (chave && CAMPOS_SENHA.has(chave)) {
-    return valor;
-  }
-  if (typeof valor === "string") {
-    return valor
-      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
-      .replace(/<\/?[a-z][^>]*>/gi, "");
-  }
-  if (Array.isArray(valor)) {
-    return valor.map((item) => sanitizarValorEntrada(item));
-  }
-  if (valor !== null && typeof valor === "object") {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(valor)) {
-      out[k] = sanitizarValorEntrada(v, k);
-    }
-    return out;
-  }
-  return valor;
-}
-
 @Injectable()
 export class ZodValidationPipe<T> implements PipeTransform<unknown, T> {
-  constructor(private readonly schema: z.ZodType<T>) {}
+  private readonly camposBrutos: ReadonlySet<string>;
+
+  constructor(
+    private readonly schema: z.ZodType<T>,
+    opcoes?: { camposBrutos?: readonly string[] },
+  ) {
+    this.camposBrutos = new Set([...CAMPOS_SENHA, ...(opcoes?.camposBrutos ?? [])]);
+  }
+
+  private sanitizar(valor: unknown, chave?: string): unknown {
+    if (chave && this.camposBrutos.has(chave)) {
+      return valor;
+    }
+    if (typeof valor === "string") {
+      return valor
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+        .replace(/<\/?[a-z][^>]*>/gi, "");
+    }
+    if (Array.isArray(valor)) {
+      return valor.map((item) => this.sanitizar(item));
+    }
+    if (valor !== null && typeof valor === "object") {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(valor)) {
+        out[k] = this.sanitizar(v, k);
+      }
+      return out;
+    }
+    return valor;
+  }
 
   transform(valor: unknown): T {
     const resultado = this.schema.safeParse(valor);
     if (resultado.success) {
-      return sanitizarValorEntrada(resultado.data) as T;
+      return this.sanitizar(resultado.data) as T;
     }
 
     throw new DominioErro("VALIDACAO", "Dados inválidos", {

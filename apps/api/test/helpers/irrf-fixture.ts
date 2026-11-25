@@ -1,6 +1,7 @@
 import { type Kysely, sql } from "kysely";
+import type { BancoDados } from "../../db/types.js";
 
-export async function semearIrrfTeste(db: Kysely<unknown>): Promise<void> {
+export async function semearIrrfTeste(db: Kysely<BancoDados>): Promise<void> {
   await sql`
     INSERT INTO public.irrf_faixas (
       vigencia_inicio, faixa, limite_inferior_centavos, limite_superior_centavos, aliquota_pb, deducao_centavos

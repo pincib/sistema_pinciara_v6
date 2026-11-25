@@ -36,7 +36,9 @@ describe("Onda 1 — Segurança, financeiro, razão paginado e Kanban 0049", () 
     await sql`DROP SCHEMA IF EXISTS public CASCADE`.execute(db);
     await sql`CREATE SCHEMA public`.execute(db);
     await migrarAteUltima(db);
-    await sql`UPDATE public.modulos_ativos SET ativo = true, ativado_em = now(), desativado_em = NULL`.execute(db);
+    await sql`UPDATE public.modulos_ativos SET ativo = true, ativado_em = now(), desativado_em = NULL`.execute(
+      db,
+    );
   });
 
   afterAll(async () => {

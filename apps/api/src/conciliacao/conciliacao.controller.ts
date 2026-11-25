@@ -44,7 +44,8 @@ export class ConciliacaoController {
   @Permite("conciliacao", "escrever")
   @Header("Cache-Control", "no-store")
   async enviarArquivo(
-    @Body(new ZodValidationPipe(EnviarArquivoBancarioSchema)) corpo: EnviarArquivoBancarioInput,
+    @Body(new ZodValidationPipe(EnviarArquivoBancarioSchema, { camposBrutos: ["conteudo"] }))
+    corpo: EnviarArquivoBancarioInput,
     @Req() req: RequisicaoAutenticada,
   ) {
     return this.conciliacao.enviarArquivo(corpo, atorDe(req));

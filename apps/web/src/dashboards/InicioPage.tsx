@@ -147,7 +147,9 @@ export function InicioPage({ sessao }: { sessao: RespostaSessao }) {
           ) : (
             <GraficoFunilComercial
               categorias={dados.categorias}
-              valores={(dados.series[0]?.dados ?? []).map((v) => Number(v))}
+              valores={(dados.series[0]?.dados ?? []).map(
+                (v) => Number.parseInt(String(v), 10) || 0,
+              )}
               carregando={carregando}
             />
           )}

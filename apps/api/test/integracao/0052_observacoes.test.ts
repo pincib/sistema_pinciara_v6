@@ -61,21 +61,36 @@ describe("Produtividade — Observações em cards e eventos", () => {
       expect(loginA.status).toBe(200);
       const csrfA = loginA.body.csrf as string;
 
-      // Criar segundo usuário
+      // Criar segundo usuário e liberar produtividade na matriz
+      await agA
+        .put("/api/v1/perfis/matriz")
+        .set("X-CSRF-Token", csrfA)
+        .send({
+          itens: [
+            { perfil: "comercial", modulo: "produtividade", acao: "ler", permitido: true },
+            { perfil: "comercial", modulo: "produtividade", acao: "escrever", permitido: true },
+          ],
+        });
+
       const uB = await agA.post("/api/v1/usuarios").set("X-CSRF-Token", csrfA).send({
         nome: "Comercial Obs",
         email: "comercial@obs.local",
-        senha: "SenhaComercial!2026",
         perfil: "comercial",
       });
       expect(uB.status).toBe(201);
 
       const agB = request.agent(srv);
-      const loginB = await agB
+      const loginTmpB = await agB
         .post("/api/v1/auth/login")
-        .send({ email: "comercial@obs.local", senha: "SenhaComercial!2026" });
-      expect(loginB.status).toBe(200);
-      const csrfB = loginB.body.csrf as string;
+        .send({ email: "comercial@obs.local", senha: uB.body.senhaTemporaria });
+      expect(loginTmpB.status).toBe(200);
+      await agB
+        .post("/api/v1/auth/trocar-senha")
+        .set("X-CSRF-Token", loginTmpB.body.csrf)
+        .send({ senhaAtual: uB.body.senhaTemporaria, senhaNova: "SenhaComercial!2026" });
+      const sessaoB = await agB.get("/api/v1/auth/sessao");
+      expect(sessaoB.status).toBe(200);
+      const csrfB = sessaoB.body.csrf as string;
 
       // Criar quadro, coluna, card
       const quadro = await agA

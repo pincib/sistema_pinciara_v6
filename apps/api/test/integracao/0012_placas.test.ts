@@ -195,7 +195,15 @@ describe("0012_placas — ciclo de vida, CHECK banco, versão 409, movimentos e 
         .put("/api/v1/placas/minimos")
         .set("X-CSRF-Token", csrf)
         .send({
-          itens: [{ material: "lona", altura_cm: 60, comprimento_cm: 90, quantidade_minima: 3 }],
+          itens: [
+            {
+              material: "lona",
+              altura_cm: 60,
+              comprimento_cm: 90,
+              pretensao: "alugue",
+              quantidade_minima: 3,
+            },
+          ],
         });
       expect(resPutMin.status).toBe(200);
 

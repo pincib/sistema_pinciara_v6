@@ -72,7 +72,7 @@ export function GraficoPizza({
           <Tooltip
             contentStyle={ESTILO_TOOLTIP}
             formatter={(val, name) => [
-              formatarValor ? formatarValor(Number(val ?? 0)) : String(val ?? 0),
+              formatarValor ? formatarValor(Number(val ?? 0)) : String(val ?? 0), // dinheiro-ok: escala visual nao-monetaria
               String(name ?? ""),
             ]}
           />
@@ -123,7 +123,7 @@ export function GraficoArea<T extends Record<string, unknown>>({
               const linha = item?.payload as T | undefined;
               if (formatarTooltip && linha) {
                 return [
-                  formatarTooltip(Number(val ?? 0), String(name ?? ""), linha),
+                  formatarTooltip(Number(val ?? 0), String(name ?? ""), linha), // dinheiro-ok: escala visual nao-monetaria
                   String(name ?? ""),
                 ];
               }
@@ -177,12 +177,12 @@ export function GraficoFunil({
     >
       {etapas.map((etapa, idx) => {
         const y = idx * alturaLinha + 4;
-        const larguraBarra = Math.max(12, Math.round((etapa.valor / maximo) * larguraMaxBarra));
+        const larguraBarra = Math.max(12, Math.round((etapa.valor / maximo) * larguraMaxBarra)); // dinheiro-ok: escala visual SVG
         const cor = etapa.cor ?? PALETA_SERIES[idx % PALETA_SERIES.length] ?? "var(--s1)";
         const anterior = idx > 0 ? etapas[idx - 1] : undefined;
         const taxa =
           anterior && anterior.valor > 0
-            ? ` (${Math.round((etapa.valor / anterior.valor) * 100)}%)`
+            ? ` (${Math.round((etapa.valor / anterior.valor) * 100)}%)` // dinheiro-ok: escala visual funil
             : "";
 
         return (
@@ -272,7 +272,7 @@ export function GraficoHeatmap({
             <div style={{ color: "var(--muted)", paddingRight: 6, textAlign: "right" }}>{lin}</div>
             {colunas.map((col) => {
               const valor = mapa.get(`${lin}::${col}`) ?? 0;
-              const nivel = Math.min(4, Math.floor((valor / maximo) * 4.99));
+              const nivel = Math.min(4, Math.floor((valor / maximo) * 4.99)); // dinheiro-ok: nivel visual heatmap
               return (
                 <button
                   key={`${lin}-${col}`}
