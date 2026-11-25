@@ -118,21 +118,6 @@ export function filtrarItensMenu(sessao: RespostaSessao): ItemMenuShell[] {
   return resultado;
 }
 
-export function particionarMenuOverflow(
-  itens: ItemMenuShell[],
-  maxDiretos: number,
-): { diretos: ItemMenuShell[]; excedentes: ItemMenuShell[] } {
-  const limite = Math.max(2, maxDiretos);
-  if (itens.length <= limite) {
-    return { diretos: itens, excedentes: [] };
-  }
-  const qtdDiretos = limite - 1;
-  return {
-    diretos: itens.slice(0, qtdDiretos),
-    excedentes: itens.slice(qtdDiretos),
-  };
-}
-
 export function rotaCorrespondeItem(pathname: string, item: ItemMenuShell): boolean {
   if (item.para) {
     if (item.para === "/") {

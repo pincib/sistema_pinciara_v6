@@ -79,7 +79,7 @@ describe("Navegação principal, busca global e avisos", () => {
     rerender(
       <MemoryRouter initialEntries={["/"]}>
         <ProvedorToast>
-          <ShellApp sessao={sessaoGestor} maxItensDiretos={12} onLogout={vi.fn()}>
+          <ShellApp sessao={sessaoGestor} onLogout={vi.fn()}>
             <h1>Início</h1>
           </ShellApp>
         </ProvedorToast>
@@ -105,7 +105,7 @@ describe("Navegação principal, busca global e avisos", () => {
     rerender(
       <MemoryRouter initialEntries={["/"]}>
         <ProvedorToast>
-          <ShellApp sessao={sessaoGestorSemFinAdm} maxItensDiretos={12} onLogout={vi.fn()}>
+          <ShellApp sessao={sessaoGestorSemFinAdm} onLogout={vi.fn()}>
             <h1>Início</h1>
           </ShellApp>
         </ProvedorToast>
@@ -120,15 +120,12 @@ describe("Navegação principal, busca global e avisos", () => {
     expect(within(nav).getByRole("menuitem", { name: "Dashboards" })).toBeInTheDocument();
   });
 
-  it("navega pelo menu via teclado (setas, Home/End, Esc), agrupa excedentes em Mais e renderiza migalhas fora da barra", () => {
-    const sessaoGestor = criarSessaoTeste();
-
+  it("navega pelo menu lateral via teclado (setas, Home/End, Esc) e renderiza migalhas fora do cabeçalho", () => {
     render(
       <MemoryRouter initialEntries={["/cadastros/imoveis"]}>
         <ProvedorToast>
           <ShellApp
-            sessao={sessaoGestor}
-            maxItensDiretos={6}
+            sessao={criarSessaoTeste()}
             migalhas={[
               { texto: "Início", para: "/" },
               { texto: "Cadastros", para: "/cadastros/imoveis" },
@@ -142,13 +139,12 @@ describe("Navegação principal, busca global e avisos", () => {
       </MemoryRouter>,
     );
 
-    // Skip link presente
     expect(screen.getByRole("link", { name: "Ir para o conteúdo" })).toHaveAttribute(
       "href",
       "#main-content",
     );
 
-    // Migalhas estão no cabeçalho da página (main), NÃO dentro da banner (.topbar)
+    // Migalhas estão no cabeçalho da página (main), NÃO dentro da banner
     const banner = screen.getByRole("banner");
     expect(
       within(banner).queryByRole("navigation", { name: /Localização/i }),
@@ -156,30 +152,65 @@ describe("Navegação principal, busca global e avisos", () => {
     const migalhaNav = screen.getByRole("navigation", { name: /Localização/i });
     expect(within(migalhaNav).getByText("Imóveis")).toBeInTheDocument();
 
-    // Overflow em "Mais"
     const nav = screen.getByRole("navigation", { name: /Principal/i });
-    const btnMais = within(nav).getByRole("menuitem", { name: "Mais" });
-    expect(btnMais).toBeInTheDocument();
-
-    // Teclado no menubar: ArrowRight, End, Home, ArrowDown abre submenu, Esc fecha e devolve foco
     const itemInicio = within(nav).getByRole("menuitem", { name: "Início" });
     const itemCadastros = within(nav).getByRole("menuitem", { name: "Cadastros" });
+    const itemAjuda = within(nav).getByRole("menuitem", { name: "Ajuda" });
     itemInicio.focus();
-    fireEvent.keyDown(itemInicio, { key: "ArrowRight" });
+    fireEvent.keyDown(itemInicio, { key: "ArrowDown" });
     expect(document.activeElement).toBe(itemCadastros);
 
-    fireEvent.keyDown(itemCadastros, { key: "ArrowDown" });
+    fireEvent.keyDown(itemCadastros, { key: "ArrowRight" });
     const subImoveis = screen.getByRole("menuitem", { name: "Imóveis" });
     expect(document.activeElement).toBe(subImoveis);
 
     fireEvent.keyDown(subImoveis, { key: "Escape" });
     expect(document.activeElement).toBe(itemCadastros);
+    expect(screen.queryByRole("menuitem", { name: "Imóveis" })).not.toBeInTheDocument();
 
     fireEvent.keyDown(itemCadastros, { key: "End" });
-    expect(document.activeElement).toBe(btnMais);
+    expect(document.activeElement).toBe(itemAjuda);
 
-    fireEvent.keyDown(btnMais, { key: "Home" });
+    fireEvent.keyDown(itemAjuda, { key: "Home" });
     expect(document.activeElement).toBe(itemInicio);
+  });
+
+  it("recolhe e expande a sidebar, persiste o estado e rotula os ícones quando recolhida", () => {
+    localStorage.clear();
+    const montar = () => (
+      <MemoryRouter initialEntries={["/"]}>
+        <ProvedorToast>
+          <ShellApp sessao={criarSessaoTeste()} onLogout={vi.fn()}>
+            <h1>Início</h1>
+          </ShellApp>
+        </ProvedorToast>
+      </MemoryRouter>
+    );
+    const { unmount } = render(montar());
+
+    const toggle = screen.getByRole("button", { name: "Recolher menu lateral" });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle).toHaveAttribute("aria-controls", "sidebar-nav");
+    expect(document.querySelector(".app-shell")).toHaveAttribute("data-sidebar", "expandida");
+
+    fireEvent.click(toggle);
+    const expandir = screen.getByRole("button", { name: "Expandir menu lateral" });
+    expect(expandir).toHaveAttribute("aria-expanded", "false");
+    expect(document.querySelector(".app-shell")).toHaveAttribute("data-sidebar", "recolhida");
+    expect(screen.getByRole("menuitem", { name: "Comercial" })).toHaveAttribute(
+      "aria-label",
+      "Comercial",
+    );
+    expect(localStorage.getItem("pinciara:sidebar-recolhida")).toBe("1");
+
+    // Persistência: nova montagem lê o estado salvo
+    unmount();
+    render(montar());
+    expect(document.querySelector(".app-shell")).toHaveAttribute("data-sidebar", "recolhida");
+
+    fireEvent.click(screen.getByRole("button", { name: "Expandir menu lateral" }));
+    expect(localStorage.getItem("pinciara:sidebar-recolhida")).toBe("0");
+    expect(document.querySelector(".app-shell")).toHaveAttribute("data-sidebar", "expandida");
   });
 
   it("abre busca global com Ctrl+K mostrando CPF mascarado e exibe contador no sino de avisos", async () => {

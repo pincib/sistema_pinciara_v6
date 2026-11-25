@@ -250,7 +250,7 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
             Navegação desktop
           </h1>
           <p className="texto-apoio">
-            Prévia da barra superior com menu por permissão, busca rápida e avisos.
+            Prévia da barra lateral com menu por permissão, busca rápida e avisos.
           </p>
         </section>
       </ShellApp>
