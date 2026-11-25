@@ -16,6 +16,7 @@ import type { BancoDados } from "../../db/types.js";
 import { ModelosMensagemService } from "../comercial/modelos-mensagem.service.js";
 import { montarLinkWaMe, renderizarModeloMensagem } from "../comercial/whatsapp.js";
 import { type AtorAuditoria, AuditoriaService } from "../nucleo/auditoria/auditoria.service.js";
+import { ModulosRegistryService } from "../nucleo/modulos.registry.js";
 import { BANCO_KYSELY } from "../shared-kernel/banco.module.js";
 import { RELOGIO_TOKEN, type Relogio } from "../shared-kernel/relogio.js";
 
@@ -60,6 +61,7 @@ export class AtualizacaoBimestralService {
     @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
     @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
     @Inject(ModelosMensagemService) private readonly modelos: ModelosMensagemService,
+    @Inject(ModulosRegistryService) private readonly modulos: ModulosRegistryService,
   ) {}
 
   private exigirBanco(): Kysely<BancoDados> {
@@ -493,20 +495,22 @@ export class AtualizacaoBimestralService {
 
         const imovelIds = imoveisProp.map((i) => i.id);
         if (imovelIds.length > 0) {
-          const contratoAtivo = await tx
-            .selectFrom("contratos")
-            .select("id")
-            .where("imovel_id", "in", imovelIds)
-            .where("status", "in", ["ativo", "em_renovacao"])
-            .where("deletado_em", "is", null)
-            .limit(1)
-            .executeTakeFirst();
+          if (await this.modulos.estaAtivo("contratos")) {
+            const contratoAtivo = await tx
+              .selectFrom("contratos")
+              .select("id")
+              .where("imovel_id", "in", imovelIds)
+              .where("status", "in", ["ativo", "em_renovacao"])
+              .where("deletado_em", "is", null)
+              .limit(1)
+              .executeTakeFirst();
 
-          if (contratoAtivo) {
-            throw new DominioErro(
-              "REGRA_NEGOCIO",
-              "IMOVEL_COM_CONTRATO_ATIVO: proprietário possui imóvel com contrato ativo",
-            );
+            if (contratoAtivo) {
+              throw new DominioErro(
+                "REGRA_NEGOCIO",
+                "IMOVEL_COM_CONTRATO_ATIVO: proprietário possui imóvel com contrato ativo",
+              );
+            }
           }
 
           const idsParaInativar = imoveisProp.filter((i) => i.ativo).map((i) => i.id);

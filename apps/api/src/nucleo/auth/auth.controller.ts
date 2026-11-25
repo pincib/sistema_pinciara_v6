@@ -43,17 +43,18 @@ const JANELA_RATE_LIMIT_MS = 15 * 60 * 1000;
 const MAX_TENTATIVAS_AUTH = 10;
 const tentativasAuth = new Map<string, number[]>();
 
-export function verificarRateLimitAuth(chave: string, agora = Date.now()): void {
-  if (process.env.NODE_ENV === "test") {
+export function verificarRateLimitAuth(chave: string, agora?: number): void {
+  if (process.env.NODE_ENV === "test" && agora === undefined) {
     return;
   }
-  const inicioJanela = agora - JANELA_RATE_LIMIT_MS;
+  const instante = agora ?? Date.now();
+  const inicioJanela = instante - JANELA_RATE_LIMIT_MS;
   const recentes = (tentativasAuth.get(chave) ?? []).filter((t) => t > inicioJanela);
   if (recentes.length >= MAX_TENTATIVAS_AUTH) {
     tentativasAuth.set(chave, recentes);
     throw new HttpException("Muitas tentativas. Tente novamente mais tarde.", 429);
   }
-  recentes.push(agora);
+  recentes.push(instante);
   if (tentativasAuth.size > 5000) {
     tentativasAuth.clear();
   }

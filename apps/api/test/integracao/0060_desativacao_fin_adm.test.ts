@@ -69,7 +69,14 @@ describe("Desativação Financeiro e Administrativo — estado padrão pós-migr
       for (const desligado of ["financeiro", "conciliacao", "contratos", "operacoes", "ajuda"]) {
         expect(modulosSessao).not.toContain(desligado);
       }
-      for (const ativo of ["nucleo", "cadastros", "comercial", "produtividade", "negocios", "indicadores"]) {
+      for (const ativo of [
+        "nucleo",
+        "cadastros",
+        "comercial",
+        "produtividade",
+        "negocios",
+        "indicadores",
+      ]) {
         expect(modulosSessao).toContain(ativo);
       }
 
@@ -125,18 +132,21 @@ describe("Desativação Financeiro e Administrativo — estado padrão pós-migr
         telefone: "(21) 99999-5501",
         papel_principal: "proprietario",
       });
-      const imov = await ag.post("/api/v1/imoveis").set("X-CSRF-Token", csrf).send({
-        tipo_imovel: "apartamento",
-        logradouro: "Rua Legado",
-        numero: "10",
-        cidade: "Niterói",
-        estado: "RJ",
-        cep: "24230000",
-        pretensao: "locacao",
-        finalidade: "residencial",
-        local_chaves: "Imobiliária",
-        proprietarios: [{ pessoa_id: prop.body.id, cota_pb: 10000 }],
-      });
+      const imov = await ag
+        .post("/api/v1/imoveis")
+        .set("X-CSRF-Token", csrf)
+        .send({
+          tipo_imovel: "apartamento",
+          logradouro: "Rua Legado",
+          numero: "10",
+          cidade: "Niterói",
+          estado: "RJ",
+          cep: "24230000",
+          pretensao: "locacao",
+          finalidade: "residencial",
+          local_chaves: "Imobiliária",
+          proprietarios: [{ pessoa_id: prop.body.id, cota_pb: 10000 }],
+        });
       await sql`
         INSERT INTO public.tributos_imovel (
           imovel_id, tipo, exercicio, numero_cota, competencia, valor_centavos, vencimento
@@ -151,8 +161,79 @@ describe("Desativação Financeiro e Administrativo — estado padrão pós-migr
       const avisos = await ag.get("/api/v1/avisos");
       expect(avisos.status).toBe(200);
       expect(
-        avisos.body.dados.some((a: { origem_chave: string }) => a.origem_chave.startsWith("venc_tributo:")),
+        avisos.body.dados.some((a: { origem_chave: string }) =>
+          a.origem_chave.startsWith("venc_tributo:"),
+        ),
       ).toBe(false);
+
+      // Dependências cruzadas com fin/adm desligados:
+      // 1) Negócios: ciclo bimestral abre e proprietário pode ir para retirado mesmo com contrato legado na tabela
+      await sql`
+        WITH ct AS (
+          INSERT INTO public.contratos (
+            codigo, imovel_id, tipo_locacao, inicio, fim, data_base, dia_vencimento,
+            aluguel_centavos, taxa_adm_pb, indice_reajuste, multa_rescisao_meses, status
+          ) VALUES (
+            'CT99999', ${imov.body.id}, 'residencial', '2026-01-01', '2027-01-01', '2026-01-01', 5,
+            100000, 1000, 'IPCA', 3, 'ativo'
+          ) RETURNING id
+        )
+        INSERT INTO public.contrato_inquilinos (contrato_id, pessoa_id, cota_pb, ativo)
+        SELECT id, ${prop.body.id}, 10000, true FROM ct
+      `.execute(db);
+
+      const ciclo = await ag
+        .post("/api/v1/negocios/atualizacao/ciclos")
+        .set("X-CSRF-Token", csrf)
+        .send({});
+      expect(ciclo.status).toBe(201);
+
+      const quadroNeg = await ag.get("/api/v1/negocios/atualizacao/quadro");
+      expect(quadroNeg.status).toBe(200);
+      const cartaoProp = quadroNeg.body.colunas.atualizar.find(
+        (c: { proprietario_pessoa_id: number }) => c.proprietario_pessoa_id === prop.body.id,
+      );
+      expect(cartaoProp).toBeDefined();
+
+      const moverRetirado = await ag
+        .post(`/api/v1/negocios/atualizacao/cartoes/${cartaoProp.id}/mover`)
+        .set("X-CSRF-Token", csrf)
+        .send({ coluna: "retirado", versao: cartaoProp.versao, confirmado: true });
+      expect(moverRetirado.status).toBe(201);
+
+      // 2) Kanban: bloqueia vínculo com contrato_id enquanto contratos estiver inativo, mas funciona normal sem ele
+      const qKanban = await ag
+        .post("/api/v1/kanban/quadros")
+        .set("X-CSRF-Token", csrf)
+        .send({ nome: "Tarefas Comerciais", tipo: "tarefas" });
+      expect(qKanban.status).toBe(201);
+      const colKanban = await ag
+        .post(`/api/v1/kanban/quadros/${qKanban.body.id}/colunas`)
+        .set("X-CSRF-Token", csrf)
+        .send({ nome: "A fazer" });
+      expect(colKanban.status).toBe(201);
+
+      const cardComContrato = await ag
+        .post(`/api/v1/kanban/quadros/${qKanban.body.id}/cards`)
+        .set("X-CSRF-Token", csrf)
+        .send({
+          coluna_id: colKanban.body.id,
+          titulo: "Card bloqueado",
+          prioridade: "media",
+          contrato_id: 1,
+        });
+      expect(cardComContrato.status).toBe(404);
+
+      const cardSemContrato = await ag
+        .post(`/api/v1/kanban/quadros/${qKanban.body.id}/cards`)
+        .set("X-CSRF-Token", csrf)
+        .send({
+          coluna_id: colKanban.body.id,
+          titulo: "Card ativo",
+          prioridade: "media",
+          imovel_id: imov.body.id,
+        });
+      expect(cardSemContrato.status).toBe(201);
 
       // Reativar reversível via ModulosRegistryService respeitando grafo de dependências
       const registry = app.get(ModulosRegistryService);

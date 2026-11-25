@@ -15,6 +15,7 @@ import { sql, type Transaction } from "kysely";
 import type { BancoDados } from "../../../db/types.js";
 import type { AtorComercial } from "../../comercial/lead.policy.js";
 import { AuditoriaService } from "../../nucleo/auditoria/auditoria.service.js";
+import { ModulosRegistryService } from "../../nucleo/modulos.registry.js";
 import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import {
   type KanbanCardDto,
@@ -31,6 +32,7 @@ export class KanbanService {
     @Inject(KanbanRepository) private readonly repo: KanbanRepository,
     @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
     @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
+    @Inject(ModulosRegistryService) private readonly modulos: ModulosRegistryService,
   ) {}
 
   async listarQuadros() {
@@ -297,6 +299,9 @@ export class KanbanService {
       }
 
       if (dados.contrato_id) {
+        if (!(await this.modulos.estaAtivo("contratos"))) {
+          throw new DominioErro("NAO_ENCONTRADO", "Módulo desativado");
+        }
         const contrato = await tx
           .selectFrom("contratos")
           .select("id")
@@ -371,6 +376,21 @@ export class KanbanService {
         .executeTakeFirst();
       if (!atual) {
         throw new DominioErro("NAO_ENCONTRADO", "Card não encontrado");
+      }
+
+      if (dados.contrato_id) {
+        if (!(await this.modulos.estaAtivo("contratos"))) {
+          throw new DominioErro("NAO_ENCONTRADO", "Módulo desativado");
+        }
+        const contrato = await tx
+          .selectFrom("contratos")
+          .select("id")
+          .where("id", "=", dados.contrato_id)
+          .where("deletado_em", "is", null)
+          .executeTakeFirst();
+        if (!contrato) {
+          throw new DominioErro("NAO_ENCONTRADO", "Contrato não encontrado");
+        }
       }
 
       const res = await tx
