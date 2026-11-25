@@ -12,7 +12,17 @@ export const MANIFESTO_INDICADORES: ModuleManifest = {
   rotas: [
     { metodo: "GET", caminho: "/api/v1/indicadores/inicio", somenteSessao: true },
     { metodo: "GET", caminho: "/api/v1/indicadores/financeiro", somenteGestor: true },
-    { metodo: "GET", caminho: "/api/v1/indicadores/comercial", somenteGestor: true },
-    { metodo: "GET", caminho: "/api/v1/indicadores/administrativo", somenteGestor: true },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/indicadores/comercial",
+      modulo: "indicador_comercial",
+      acao: "ler",
+    },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/indicadores/administrativo",
+      modulo: "indicador_comercial",
+      acao: "ler",
+    },
   ],
 };

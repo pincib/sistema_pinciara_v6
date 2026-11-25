@@ -290,11 +290,10 @@ describe("8.6 — Autorização dos indicadores por perfil e filtro comercial no
         expect(res.status, `Gestor em ${rota}`).toBe(200);
       }
 
-      // Não-gestores -> 403 nos 3 dashboards completos, mesmo com indicadores.ler na matriz
+      // Financeiro e administrativo -> 403 nos 3 dashboards completos, mesmo com indicadores.ler
       for (const [nome, agente] of [
         ["financeiro", agFin],
         ["administrativo", agAdm],
-        ["comercial", agComA],
       ] as const) {
         for (const rotaRestrita of [
           "/api/v1/indicadores/financeiro",
@@ -305,6 +304,14 @@ describe("8.6 — Autorização dos indicadores por perfil e filtro comercial no
           expect(res.status, `${nome} em ${rotaRestrita}`).toBe(403);
           expect(res.body.erro.codigo).toBe("SEM_PERMISSAO");
         }
+      }
+
+      // Comercial = gestor fora de Fin/Adm: vê o dashboard comercial, nunca o financeiro
+      // nem o administrativo (Contratos/Operações ativos no teste)
+      expect((await agComA.get("/api/v1/indicadores/comercial")).status).toBe(200);
+      for (const rota of ["/api/v1/indicadores/financeiro", "/api/v1/indicadores/administrativo"]) {
+        const res = await agComA.get(rota);
+        expect(res.status, `comercial em ${rota}`).toBe(403);
       }
 
       // 2. /indicadores/inicio por perfil
@@ -326,39 +333,15 @@ describe("8.6 — Autorização dos indicadores por perfil e filtro comercial no
       expect(inicioAdm.body.total.imoveis_total).toBe(1);
       expect(inicioAdm.body.meus_followups).toBeUndefined();
 
-      // 3. Comercial sem comercial.gerenciar -> vê APENAS próprios leads, follow-ups e agenda hoje
-      const inicioComA = await agComA.get("/api/v1/indicadores/inicio");
-      expect(inicioComA.status).toBe(200);
-      expect(inicioComA.body.perfil).toBe("comercial");
-      expect(inicioComA.body.total.leads_total).toBe(1);
-      expect(inicioComA.body.total.followups_pendentes).toBe(1);
-      expect(inicioComA.body.meus_followups).toHaveLength(1);
-      expect(inicioComA.body.meus_followups[0].lead_nome).toBe("Lead Exclusivo A");
-      expect(inicioComA.body.agenda_hoje).toHaveLength(1);
-      expect(inicioComA.body.agenda_hoje[0].titulo).toBe("Visita do Corretor A");
-
-      const inicioComB = await agComB.get("/api/v1/indicadores/inicio");
-      expect(inicioComB.status).toBe(200);
-      expect(inicioComB.body.total.leads_total).toBe(1);
-      expect(inicioComB.body.meus_followups).toHaveLength(1);
-      expect(inicioComB.body.meus_followups[0].lead_nome).toBe("Lead Exclusivo B");
-      expect(inicioComB.body.agenda_hoje).toHaveLength(1);
-      expect(inicioComB.body.agenda_hoje[0].titulo).toBe("Visita do Corretor B");
-
-      // 4. Comercial COM comercial.gerenciar na matriz (§11.13.1) -> vê todos os leads e follow-ups
-      await agGestor
-        .put("/api/v1/perfis/matriz")
-        .set("X-CSRF-Token", csrfGestor)
-        .send({
-          itens: [{ perfil: "comercial", modulo: "comercial", acao: "gerenciar", permitido: true }],
-        });
-
-      const inicioComAGerente = await agComA.get("/api/v1/indicadores/inicio");
-      expect(inicioComAGerente.status).toBe(200);
-      expect(inicioComAGerente.body.total.leads_total).toBe(2);
-      expect(inicioComAGerente.body.total.followups_pendentes).toBe(2);
-      expect(inicioComAGerente.body.meus_followups).toHaveLength(2);
-      expect(inicioComAGerente.body.agenda_hoje).toHaveLength(1);
+      // 3. Comercial enxerga todos os leads e follow-ups, como o gestor
+      for (const ag of [agComA, agComB]) {
+        const inicioCom = await ag.get("/api/v1/indicadores/inicio");
+        expect(inicioCom.status).toBe(200);
+        expect(inicioCom.body.perfil).toBe("comercial");
+        expect(inicioCom.body.total.leads_total).toBe(2);
+        expect(inicioCom.body.total.followups_pendentes).toBe(2);
+        expect(inicioCom.body.meus_followups).toHaveLength(2);
+      }
 
       expect(usrFin?.id).toBeGreaterThan(0);
       expect(usrAdm?.id).toBeGreaterThan(0);

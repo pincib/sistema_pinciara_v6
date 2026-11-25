@@ -65,7 +65,7 @@ describe("0009_lixeira_busca — lixeira, busca global, IDOR, dependências e m�
         nome: "Corretor Um",
         email: "corretor1@lixeira.local",
         telefone: null,
-        perfil: "comercial",
+        perfil: "administrativo",
         senha_hash: await hashSenha("SenhaCor1!2026"),
         ativo: true,
         trocar_senha: false,
@@ -81,7 +81,7 @@ describe("0009_lixeira_busca — lixeira, busca global, IDOR, dependências e m�
         nome: "Corretor Dois",
         email: "corretor2@lixeira.local",
         telefone: null,
-        perfil: "comercial",
+        perfil: "administrativo",
         senha_hash: await hashSenha("SenhaCor2!2026"),
         ativo: true,
         trocar_senha: false,
@@ -94,8 +94,8 @@ describe("0009_lixeira_busca — lixeira, busca global, IDOR, dependências e m�
     await db
       .insertInto("matriz_permissoes")
       .values([
-        { perfil: "comercial", modulo: "comercial", acao: "ler", permitido: true },
-        { perfil: "comercial", modulo: "nucleo", acao: "ler", permitido: true },
+        { perfil: "administrativo", modulo: "comercial", acao: "ler", permitido: true },
+        { perfil: "administrativo", modulo: "nucleo", acao: "ler", permitido: true },
       ])
       .execute();
 

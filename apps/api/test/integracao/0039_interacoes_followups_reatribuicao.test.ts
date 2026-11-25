@@ -70,7 +70,7 @@ describe("6.3 — Interações, follow-ups idempotentes e reatribuição manual"
           nome: "Comercial Comum",
           email: "comercial@inter.local",
           telefone: null,
-          perfil: "comercial",
+          perfil: "administrativo",
           senha_hash: hashCom,
           ativo: true,
           trocar_senha: false,

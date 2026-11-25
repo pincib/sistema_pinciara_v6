@@ -75,7 +75,9 @@ describe("Onda 1 — Segurança, financeiro, razão paginado e Kanban 0049", () 
         .put("/api/v1/perfis/matriz")
         .set("X-CSRF-Token", csrf)
         .send({
-          itens: [{ perfil: "comercial", modulo: "comercial", acao: "escrever", permitido: true }],
+          itens: [
+            { perfil: "administrativo", modulo: "comercial", acao: "escrever", permitido: true },
+          ],
         });
 
       // Cria 2 usuários comerciais
@@ -83,7 +85,7 @@ describe("Onda 1 — Segurança, financeiro, razão paginado e Kanban 0049", () 
         await agGestor.post("/api/v1/usuarios").set("X-CSRF-Token", csrf).send({
           nome: "Corretor A",
           email: "corretora@onda1.local",
-          perfil: "comercial",
+          perfil: "administrativo",
         })
       ).body.usuario as { id: number };
 
@@ -91,7 +93,7 @@ describe("Onda 1 — Segurança, financeiro, razão paginado e Kanban 0049", () 
         await agGestor.post("/api/v1/usuarios").set("X-CSRF-Token", csrf).send({
           nome: "Invasor",
           email: "invasor@onda1.local",
-          perfil: "comercial",
+          perfil: "administrativo",
         })
       ).body.usuario as { id: number };
 
@@ -212,7 +214,7 @@ describe("Onda 1 — Segurança, financeiro, razão paginado e Kanban 0049", () 
           entidadeId: leadAId,
           acao: "escrever",
           usuarioId: uCorretorA.id,
-          perfil: "comercial",
+          perfil: "administrativo",
           verificarExistenciaEntidade: true,
         }),
       ).resolves.toBeUndefined();
@@ -224,7 +226,7 @@ describe("Onda 1 — Segurança, financeiro, razão paginado e Kanban 0049", () 
           entidadeId: leadAId,
           acao: "escrever",
           usuarioId: uInvasor.id,
-          perfil: "comercial",
+          perfil: "administrativo",
           verificarExistenciaEntidade: true,
         }),
       ).rejects.toMatchObject({ codigo: "SEM_PERMISSAO" });

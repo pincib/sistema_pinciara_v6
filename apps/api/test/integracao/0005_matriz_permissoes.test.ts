@@ -88,7 +88,7 @@ describe("0005_matriz_permissoes — matriz de permissões e PermissoesGuard", (
           nome: "Comercial Teste",
           email: "comercial@matriz.local",
           telefone: null,
-          perfil: "comercial",
+          perfil: "financeiro",
           senha_hash: hashOperador,
           ativo: true,
           trocar_senha: false,
@@ -153,7 +153,7 @@ describe("0005_matriz_permissoes — matriz de permissões e PermissoesGuard", (
         .put("/api/v1/perfis/matriz")
         .set("X-CSRF-Token", csrfComercial)
         .send({
-          itens: [{ perfil: "comercial", modulo: "nucleo", acao: "ler", permitido: true }],
+          itens: [{ perfil: "financeiro", modulo: "nucleo", acao: "ler", permitido: true }],
         });
       expect(tentativaEdit.status).toBe(403);
 
@@ -173,7 +173,7 @@ describe("0005_matriz_permissoes — matriz de permissões e PermissoesGuard", (
         .send({
           itens: [
             {
-              perfil: "comercial",
+              perfil: "financeiro",
               modulo: "indicador_financeiro",
               acao: "ler",
               permitido: true,
@@ -188,7 +188,7 @@ describe("0005_matriz_permissoes — matriz de permissões e PermissoesGuard", (
         .set("X-CSRF-Token", csrfGestor)
         .send({
           itens: [
-            { perfil: "comercial", modulo: "nucleo", acao: "escrever", permitido: true },
+            { perfil: "financeiro", modulo: "nucleo", acao: "escrever", permitido: true },
             { perfil: "administrativo", modulo: "nucleo", acao: "gerenciar", permitido: true },
           ],
         });

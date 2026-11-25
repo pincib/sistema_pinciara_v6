@@ -1,3 +1,4 @@
+import { perfilTemAcessoTotal } from "@pinciara/shared";
 import { useCallback, useEffect, useState } from "react";
 import { ErroApiCliente, type RespostaSessao, requisitarApi } from "../api/cliente.js";
 import { Botao, EstadoTela, FaixaDesligado, useToast } from "../design/index.js";
@@ -96,12 +97,12 @@ export function IntegracoesPainel() {
 }
 
 export function IntegracoesPage({ sessao }: { sessao: RespostaSessao }) {
-  if (sessao.usuario.perfil !== "gestor") {
+  if (!perfilTemAcessoTotal(sessao.usuario.perfil, "integracoes")) {
     return (
       <EstadoTela
         estado="sem_permissao"
         titulo="Permissão insuficiente"
-        explicacao="Apenas o gestor pode consultar o estado das integrações externas."
+        explicacao="Seu perfil não pode consultar o estado das integrações externas."
       />
     );
   }

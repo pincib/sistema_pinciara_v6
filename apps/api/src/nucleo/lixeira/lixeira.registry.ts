@@ -1,5 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { DominioErro, type ItemLixeiraDto, type PerfilUsuario } from "@pinciara/shared";
+import {
+  DominioErro,
+  type ItemLixeiraDto,
+  type PerfilUsuario,
+  perfilTemAcessoTotal,
+} from "@pinciara/shared";
 import type { Kysely, Transaction } from "kysely";
 import type { BancoDados } from "../../../db/types.js";
 import { BANCO_KYSELY } from "../../shared-kernel/banco.module.js";
@@ -54,7 +59,7 @@ export class LixeiraService {
     perfil: PerfilUsuario,
     provedor: ProvedorLixeiraEntidade,
   ): Promise<boolean> {
-    if (provedor.somenteGestor && perfil !== "gestor") {
+    if (provedor.somenteGestor && !perfilTemAcessoTotal(perfil, provedor.modulo)) {
       return false;
     }
     return this.permissoes.temPermissao(perfil, provedor.modulo, "gerenciar");
@@ -83,7 +88,7 @@ export class LixeiraService {
       if (!(await this.modulos.estaAtivo(provedor.modulo))) {
         continue;
       }
-      if (provedor.somenteGestor && usuario.perfil !== "gestor") {
+      if (provedor.somenteGestor && !perfilTemAcessoTotal(usuario.perfil, provedor.modulo)) {
         continue;
       }
       const podeGerenciarModulo = await this.podeGerenciar(usuario.perfil, provedor);

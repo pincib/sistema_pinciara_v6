@@ -1,4 +1,4 @@
-import { formatarPontosBase, formatarReais } from "@pinciara/shared";
+import { formatarPontosBase, formatarReais, perfilTemAcessoTotal } from "@pinciara/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErroApiCliente, moduloAtivoSessao, type RespostaSessao } from "../api/cliente.js";
 import { BarraAbas, CartaoKpi, EstadoTela } from "../design/index.js";
@@ -28,24 +28,29 @@ type AbaDashboard = "financeiro" | "comercial" | "administrativo";
 
 export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
   const ehGestor = sessao.usuario.perfil === "gestor";
+  const podeVer = perfilTemAcessoTotal(sessao.usuario.perfil, "indicadores");
   const financeiroAtivo = moduloAtivoSessao(sessao, "financeiro");
   const contratosAtivo = moduloAtivoSessao(sessao, "contratos");
   const operacoesAtivo = moduloAtivoSessao(sessao, "operacoes");
 
   const abasVisiveis = useMemo<Array<{ id: AbaDashboard; rotulo: string }>>(
     () => [
-      ...(financeiroAtivo ? [{ id: "financeiro" as const, rotulo: "Financeiro" }] : []),
+      ...(financeiroAtivo && ehGestor ? [{ id: "financeiro" as const, rotulo: "Financeiro" }] : []),
       { id: "comercial", rotulo: "Comercial" },
-      {
-        id: "administrativo",
-        rotulo: contratosAtivo || operacoesAtivo ? "Administrativo" : "Carteira de Imóveis",
-      },
+      ...(ehGestor || !(contratosAtivo || operacoesAtivo)
+        ? [
+            {
+              id: "administrativo" as const,
+              rotulo: contratosAtivo || operacoesAtivo ? "Administrativo" : "Carteira de Imóveis",
+            },
+          ]
+        : []),
     ],
-    [contratosAtivo, financeiroAtivo, operacoesAtivo],
+    [contratosAtivo, ehGestor, financeiroAtivo, operacoesAtivo],
   );
 
   const [aba, setAba] = useState<AbaDashboard>(() =>
-    financeiroAtivo ? "financeiro" : "comercial",
+    financeiroAtivo && ehGestor ? "financeiro" : "comercial",
   );
 
   useEffect(() => {
@@ -61,17 +66,17 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
   const [fin, setFin] = useState<IndicadorFinanceiroResposta | null>(null);
   const [com, setCom] = useState<IndicadorComercialResposta | null>(null);
   const [adm, setAdm] = useState<IndicadorAdministrativoResposta | null>(null);
-  const [carregando, setCarregando] = useState(ehGestor);
+  const [carregando, setCarregando] = useState(podeVer);
   const [erro, setErro] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
-    if (!ehGestor) {
+    if (!podeVer) {
       return;
     }
     setCarregando(true);
     setErro(null);
     try {
-      if (aba === "financeiro" && financeiroAtivo) {
+      if (aba === "financeiro" && financeiroAtivo && ehGestor) {
         setFin(await obterIndicadoresFinanceiroApi(filtro));
       } else if (aba === "comercial") {
         setCom(await obterIndicadoresComercialApi(filtro));
@@ -83,18 +88,18 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
     } finally {
       setCarregando(false);
     }
-  }, [aba, ehGestor, filtro, financeiroAtivo]);
+  }, [aba, ehGestor, filtro, financeiroAtivo, podeVer]);
 
   useEffect(() => {
     void carregar();
   }, [carregar]);
 
-  if (!ehGestor) {
+  if (!podeVer) {
     return (
       <EstadoTela
         estado="sem_permissao"
         titulo="Permissão insuficiente"
-        explicacao="Os painéis Financeiro, Comercial e Administrativo são restritos ao perfil gestor."
+        explicacao="Os painéis Financeiro, Comercial e Administrativo são restritos ao seu perfil."
       />
     );
   }

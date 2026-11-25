@@ -50,7 +50,7 @@ describe("8.2 — Agenda, visibilidade, recorrência, token ICS e revogação", 
         nome: "Usuario A",
         email: "usera@agenda.local",
         senha_hash: senhaComumHash,
-        perfil: "comercial",
+        perfil: "financeiro",
         ativo: true,
         trocar_senha: false,
       })
@@ -69,6 +69,18 @@ describe("8.2 — Agenda, visibilidade, recorrência, token ICS e revogação", 
       })
       .returning("id")
       .executeTakeFirstOrThrow();
+
+    await db
+      .insertInto("usuarios")
+      .values({
+        nome: "Usuario C",
+        email: "userc@agenda.local",
+        senha_hash: senhaComumHash,
+        perfil: "comercial",
+        ativo: true,
+        trocar_senha: false,
+      })
+      .execute();
 
     const modulo = await Test.createTestingModule({
       imports: [AppModule],
@@ -98,8 +110,8 @@ describe("8.2 — Agenda, visibilidade, recorrência, token ICS e revogação", 
         .set("X-CSRF-Token", csrfG)
         .send({
           itens: [
-            { perfil: "comercial", modulo: "produtividade", acao: "ler", permitido: true },
-            { perfil: "comercial", modulo: "produtividade", acao: "escrever", permitido: true },
+            { perfil: "financeiro", modulo: "produtividade", acao: "ler", permitido: true },
+            { perfil: "financeiro", modulo: "produtividade", acao: "escrever", permitido: true },
             { perfil: "administrativo", modulo: "produtividade", acao: "ler", permitido: true },
             {
               perfil: "administrativo",
@@ -181,6 +193,19 @@ describe("8.2 — Agenda, visibilidade, recorrência, token ICS e revogação", 
       expect(titulosA).toContain("Follow-up semanal de A");
       expect(titulosA).toContain("Follow-up ajustado");
       expect(titulosA).not.toContain("Segredo Exclusivo de B");
+
+      // Regra de dono: comercial (acesso igual ao gestor) também não lê o privado de B
+      const agC = request.agent(srv);
+      await agC
+        .post("/api/v1/auth/login")
+        .send({ email: "userc@agenda.local", senha: "SenhaUser!2026" });
+      const listaC = await agC.get(
+        "/api/v1/agenda/eventos?inicio=2026-11-19T00:00:00.000Z&fim=2026-12-30T23:59:59.000Z",
+      );
+      expect(listaC.status).toBe(200);
+      expect((listaC.body.dados as Array<{ titulo: string }>).map((e) => e.titulo)).not.toContain(
+        "Segredo Exclusivo de B",
+      );
 
       // 4. Token de agenda de A: gerado uma vez, guardado como hash, feed público sem sessão funciona, privado de B fora, revogação invalida antigo
       const tokRes = await agA

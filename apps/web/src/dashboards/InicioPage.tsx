@@ -1,4 +1,4 @@
-import { formatarPontosBase, formatarReais } from "@pinciara/shared";
+import { formatarPontosBase, formatarReais, perfilTemAcessoTotal } from "@pinciara/shared";
 import { CheckCircle2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -73,7 +73,7 @@ export function InicioPage({ sessao }: { sessao: RespostaSessao }) {
             Visão inicial adaptada ao perfil <strong>{sessao.usuario.perfil}</strong>.
           </p>
         </div>
-        {sessao.usuario.perfil === "gestor" && indicadoresAtivo ? (
+        {perfilTemAcessoTotal(sessao.usuario.perfil, "indicadores") && indicadoresAtivo ? (
           <Link to="/dashboards" className="btn btn-primario">
             Abrir Dashboards completos
           </Link>

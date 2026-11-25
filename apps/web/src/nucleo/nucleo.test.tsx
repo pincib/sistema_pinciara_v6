@@ -128,13 +128,13 @@ describe("Núcleo: autenticação e administração", () => {
     });
   });
 
-  it("bloqueia /admin para não gestor", async () => {
+  it("bloqueia /admin para financeiro/administrativo", async () => {
     const sessaoComercial = sessaoBase({
       usuario: {
         id: 2,
         nome: "Ana Corretora",
         email: "ana@pinciara.local",
-        perfil: "comercial",
+        perfil: "administrativo",
         trocar_senha: false,
       },
       permissoes: { comercial: ["ler", "escrever"] },
@@ -148,7 +148,7 @@ describe("Núcleo: autenticação e administração", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText(/Acesso restrito a gestores/i)).toBeInTheDocument();
+    expect(await screen.findByText("Permissão insuficiente")).toBeInTheDocument();
   });
 
   it("permite ao gestor operar usuários, matriz, módulos, auditoria, campos, listas, config cadastros e lixeira", async () => {

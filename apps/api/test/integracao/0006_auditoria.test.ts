@@ -50,7 +50,7 @@ describe("0006_auditoria — auditoria append-only, hash encadeado e mascarament
         nome: "Comercial Audit",
         email: "comercial@audit.local",
         telefone: null,
-        perfil: "comercial",
+        perfil: "administrativo",
         senha_hash: await hashSenha("SenhaOp!2026"),
         ativo: true,
         trocar_senha: false,

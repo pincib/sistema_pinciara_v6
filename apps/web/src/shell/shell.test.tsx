@@ -39,13 +39,13 @@ describe("Navegação principal, busca global e avisos", () => {
     vi.restoreAllMocks();
   });
 
-  it("oculta itens sem permissão ou de módulo desligado e exibe Dashboards/Administração só para gestor", () => {
+  it("oculta itens sem permissão ou de módulo desligado e exibe Dashboards/Administração só para gestor e comercial", () => {
     const sessaoComercial = criarSessaoTeste({
       usuario: {
         id: 2,
         nome: "João Corretor",
         email: "joao@pinciara.local",
-        perfil: "comercial",
+        perfil: "administrativo",
       },
       modulos: ["nucleo", "cadastros", "comercial", "ajuda", "avisos"],
       permissoes: {

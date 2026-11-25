@@ -3,8 +3,10 @@ import {
   ACOES_PERMISSAO,
   type AcaoPermissaoSistema,
   DominioErro,
+  MODULOS_FIN_ADM,
   PERFIS,
   type PerfilUsuario,
+  perfilTemAcessoTotal,
 } from "@pinciara/shared";
 import { type AtorAuditoria, AuditoriaService } from "../auditoria/auditoria.service.js";
 import { type ItemMatrizPermissao, PermissoesRepository } from "./permissoes.repository.js";
@@ -45,10 +47,13 @@ export class PermissoesService {
     modulo: string,
     acaoExigida: AcaoPermissaoSistema,
   ): Promise<boolean> {
-    if (perfil === "gestor") {
+    if (perfilTemAcessoTotal(perfil, modulo)) {
       return true;
     }
-    if (MODULOS_INDICADORES_GESTOR.has(modulo)) {
+    if (
+      MODULOS_INDICADORES_GESTOR.has(modulo) ||
+      (perfil === "comercial" && MODULOS_FIN_ADM.has(modulo))
+    ) {
       return false;
     }
 

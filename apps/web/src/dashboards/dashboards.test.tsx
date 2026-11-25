@@ -189,7 +189,7 @@ describe("Dashboards e painel inicial", () => {
     expect(screen.getByRole("button", { name: /Alternar tema/i })).toBeInTheDocument();
   });
 
-  it("bloqueia /dashboards para não-gestor sem consultar endpoints de gestor", async () => {
+  it("bloqueia /dashboards para financeiro/administrativo sem consultar endpoints de gestor", async () => {
     const urls: string[] = [];
     vi.stubGlobal(
       "fetch",
@@ -198,7 +198,7 @@ describe("Dashboards e painel inicial", () => {
 
     render(
       <MemoryRouter initialEntries={["/dashboards"]}>
-        <RotasApp sessaoInicial={sessaoPerfil("comercial")} />
+        <RotasApp sessaoInicial={sessaoPerfil("financeiro")} />
       </MemoryRouter>,
     );
 

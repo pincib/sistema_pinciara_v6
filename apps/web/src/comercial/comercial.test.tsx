@@ -13,7 +13,10 @@ function respostaJson(dados: unknown, status = 200) {
   };
 }
 
-function sessaoComercial(perfil: "gestor" | "comercial", id = 2): RespostaSessao {
+function sessaoComercial(
+  perfil: "gestor" | "comercial" | "administrativo",
+  id = 2,
+): RespostaSessao {
   return {
     usuario: {
       id,
@@ -304,7 +307,7 @@ describe("Comercial: funil, ficha do lead, inválidos e rodízio", () => {
 
     render(
       <MemoryRouter initialEntries={["/comercial"]}>
-        <RotasApp sessaoInicial={sessaoComercial("comercial", 2)} />
+        <RotasApp sessaoInicial={sessaoComercial("administrativo", 2)} />
       </MemoryRouter>,
     );
 

@@ -15,7 +15,6 @@ export interface ItemMenuShell {
   para?: string;
   modulo: string;
   acao?: AcaoPermissaoSistema;
-  somenteGestor?: boolean;
   semRestricaoPermissao?: boolean;
   subitens?: SubitemMenuShell[];
 }
@@ -73,14 +72,13 @@ export const ITENS_MENU_SHELL: readonly ItemMenuShell[] = [
     rotulo: "Dashboards",
     para: "/dashboards",
     modulo: "indicadores",
-    somenteGestor: true,
   },
   {
     id: "admin",
     rotulo: "Administração",
     para: "/admin",
     modulo: "nucleo",
-    somenteGestor: true,
+    acao: "gerenciar",
   },
   {
     id: "ajuda",
@@ -92,14 +90,9 @@ export const ITENS_MENU_SHELL: readonly ItemMenuShell[] = [
 ];
 
 export function filtrarItensMenu(sessao: RespostaSessao): ItemMenuShell[] {
-  const ehGestor = sessao.usuario.perfil === "gestor";
   const resultado: ItemMenuShell[] = [];
 
   for (const item of ITENS_MENU_SHELL) {
-    if (item.somenteGestor && !ehGestor) {
-      continue;
-    }
-
     if (item.subitens) {
       const subitensVisiveis = item.subitens.filter((sub) =>
         temPermissaoSessao(sessao, sub.modulo, sub.acao ?? "ler"),

@@ -52,7 +52,7 @@ describe("6.7 — Visibilidade do corretor e proteção contra IDOR (LeadPolicy)
           nome: "Corretor A User",
           email: "corretora@policy.local",
           telefone: null,
-          perfil: "comercial",
+          perfil: "administrativo",
           senha_hash: hashA,
           ativo: true,
           trocar_senha: false,
@@ -63,7 +63,7 @@ describe("6.7 — Visibilidade do corretor e proteção contra IDOR (LeadPolicy)
           nome: "Corretor B User",
           email: "corretorb@policy.local",
           telefone: null,
-          perfil: "comercial",
+          perfil: "administrativo",
           senha_hash: hashB,
           ativo: true,
           trocar_senha: false,
@@ -99,8 +99,8 @@ describe("6.7 — Visibilidade do corretor e proteção contra IDOR (LeadPolicy)
         .set("X-CSRF-Token", csrfGestor)
         .send({
           itens: [
-            { perfil: "comercial", modulo: "comercial", acao: "ler", permitido: true },
-            { perfil: "comercial", modulo: "comercial", acao: "escrever", permitido: true },
+            { perfil: "administrativo", modulo: "comercial", acao: "ler", permitido: true },
+            { perfil: "administrativo", modulo: "comercial", acao: "escrever", permitido: true },
           ],
         });
       expect(grantRes.status).toBe(200);

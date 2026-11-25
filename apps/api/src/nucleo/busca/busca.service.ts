@@ -5,6 +5,7 @@ import {
   mascararCpfCnpj,
   mascararCpfsCnpjsEmTexto,
   type PerfilUsuario,
+  perfilTemAcessoTotal,
 } from "@pinciara/shared";
 import { ModulosRegistryService } from "../modulos.registry.js";
 import { PermissoesService } from "../perfis/permissoes.service.js";
@@ -43,7 +44,7 @@ export class BuscaService {
     if (!(await this.modulos.estaAtivo(provedor.modulo))) {
       return false;
     }
-    if (provedor.somenteGestor && ctx.perfil !== "gestor") {
+    if (provedor.somenteGestor && !perfilTemAcessoTotal(ctx.perfil, provedor.modulo)) {
       return false;
     }
     return this.permissoes.temPermissao(ctx.perfil, provedor.modulo, provedor.acao);

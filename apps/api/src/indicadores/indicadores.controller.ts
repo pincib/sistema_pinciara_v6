@@ -4,6 +4,7 @@ import type { RequisicaoAutenticada } from "../nucleo/auth/sessao.guard.js";
 import {
   Modulo,
   ModulosRegistryService,
+  Permite,
   SomenteGestor,
   SomenteSessao,
 } from "../nucleo/modulos.registry.js";
@@ -60,7 +61,7 @@ export class IndicadoresController {
   }
 
   @Get("comercial")
-  @SomenteGestor()
+  @Permite("indicador_comercial", "ler")
   @Header("Cache-Control", "no-store")
   async comercial(
     @Query(new ZodValidationPipe(IndicadoresQuerySchema)) query: IndicadoresQueryInput,
@@ -70,11 +71,19 @@ export class IndicadoresController {
   }
 
   @Get("administrativo")
-  @SomenteGestor()
+  @Permite("indicador_comercial", "ler")
   @Header("Cache-Control", "no-store")
   async administrativo(
     @Query(new ZodValidationPipe(IndicadoresQuerySchema)) query: IndicadoresQueryInput,
+    @Req() req: RequisicaoAutenticada,
   ) {
+    // Comercial só vê a "Carteira de Imóveis"; com Contratos/Operações religados vira área Adm.
+    if (
+      req.usuario?.perfil === "comercial" &&
+      ((await this.modulos.estaAtivo("contratos")) || (await this.modulos.estaAtivo("operacoes")))
+    ) {
+      throw new DominioErro("SEM_PERMISSAO", "Acesso restrito ao gestor");
+    }
     const periodo = resolverPeriodoIndicador(query, this.relogio.agora());
     return this.administrativoService.calcular(periodo);
   }

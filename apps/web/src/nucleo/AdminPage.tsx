@@ -1,3 +1,4 @@
+import { perfilTemAcessoTotal } from "@pinciara/shared";
 import { useState } from "react";
 import type { RespostaSessao } from "../api/cliente.js";
 import { BarraAbas, EstadoTela } from "../design/index.js";
@@ -26,12 +27,12 @@ type IdAbaAdmin = (typeof ABAS_ADMIN)[number]["id"];
 export function AdminPage({ sessao }: { sessao: RespostaSessao }) {
   const [abaAtiva, setAbaAtiva] = useState<IdAbaAdmin>("usuarios");
 
-  if (sessao.usuario.perfil !== "gestor") {
+  if (!perfilTemAcessoTotal(sessao.usuario.perfil, "nucleo")) {
     return (
       <EstadoTela
         estado="sem_permissao"
-        titulo="Acesso restrito a gestores"
-        explicacao="Apenas usuários com perfil gestor podem acessar a administração do sistema."
+        titulo="Permissão insuficiente"
+        explicacao="Seu perfil não tem acesso à administração do sistema."
       />
     );
   }

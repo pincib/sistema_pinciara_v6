@@ -3,6 +3,20 @@ import { z } from "zod";
 export const PERFIS = ["gestor", "financeiro", "administrativo", "comercial"] as const;
 export type PerfilUsuario = (typeof PERFIS)[number];
 
+/** Áreas Financeiro e Administrativo: o comercial nunca as vê, mesmo se religadas. */
+export const MODULOS_FIN_ADM: ReadonlySet<string> = new Set([
+  "financeiro",
+  "conciliacao",
+  "contratos",
+  "operacoes",
+  "indicador_financeiro",
+]);
+
+/** Gestor e comercial têm o mesmo acesso fora de Financeiro/Administrativo. */
+export function perfilTemAcessoTotal(perfil: string, modulo: string): boolean {
+  return perfil === "gestor" || (perfil === "comercial" && !MODULOS_FIN_ADM.has(modulo));
+}
+
 export const ACOES_PERMISSAO = ["ler", "escrever", "gerenciar"] as const;
 export type AcaoPermissaoSistema = (typeof ACOES_PERMISSAO)[number];
 

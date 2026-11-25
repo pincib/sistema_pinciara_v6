@@ -4,6 +4,7 @@ import type {
   ItemBuscaGlobalDto,
   PerfilUsuario,
 } from "@pinciara/shared";
+import { MODULOS_FIN_ADM, perfilTemAcessoTotal } from "@pinciara/shared";
 
 let tokenCsrfEmMemoria: string | null = null;
 let handlerNaoAutenticado: (() => void) | null = null;
@@ -200,8 +201,11 @@ export function temPermissaoSessao(
   if (!moduloAtivoSessao(sessao, modulo)) {
     return false;
   }
-  if (sessao.usuario.perfil === "gestor") {
+  if (perfilTemAcessoTotal(sessao.usuario.perfil, modulo)) {
     return true;
+  }
+  if (sessao.usuario.perfil === "comercial" && MODULOS_FIN_ADM.has(modulo)) {
+    return false;
   }
   const acoes = sessao.permissoes?.[modulo] ?? [];
   if (acao === "ler") {

@@ -176,7 +176,7 @@ export function podeEditarLead(
   if (!temPermissaoSessao(sessao, "comercial", "escrever")) {
     return false;
   }
-  if (sessao.usuario.perfil === "gestor" || temPermissaoSessao(sessao, "comercial", "gerenciar")) {
+  if (temPermissaoSessao(sessao, "comercial", "gerenciar")) {
     return true;
   }
   if (leadCorretorId === null) {
