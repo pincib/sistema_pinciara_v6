@@ -147,7 +147,7 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
       chave: etapa,
       titulo: ROTULO_ETAPA[etapa],
       cards: leads
-        .filter((l) => l.etapa === etapa)
+        .filter((l) => l.tipo_registro === "lead" && l.etapa === etapa)
         .map((lead) => ({
           id: lead.id,
           titulo: `${lead.codigo} · ${lead.nome}`,
