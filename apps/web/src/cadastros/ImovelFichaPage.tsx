@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
   ErroApiCliente,
@@ -12,7 +12,6 @@ import {
   Botao,
   ConfirmacaoDialog,
   EstadoTela,
-  FaixaDesligado,
   FaixaPendencia,
   SeloStatus,
   TabelaDados,
@@ -58,6 +57,17 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
   const [erro, setErro] = useState<string | null>(null);
   const [aba, setAba] = useState<AbaHubId>("proprietarios");
   const [confirmarExcluir, setConfirmarExcluir] = useState(false);
+
+  const abasVisiveis = useMemo(
+    () => ABAS_HUB.filter((a) => !a.modulo || moduloAtivoSessao(sessao, a.modulo)),
+    [sessao],
+  );
+
+  useEffect(() => {
+    if (!abasVisiveis.some((a) => a.id === aba)) {
+      setAba("proprietarios");
+    }
+  }, [aba, abasVisiveis]);
 
   const [historico, setHistorico] = useState<Array<{ codigo_anterior: string; criado_em: string }>>(
     [],
@@ -191,11 +201,6 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
     );
   }
 
-  const abaAtualDef = ABAS_HUB.find((a) => a.id === aba);
-  const moduloDesligado = Boolean(
-    abaAtualDef?.modulo && !moduloAtivoSessao(sessao, abaAtualDef.modulo),
-  );
-
   return (
     <section aria-labelledby="titulo-ficha-imovel">
       <header className="lista-cabecalho" style={{ marginBottom: 16 }}>
@@ -240,19 +245,14 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
       ) : null}
 
       <BarraAbas
-        abas={ABAS_HUB}
+        abas={abasVisiveis}
         ativa={aba}
         rotulo="Abas do imóvel"
         onMudar={setAba}
         idPrefixo="tab-imovel"
       />
 
-      {moduloDesligado ? (
-        <FaixaDesligado
-          titulo={`Módulo ${abaAtualDef?.modulo ?? ""} desligado`}
-          motivo="Este módulo está desativado na administração e seus registros não são exibidos."
-        />
-      ) : aba === "proprietarios" ? (
+      {aba === "proprietarios" ? (
         <TabelaDados
           legenda="Proprietários vinculados ao imóvel"
           linhas={imovel.proprietarios}

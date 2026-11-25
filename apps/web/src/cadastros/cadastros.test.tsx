@@ -154,19 +154,21 @@ describe("Cadastros: imóveis, pessoas, edifícios, importação e pendentes", (
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    // 1) Ficha hub com módulo financeiro DESLIGADO
+    // 1) Ficha hub com módulos fin/adm DESLIGADOS esconde abas de contratos, cobranças e operações
     const { unmount } = render(
       <MemoryRouter initialEntries={["/cadastros/imoveis/10"]}>
         <RotasApp
-          sessaoInicial={sessaoGestor(["nucleo", "cadastros", "placas", "avisos", "ajuda"])}
+          sessaoInicial={sessaoGestor(["nucleo", "cadastros", "placas", "anexos", "avisos"])}
         />
       </MemoryRouter>,
     );
 
     expect(await screen.findByRole("heading", { name: /AP00010/i })).toBeInTheDocument();
     expect(screen.getByText("Carlos Silva")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: /Cobranças/i }));
-    expect(await screen.findByText(/Módulo financeiro desligado/i)).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Cobranças/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Contratos/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Manutenções/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Placas/i })).toBeInTheDocument();
     unmount();
 
     // 2) Criação de imóvel com validação 100% cota + proprietário inline

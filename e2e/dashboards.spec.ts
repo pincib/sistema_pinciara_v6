@@ -80,7 +80,16 @@ test.describe("Dashboards desktop 1280 px", () => {
               perfil: "gestor",
               trocar_senha: false,
             },
-            modulos: ["nucleo", "indicadores", "comercial", "financeiro", "avisos", "ajuda"],
+            modulos: [
+              "nucleo",
+              "indicadores",
+              "comercial",
+              "contratos",
+              "financeiro",
+              "operacoes",
+              "avisos",
+              "ajuda",
+            ],
             permissoes: {},
             csrf: "csrf-e2e-dash",
           }),
@@ -194,5 +203,138 @@ test.describe("Dashboards desktop 1280 px", () => {
     expect(
       axeEscuro.violations.filter((v) => v.impact === "serious" || v.impact === "critical"),
     ).toEqual([]);
+  });
+
+  test("com fin/adm desligados: URL direta retorna Página não encontrada e dashboards não exibem card financeiro", async ({
+    page,
+  }) => {
+    const comMock = {
+      categorias: ["novo", "contato", "visita", "proposta", "negociacao", "ganho", "perdido"],
+      series: [{ nome: "Leads por etapa", dados: [4, 3, 2, 1, 1, 2, 1] }],
+      total: {
+        leads_total: 14,
+        leads_ativos: 11,
+        leads_ganhos: 2,
+        leads_perdidos: 1,
+        sla_cumprido: 11,
+        sla_estourado: 3,
+        followups_pendentes: 5,
+        taxa_conversao_pb: 1428,
+        sla_cumprido_pb: 7857,
+      },
+      periodo: { tipo: "mes", inicio: "2026-11-01", fim: "2026-11-30" },
+    };
+
+    const admMock = {
+      categorias: ["Locados", "Disponíveis", "Pendentes"],
+      series: [{ nome: "Imóveis", dados: [18, 6, 1] }],
+      total: {
+        imoveis_total: 24,
+        imoveis_locados: 18,
+        imoveis_disponiveis: 6,
+        imoveis_pendentes: 1,
+        pessoas_pendentes: 2,
+        taxa_ocupacao_pb: 7500,
+        contratos_ativos: 0,
+        contratos_a_vencer_60d: 0,
+        manutencoes_abertas: 0,
+        manutencoes_recorrentes: 0,
+        vistorias_abertas: 0,
+        seguros_a_vencer_30d: 0,
+      },
+      periodo: { tipo: "mes", inicio: "2026-11-01", fim: "2026-11-30" },
+    };
+
+    await page.route("**/api/v1/**", async (route) => {
+      const url = route.request().url();
+      if (url.endsWith("/auth/sessao")) {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            usuario: {
+              id: 1,
+              nome: "Maria Gestora",
+              email: "gestor@pinciara.local",
+              perfil: "gestor",
+              trocar_senha: false,
+            },
+            modulos: [
+              "nucleo",
+              "cadastros",
+              "placas",
+              "comercial",
+              "produtividade",
+              "negocios",
+              "indicadores",
+              "avisos",
+            ],
+            permissoes: {},
+            csrf: "csrf-e2e-desat",
+          }),
+        });
+        return;
+      }
+      if (url.includes("/avisos/contador")) {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: '{"nao_lidos":0}',
+        });
+        return;
+      }
+      if (url.includes("/indicadores/inicio")) {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            perfil: "gestor",
+            series: comMock.series,
+            categorias: comMock.categorias,
+            total: { comercial: comMock.total, administrativo: admMock.total },
+            atividade_recente: [],
+            periodo: comMock.periodo,
+          }),
+        });
+        return;
+      }
+      if (url.includes("/indicadores/comercial")) {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(comMock),
+        });
+        return;
+      }
+      if (url.includes("/indicadores/administrativo")) {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(admMock),
+        });
+        return;
+      }
+      await route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: /Principal/i });
+    await expect(nav.getByRole("menuitem", { name: "Financeiro" })).toHaveCount(0);
+    await expect(nav.getByRole("menuitem", { name: "Contratos" })).toHaveCount(0);
+    await expect(nav.getByRole("menuitem", { name: "Operações" })).toHaveCount(0);
+    await expect(nav.getByRole("menuitem", { name: "Ajuda" })).toHaveCount(0);
+    await expect(page.getByText(/Recebido no período/i)).toHaveCount(0);
+    await expect(page.getByText(/Funil de Leads por Etapa/i)).toBeVisible();
+
+    await page.goto("/dashboards");
+    await expect(page.getByRole("tab", { name: "Financeiro" })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Comercial" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Carteira de Imóveis" })).toBeVisible();
+
+    for (const rota of ["/financeiro", "/contratos", "/operacoes", "/conciliacao", "/ajuda"]) {
+      await page.goto(rota);
+      await expect(page.getByText("Página não encontrada")).toBeVisible();
+    }
   });
 });

@@ -86,10 +86,10 @@ export interface IndicadorAdministrativoResposta {
 export type IndicadorInicioResposta =
   | {
       perfil: "gestor";
-      series: SerieTextoDto[];
+      series: SerieTextoDto[] | SerieNumeroDto[];
       categorias: string[];
       total: {
-        financeiro: TotaisFinanceiroDto;
+        financeiro?: TotaisFinanceiroDto;
         comercial: TotaisComercialDto;
         administrativo: TotaisAdministrativoDto;
       };

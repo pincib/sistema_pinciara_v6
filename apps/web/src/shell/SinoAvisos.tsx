@@ -126,7 +126,7 @@ export function SinoAvisos() {
                 <li key={aviso.id}>
                   <Link
                     className="shell-aviso-item"
-                    to={aviso.link ?? "/ajuda"}
+                    to={aviso.link ?? "/avisos"}
                     onClick={() => setAberto(false)}
                   >
                     <div>{aviso.mensagem}</div>

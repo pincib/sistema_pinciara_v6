@@ -10,7 +10,7 @@ import {
   registrarHandlerNaoAutenticado,
   temPermissaoSessao,
 } from "../api/cliente.js";
-import { EstadoTela, FaixaDesligado, ProvedorToast } from "../design/index.js";
+import { EstadoTela, ProvedorToast } from "../design/index.js";
 import { useTema } from "../design/tema.js";
 import { VitrineDesignPage } from "../design/VitrineDesignPage.js";
 import { LoginPage } from "../nucleo/LoginPage.js";
@@ -148,18 +148,24 @@ const SESSAO_VITRINE_SHELL: RespostaSessao = {
     "cadastros",
     "placas",
     "comercial",
-    "contratos",
-    "financeiro",
-    "operacoes",
     "produtividade",
     "negocios",
     "indicadores",
     "avisos",
-    "ajuda",
   ],
   permissoes: {},
   csrf: "vitrine",
 };
+
+function TelaNaoEncontrada() {
+  return (
+    <EstadoTela
+      estado="vazio"
+      titulo="Página não encontrada"
+      descricao="O endereço acessado não corresponde a uma tela do sistema."
+    />
+  );
+}
 
 function GuardaRota({
   sessao,
@@ -173,12 +179,7 @@ function GuardaRota({
   children: ReactNode;
 }) {
   if (!moduloAtivoSessao(sessao, modulo)) {
-    return (
-      <FaixaDesligado
-        titulo={`Módulo ${modulo} desligado`}
-        motivo="Ative o módulo na administração para acessar esta funcionalidade."
-      />
-    );
+    return <TelaNaoEncontrada />;
   }
   if (!temPermissaoSessao(sessao, modulo, acao)) {
     return (
@@ -307,10 +308,7 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
               moduloAtivoSessao(sessao, "indicadores") ? (
                 <DashboardsPage sessao={sessao} />
               ) : (
-                <FaixaDesligado
-                  titulo="Módulo indicadores desligado"
-                  motivo="Ative o módulo na administração para acessar esta funcionalidade."
-                />
+                <TelaNaoEncontrada />
               )
             }
           />
@@ -501,29 +499,11 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
           />
           <Route
             path="/ajuda"
-            element={
-              moduloAtivoSessao(sessao, "ajuda") ? (
-                <AjudaPage />
-              ) : (
-                <FaixaDesligado
-                  titulo="Módulo ajuda desligado"
-                  motivo="Ative o módulo na administração para acessar o guia."
-                />
-              )
-            }
+            element={moduloAtivoSessao(sessao, "ajuda") ? <AjudaPage /> : <TelaNaoEncontrada />}
           />
           <Route
             path="/avisos"
-            element={
-              moduloAtivoSessao(sessao, "avisos") ? (
-                <AvisosPage />
-              ) : (
-                <FaixaDesligado
-                  titulo="Módulo avisos desligado"
-                  motivo="Ative o módulo na administração para consultar os avisos."
-                />
-              )
-            }
+            element={moduloAtivoSessao(sessao, "avisos") ? <AvisosPage /> : <TelaNaoEncontrada />}
           />
           <Route
             path="/trocar-senha"
@@ -539,16 +519,7 @@ function NucleoRotas({ sessaoInicial }: { sessaoInicial?: RespostaSessao | undef
               />
             }
           />
-          <Route
-            path="*"
-            element={
-              <EstadoTela
-                estado="vazio"
-                titulo="Página não encontrada"
-                descricao="O endereço acessado não corresponde a uma tela do sistema."
-              />
-            }
-          />
+          <Route path="*" element={<TelaNaoEncontrada />} />
         </Routes>
       </Suspense>
     </ShellApp>

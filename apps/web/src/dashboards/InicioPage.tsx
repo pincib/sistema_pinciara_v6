@@ -6,6 +6,7 @@ import { ErroApiCliente, moduloAtivoSessao, type RespostaSessao } from "../api/c
 import { formatarDataHoraPtBr, formatarDataPtBr } from "../design/formatadores.js";
 import { CartaoKpi, EstadoTela } from "../design/index.js";
 import {
+  GraficoCadastrosPendentes,
   GraficoCargaOperacional,
   GraficoCarteiraImoveis,
   GraficoFunilComercial,
@@ -25,6 +26,9 @@ function ehRespostaInicioValida(v: unknown): v is IndicadorInicioResposta {
 
 export function InicioPage({ sessao }: { sessao: RespostaSessao }) {
   const indicadoresAtivo = moduloAtivoSessao(sessao, "indicadores");
+  const financeiroAtivo = moduloAtivoSessao(sessao, "financeiro");
+  const contratosAtivo = moduloAtivoSessao(sessao, "contratos");
+  const operacoesAtivo = moduloAtivoSessao(sessao, "operacoes");
   const [filtro, setFiltro] = useState<FiltroPeriodoIndicadores>({ periodo: "mes" });
   const [dados, setDados] = useState<IndicadorInicioResposta | null>(null);
   const [carregando, setCarregando] = useState(indicadoresAtivo);
@@ -94,14 +98,29 @@ export function InicioPage({ sessao }: { sessao: RespostaSessao }) {
       ) : dados.perfil === "gestor" ? (
         <>
           <div className="kpi-grade">
-            <CartaoKpi
-              titulo="Recebido no período"
-              valor={formatarReais(BigInt(dados.total.financeiro.recebido_centavos))}
-            />
-            <CartaoKpi
-              titulo="Adimplência financeira"
-              valor={formatarPontosBase(dados.total.financeiro.adimplencia_pb)}
-            />
+            {financeiroAtivo && dados.total.financeiro ? (
+              <>
+                <CartaoKpi
+                  titulo="Recebido no período"
+                  valor={formatarReais(BigInt(dados.total.financeiro.recebido_centavos))}
+                />
+                <CartaoKpi
+                  titulo="Adimplência financeira"
+                  valor={formatarPontosBase(dados.total.financeiro.adimplencia_pb)}
+                />
+              </>
+            ) : (
+              <>
+                <CartaoKpi
+                  titulo="Imóveis ativos"
+                  valor={String(dados.total.administrativo.imoveis_total)}
+                />
+                <CartaoKpi
+                  titulo="SLA cumprido"
+                  valor={formatarPontosBase(dados.total.comercial.sla_cumprido_pb)}
+                />
+              </>
+            )}
             <CartaoKpi
               titulo="Ocupação da carteira"
               valor={formatarPontosBase(dados.total.administrativo.taxa_ocupacao_pb)}
@@ -109,21 +128,29 @@ export function InicioPage({ sessao }: { sessao: RespostaSessao }) {
             <CartaoKpi titulo="Leads ativos" valor={String(dados.total.comercial.leads_ativos)} />
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))",
-              gap: 16,
-            }}
-          >
-            <GraficoPrevistoAtrasado
+          {financeiroAtivo && dados.total.financeiro ? (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))",
+                gap: 16,
+              }}
+            >
+              <GraficoPrevistoAtrasado
+                categorias={dados.categorias}
+                previstoDados={(dados.series[0]?.dados ?? []).map(String)}
+                atrasadoDados={(dados.series[1]?.dados ?? []).map(String)}
+                carregando={carregando}
+              />
+              <GraficoTaxasFinanceiras total={dados.total.financeiro} carregando={carregando} />
+            </div>
+          ) : (
+            <GraficoFunilComercial
               categorias={dados.categorias}
-              previstoDados={dados.series[0]?.dados ?? []}
-              atrasadoDados={dados.series[1]?.dados ?? []}
+              valores={(dados.series[0]?.dados ?? []).map((v) => Number(v))}
               carregando={carregando}
             />
-            <GraficoTaxasFinanceiras total={dados.total.financeiro} carregando={carregando} />
-          </div>
+          )}
 
           <div
             style={{
@@ -283,14 +310,22 @@ export function InicioPage({ sessao }: { sessao: RespostaSessao }) {
               titulo="Taxa de ocupação"
               valor={formatarPontosBase(dados.total.taxa_ocupacao_pb)}
             />
-            <CartaoKpi
-              titulo="Contratos vencendo 60d"
-              valor={String(dados.total.contratos_a_vencer_60d)}
-            />
-            <CartaoKpi
-              titulo="Seguros a vencer 30d"
-              valor={String(dados.total.seguros_a_vencer_30d)}
-            />
+            {contratosAtivo ? (
+              <CartaoKpi
+                titulo="Contratos vencendo 60d"
+                valor={String(dados.total.contratos_a_vencer_60d)}
+              />
+            ) : (
+              <CartaoKpi titulo="Imóveis pendentes" valor={String(dados.total.imoveis_pendentes)} />
+            )}
+            {operacoesAtivo ? (
+              <CartaoKpi
+                titulo="Seguros a vencer 30d"
+                valor={String(dados.total.seguros_a_vencer_30d)}
+              />
+            ) : (
+              <CartaoKpi titulo="Pessoas pendentes" valor={String(dados.total.pessoas_pendentes)} />
+            )}
           </div>
           <div
             style={{
@@ -300,7 +335,15 @@ export function InicioPage({ sessao }: { sessao: RespostaSessao }) {
             }}
           >
             <GraficoCarteiraImoveis total={dados.total} carregando={carregando} />
-            <GraficoCargaOperacional total={dados.total} carregando={carregando} />
+            {contratosAtivo || operacoesAtivo ? (
+              <GraficoCargaOperacional total={dados.total} carregando={carregando} />
+            ) : (
+              <GraficoCadastrosPendentes
+                total={dados.total}
+                incluirContratos={false}
+                carregando={carregando}
+              />
+            )}
           </div>
         </>
       )}

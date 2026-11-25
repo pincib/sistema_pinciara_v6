@@ -385,14 +385,12 @@ export function ShellApp({
         </div>
 
         <div className="shell-topbar-controles">
-          <button
-            type="button"
-            className="btn-nav"
-            aria-label="Buscar"
-            onClick={() => setBuscaAberta(true)}
-          >
+          <button type="button" className="btn-nav" onClick={() => setBuscaAberta(true)}>
             <Search size={16} aria-hidden="true" />
-            <span className="shell-texto-desktop">Buscar</span>
+            <span className="sr-only">Buscar</span>
+            <span className="shell-texto-desktop" aria-hidden="true">
+              Buscar
+            </span>
             <kbd className="shell-kbd">Ctrl+K</kbd>
           </button>
 

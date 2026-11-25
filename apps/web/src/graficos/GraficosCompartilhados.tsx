@@ -543,20 +543,24 @@ export function GraficoCargaOperacional({
 
 export function GraficoCadastrosPendentes({
   total,
+  incluirContratos = true,
   carregando = false,
 }: {
   total: TotaisAdministrativoDto;
+  incluirContratos?: boolean;
   carregando?: boolean;
 }) {
   const linhas = [
     { cadastro: "Imóveis pendentes", quantidade: total.imoveis_pendentes, cor: "var(--warn)" },
     { cadastro: "Pessoas pendentes", quantidade: total.pessoas_pendentes, cor: "var(--s5)" },
-    { cadastro: "Contratos ativos", quantidade: total.contratos_ativos, cor: "var(--ok)" },
+    ...(incluirContratos
+      ? [{ cadastro: "Contratos ativos", quantidade: total.contratos_ativos, cor: "var(--ok)" }]
+      : []),
   ];
 
   return (
     <GraficoCartao
-      titulo="Cadastros Pendentes e Contratos Ativos"
+      titulo={incluirContratos ? "Cadastros Pendentes e Contratos Ativos" : "Cadastros Pendentes"}
       subtitulo="Registros incompletos aguardando conclusão cadastral frente à base ativa"
       carregando={carregando}
       dados={linhas}

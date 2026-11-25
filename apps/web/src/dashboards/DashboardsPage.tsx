@@ -1,6 +1,6 @@
 import { formatarPontosBase, formatarReais } from "@pinciara/shared";
-import { useCallback, useEffect, useState } from "react";
-import { ErroApiCliente, type RespostaSessao } from "../api/cliente.js";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ErroApiCliente, moduloAtivoSessao, type RespostaSessao } from "../api/cliente.js";
 import { BarraAbas, CartaoKpi, EstadoTela } from "../design/index.js";
 import {
   GraficoCadastrosPendentes,
@@ -26,15 +26,33 @@ import { PeriodoSeletor } from "./PeriodoSeletor.js";
 
 type AbaDashboard = "financeiro" | "comercial" | "administrativo";
 
-const ABAS_DASHBOARD: Array<{ id: AbaDashboard; rotulo: string }> = [
-  { id: "financeiro", rotulo: "Financeiro" },
-  { id: "comercial", rotulo: "Comercial" },
-  { id: "administrativo", rotulo: "Administrativo" },
-];
-
 export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
   const ehGestor = sessao.usuario.perfil === "gestor";
-  const [aba, setAba] = useState<AbaDashboard>("financeiro");
+  const financeiroAtivo = moduloAtivoSessao(sessao, "financeiro");
+  const contratosAtivo = moduloAtivoSessao(sessao, "contratos");
+  const operacoesAtivo = moduloAtivoSessao(sessao, "operacoes");
+
+  const abasVisiveis = useMemo<Array<{ id: AbaDashboard; rotulo: string }>>(
+    () => [
+      ...(financeiroAtivo ? [{ id: "financeiro" as const, rotulo: "Financeiro" }] : []),
+      { id: "comercial", rotulo: "Comercial" },
+      {
+        id: "administrativo",
+        rotulo: contratosAtivo || operacoesAtivo ? "Administrativo" : "Carteira de Imóveis",
+      },
+    ],
+    [contratosAtivo, financeiroAtivo, operacoesAtivo],
+  );
+
+  const [aba, setAba] = useState<AbaDashboard>(() =>
+    financeiroAtivo ? "financeiro" : "comercial",
+  );
+
+  useEffect(() => {
+    if (!abasVisiveis.some((item) => item.id === aba)) {
+      setAba(abasVisiveis[0]?.id ?? "comercial");
+    }
+  }, [aba, abasVisiveis]);
   const [filtro, setFiltro] = useState<FiltroPeriodoIndicadores>({
     periodo: "mes",
     comparar: false,
@@ -53,7 +71,7 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
     setCarregando(true);
     setErro(null);
     try {
-      if (aba === "financeiro") {
+      if (aba === "financeiro" && financeiroAtivo) {
         setFin(await obterIndicadoresFinanceiroApi(filtro));
       } else if (aba === "comercial") {
         setCom(await obterIndicadoresComercialApi(filtro));
@@ -65,7 +83,7 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
     } finally {
       setCarregando(false);
     }
-  }, [aba, ehGestor, filtro]);
+  }, [aba, ehGestor, filtro, financeiroAtivo]);
 
   useEffect(() => {
     void carregar();
@@ -95,7 +113,7 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
       </header>
 
       <BarraAbas
-        abas={ABAS_DASHBOARD}
+        abas={abasVisiveis}
         ativa={aba}
         rotulo="Painéis gerenciais"
         onMudar={setAba}
@@ -219,19 +237,43 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
               titulo="Taxa de ocupação"
               valor={formatarPontosBase(adm.total.taxa_ocupacao_pb)}
             />
-            <CartaoKpi titulo="Contratos ativos" valor={String(adm.total.contratos_ativos)} />
-            <CartaoKpi
-              titulo="Seguros a vencer 30d"
-              valor={String(adm.total.seguros_a_vencer_30d)}
-            />
+            {contratosAtivo ? (
+              <CartaoKpi titulo="Contratos ativos" valor={String(adm.total.contratos_ativos)} />
+            ) : (
+              <CartaoKpi titulo="Imóveis pendentes" valor={String(adm.total.imoveis_pendentes)} />
+            )}
+            {operacoesAtivo ? (
+              <CartaoKpi
+                titulo="Seguros a vencer 30d"
+                valor={String(adm.total.seguros_a_vencer_30d)}
+              />
+            ) : (
+              <CartaoKpi titulo="Pessoas pendentes" valor={String(adm.total.pessoas_pendentes)} />
+            )}
           </div>
 
-          <GraficoCarteiraImoveis total={adm.total} carregando={carregando} />
-
-          <div className="grade-dashboard">
-            <GraficoCargaOperacional total={adm.total} carregando={carregando} />
-            <GraficoCadastrosPendentes total={adm.total} carregando={carregando} />
-          </div>
+          {contratosAtivo || operacoesAtivo ? (
+            <>
+              <GraficoCarteiraImoveis total={adm.total} carregando={carregando} />
+              <div className="grade-dashboard">
+                <GraficoCargaOperacional total={adm.total} carregando={carregando} />
+                <GraficoCadastrosPendentes
+                  total={adm.total}
+                  incluirContratos={contratosAtivo}
+                  carregando={carregando}
+                />
+              </div>
+            </>
+          ) : (
+            <div className="grade-dashboard">
+              <GraficoCarteiraImoveis total={adm.total} carregando={carregando} />
+              <GraficoCadastrosPendentes
+                total={adm.total}
+                incluirContratos={false}
+                carregando={carregando}
+              />
+            </div>
+          )}
         </>
       ) : null}
     </section>

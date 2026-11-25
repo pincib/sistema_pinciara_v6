@@ -146,9 +146,9 @@ test.describe("Cadastros desktop 1280 px", () => {
     await expect(page.getByRole("heading", { name: /AP00101/i })).toBeVisible();
     await expect(page.getByText("Helena Rocha")).toBeVisible();
 
-    // Módulo financeiro desligado -> aba Cobranças exibe aviso Desligado
-    await page.getByRole("tab", { name: /Cobranças/i }).click();
-    await expect(page.getByText(/Módulo financeiro desligado/i)).toBeVisible();
+    // Módulo financeiro desligado -> aba Cobranças não aparece no hub
+    await expect(page.getByRole("tab", { name: /Cobranças/i })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: /Placas/i })).toBeVisible();
 
     const axeClaro = await new AxeBuilder({ page }).analyze();
     expect(

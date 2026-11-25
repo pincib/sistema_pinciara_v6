@@ -74,7 +74,7 @@ describe("Navegação principal, busca global e avisos", () => {
     expect(within(nav).queryByRole("menuitem", { name: "Dashboards" })).not.toBeInTheDocument();
     expect(within(nav).queryByRole("menuitem", { name: "Administração" })).not.toBeInTheDocument();
 
-    // Gestor vê Dashboards e Administração
+    // Gestor com todos os módulos ativos vê Dashboards e Administração
     const sessaoGestor = criarSessaoTeste();
     rerender(
       <MemoryRouter initialEntries={["/"]}>
@@ -88,6 +88,36 @@ describe("Navegação principal, busca global e avisos", () => {
 
     expect(within(nav).getByRole("menuitem", { name: "Dashboards" })).toBeInTheDocument();
     expect(within(nav).getByRole("menuitem", { name: "Administração" })).toBeInTheDocument();
+
+    // Gestor com fin/adm/ajuda desligados não vê Contratos, Financeiro, Operações nem Ajuda
+    const sessaoGestorSemFinAdm = criarSessaoTeste({
+      modulos: [
+        "nucleo",
+        "cadastros",
+        "placas",
+        "comercial",
+        "produtividade",
+        "negocios",
+        "indicadores",
+        "avisos",
+      ],
+    });
+    rerender(
+      <MemoryRouter initialEntries={["/"]}>
+        <ProvedorToast>
+          <ShellApp sessao={sessaoGestorSemFinAdm} maxItensDiretos={12} onLogout={vi.fn()}>
+            <h1>Início</h1>
+          </ShellApp>
+        </ProvedorToast>
+      </MemoryRouter>,
+    );
+
+    expect(within(nav).queryByRole("menuitem", { name: "Contratos" })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole("menuitem", { name: "Financeiro" })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole("menuitem", { name: "Operações" })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole("menuitem", { name: "Ajuda" })).not.toBeInTheDocument();
+    expect(within(nav).getByRole("menuitem", { name: "Comercial" })).toBeInTheDocument();
+    expect(within(nav).getByRole("menuitem", { name: "Dashboards" })).toBeInTheDocument();
   });
 
   it("navega pelo menu via teclado (setas, Home/End, Esc), agrupa excedentes em Mais e renderiza migalhas fora da barra", () => {

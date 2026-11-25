@@ -15,6 +15,7 @@ function respostaJson(dados: unknown, status = 200) {
 
 function sessaoPerfil(
   perfil: "gestor" | "comercial" | "financeiro" | "administrativo",
+  modulosOverride?: string[],
 ): RespostaSessao {
   return {
     usuario: {
@@ -24,7 +25,16 @@ function sessaoPerfil(
       perfil,
       trocar_senha: false,
     },
-    modulos: ["nucleo", "indicadores", "comercial", "financeiro", "avisos", "ajuda"],
+    modulos: modulosOverride ?? [
+      "nucleo",
+      "indicadores",
+      "comercial",
+      "contratos",
+      "financeiro",
+      "operacoes",
+      "avisos",
+      "ajuda",
+    ],
     permissoes: {},
     csrf: "csrf-dash",
   };
@@ -239,5 +249,108 @@ describe("Dashboards e painel inicial", () => {
     expect(await screen.findByText(/Carteira de Imóveis/i)).toBeInTheDocument();
     expect(screen.getByText(/Carga Operacional Aberta/i)).toBeInTheDocument();
     expect(screen.getByText(/Cadastros Pendentes/i)).toBeInTheDocument();
+  });
+
+  it("omite cards e aba Financeiro/Operações quando fin/adm desligados e exibe Página não encontrada em URL direta desligada", async () => {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = typeof input === "string" ? input : input.toString();
+        urls.push(url);
+        if (url.includes("/avisos/contador")) {
+          return respostaJson({ nao_lidos: 0 });
+        }
+        if (url.includes("/indicadores/inicio")) {
+          return respostaJson({
+            perfil: "gestor",
+            series: comMock.series,
+            categorias: comMock.categorias,
+            total: {
+              comercial: comMock.total,
+              administrativo: {
+                ...admMock.total,
+                contratos_ativos: 0,
+                contratos_a_vencer_60d: 0,
+                manutencoes_abertas: 0,
+                manutencoes_recorrentes: 0,
+                vistorias_abertas: 0,
+                seguros_a_vencer_30d: 0,
+              },
+            },
+            atividade_recente: [],
+            periodo: comMock.periodo,
+          });
+        }
+        if (url.includes("/indicadores/comercial")) {
+          return respostaJson(comMock);
+        }
+        if (url.includes("/indicadores/administrativo")) {
+          return respostaJson(admMock);
+        }
+        return respostaJson({ dados: [] });
+      }),
+    );
+
+    const modulosAtivosPadrao = [
+      "nucleo",
+      "cadastros",
+      "comercial",
+      "produtividade",
+      "negocios",
+      "indicadores",
+      "avisos",
+    ];
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={["/"]}>
+        <RotasApp sessaoInicial={sessaoPerfil("gestor", modulosAtivosPadrao)} />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: /Bem-vindo, Maria Gestora/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Recebido no período/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Adimplência financeira/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Previsto x Atrasado/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Imóveis ativos/i)).toBeInTheDocument();
+    expect(screen.getByText(/Funil de Leads por Etapa/i)).toBeInTheDocument();
+    unmount();
+
+    const { unmount: unmountDash } = render(
+      <MemoryRouter initialEntries={["/dashboards"]}>
+        <RotasApp sessaoInicial={sessaoPerfil("gestor", modulosAtivosPadrao)} />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Dashboards" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Financeiro" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Comercial" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Carteira de Imóveis" })).toBeInTheDocument();
+    expect(urls.some((u) => u.includes("/indicadores/financeiro"))).toBe(false);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Carteira de Imóveis" }));
+    expect(await screen.findByText("Cadastros Pendentes")).toBeInTheDocument();
+    expect(screen.queryByText(/Contratos ativos/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Seguros a vencer 30d/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Carga Operacional Aberta/i)).not.toBeInTheDocument();
+    unmountDash();
+
+    for (const rotaDesligada of [
+      "/financeiro",
+      "/contratos",
+      "/operacoes",
+      "/conciliacao",
+      "/ajuda",
+    ]) {
+      const { unmount: u } = render(
+        <MemoryRouter initialEntries={[rotaDesligada]}>
+          <RotasApp sessaoInicial={sessaoPerfil("gestor", modulosAtivosPadrao)} />
+        </MemoryRouter>,
+      );
+      expect(await screen.findByText("Página não encontrada")).toBeInTheDocument();
+      u();
+    }
   });
 });
