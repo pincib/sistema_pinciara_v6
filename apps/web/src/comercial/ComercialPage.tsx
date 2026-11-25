@@ -589,9 +589,15 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
             />
             <CampoForm
               rotulo="Portal de origem"
-              renderControle={({ id }) => (
-                <select id={id} value={novoPortal} onChange={(e) => setNovoPortal(e.target.value)}>
-                  <option value="">Opcional</option>
+              obrigatorio
+              renderControle={({ id, required }) => (
+                <select
+                  id={id}
+                  required={required}
+                  value={novoPortal}
+                  onChange={(e) => setNovoPortal(e.target.value)}
+                >
+                  <option value="">Selecione</option>
                   {portais.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.nome}
@@ -602,13 +608,15 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
             />
             <CampoForm
               rotulo="Imóvel de interesse"
-              renderControle={({ id }) => (
+              obrigatorio
+              renderControle={({ id, required }) => (
                 <select
                   id={id}
+                  required={required}
                   value={novoImovelId}
                   onChange={(e) => setNovoImovelId(e.target.value)}
                 >
-                  <option value="">Opcional</option>
+                  <option value="">Selecione</option>
                   {imoveis.map((i) => (
                     <option key={i.id} value={i.id}>
                       {i.codigo} · {i.logradouro}, {i.numero}
@@ -619,13 +627,15 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
             />
             <CampoForm
               rotulo="Corretor responsável"
-              renderControle={({ id }) => (
+              obrigatorio
+              renderControle={({ id, required }) => (
                 <select
                   id={id}
+                  required={required}
                   value={novoCorretorId}
                   onChange={(e) => setNovoCorretorId(e.target.value)}
                 >
-                  <option value="">Opcional</option>
+                  <option value="">Selecione</option>
                   {corretores.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.codigo} · {c.nome}
