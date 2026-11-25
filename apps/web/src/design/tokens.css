@@ -1,8 +1,51 @@
-/* Tokens do DESIGN §3 (claro como padrão em :root; escuro por sistema ou escolha explícita) */
+/* Tokens do design system (claro como padrão em :root; escuro por sistema ou escolha explícita).
+   Único lugar com cores literais: o CSS de módulo só usa var(--token). */
 :root {
   color-scheme: light dark;
 
-  --bg: #ffffff;
+  /* Escala azul corporativo (estática, usada para derivar os papéis abaixo) */
+  --blue-50: #eef5fd;
+  --blue-100: #d9e8fa;
+  --blue-200: #b3d1f5;
+  --blue-300: #7fb2ec;
+  --blue-400: #4a90e0;
+  --blue-500: #1a76d2;
+  --blue-600: #0466c8;
+  --blue-700: #0353a4;
+  --blue-800: #023e7d;
+  --blue-900: #002855;
+
+  /* Tipografia: Plus Jakarta Sans (geométrica, legível em UI densa; carregada localmente via @fontsource) */
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Escala única de espaçamento (4/8/12/16/24/32) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  /* Camadas */
+  --z-sticky: 10;
+  --z-nav: 40;
+  --z-popover: 55;
+  --z-modal: 70;
+  --z-toast: 80;
+
+  --nav-h: 56px;
+  --nav-w: 248px;
+  --nav-w-recolhida: 68px;
+  --conteudo-max: 1440px;
+  --ctrl-h: 36px;
+
+  --bg: #f5f7fa;
   --surface: #ffffff;
   --surface-2: #eef3f8;
   --border: #d0d3da;
@@ -13,15 +56,20 @@
   --primary: #0466c8;
   --on-primary: #ffffff;
   --primary-hover: #0353a4;
+  --primary-soft: #e3effc;
 
   --accent: #0096c7;
-  --focus: #0096c7;
+  --focus: #0466c8;
 
   --ok: #36701b;
   --warn: #a3480a;
   --danger: #b3261e;
   --on-danger: #ffffff;
   --info: #005f8e;
+  --ok-soft: #e8f4e1;
+  --warn-soft: #fcefe3;
+  --danger-soft: #fbe9e7;
+  --info-soft: #e1f1f9;
 
   --s1: #0466c8;
   --s2: #b26b00;
@@ -37,15 +85,16 @@
 
   --nav-bg: #002855;
   --nav-fg: #ffffff;
-  --nav-muted: #caf0f8;
-  --nav-hover: #004472;
+  --nav-muted: #b9d9f2;
+  --nav-hover: #0a3a70;
   --nav-active: #48cae4;
   --nav-on-active: #001233;
-  --nav-rule: #002855;
+  --nav-rule: #164676;
 
   --overlay: rgba(0, 18, 51, 0.45);
-  --radius: 8px;
-  --nav-h: 52px;
+  --shadow-sm: 0 1px 2px rgba(0, 18, 51, 0.06);
+  --shadow-md: 0 4px 12px rgba(0, 18, 51, 0.1);
+  --shadow-lg: 0 12px 32px rgba(0, 18, 51, 0.18);
 
   accent-color: var(--primary);
   scrollbar-color: var(--muted) var(--surface-2);
@@ -63,13 +112,14 @@
     --surface: #181b20;
     --surface-2: #22262e;
     --border: #2e3440;
-    --border-controle: #525b6c;
+    --border-controle: #6e788c;
     --text: #eef2f7;
     --muted: #a8b2c2;
 
     --primary: #5ea2f2;
     --on-primary: #0f1318;
     --primary-hover: #7bb5f7;
+    --primary-soft: #1c2b42;
 
     --accent: #4aa8d8;
     --focus: #5ea2f2;
@@ -79,6 +129,10 @@
     --danger: #f06e65;
     --on-danger: #121417;
     --info: #5ea2f2;
+    --ok-soft: #1b2b19;
+    --warn-soft: #33241a;
+    --danger-soft: #36201f;
+    --info-soft: #1c2b42;
 
     --s1: #5ea2f2;
     --s2: #e0a040;
@@ -101,6 +155,9 @@
     --nav-rule: #282d36;
 
     --overlay: rgba(8, 10, 14, 0.68);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
   }
 }
 
@@ -111,13 +168,14 @@
   --surface: #181b20;
   --surface-2: #22262e;
   --border: #2e3440;
-  --border-controle: #525b6c;
+  --border-controle: #6e788c;
   --text: #eef2f7;
   --muted: #a8b2c2;
 
   --primary: #5ea2f2;
   --on-primary: #0f1318;
   --primary-hover: #7bb5f7;
+  --primary-soft: #1c2b42;
 
   --accent: #4aa8d8;
   --focus: #5ea2f2;
@@ -127,6 +185,10 @@
   --danger: #f06e65;
   --on-danger: #121417;
   --info: #5ea2f2;
+  --ok-soft: #1b2b19;
+  --warn-soft: #33241a;
+  --danger-soft: #36201f;
+  --info-soft: #1c2b42;
 
   --s1: #5ea2f2;
   --s2: #e0a040;
@@ -149,4 +211,7 @@
   --nav-rule: #282d36;
 
   --overlay: rgba(8, 10, 14, 0.68);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
 }

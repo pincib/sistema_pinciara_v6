@@ -12,7 +12,7 @@ body {
   margin: 0;
   background-color: var(--bg);
   color: var(--text);
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -76,7 +76,7 @@ dialog {
   position: absolute;
   left: -9999px;
   top: 8px;
-  z-index: 60;
+  z-index: var(--z-modal);
   padding: 8px 16px;
   border-radius: var(--radius);
   background: var(--primary);
@@ -87,6 +87,10 @@ dialog {
 
 .skip-link:focus {
   left: 16px;
+}
+
+table {
+  font-variant-numeric: tabular-nums;
 }
 
 .num {
@@ -109,48 +113,49 @@ dialog {
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: var(--z-nav);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--sp-4);
   height: var(--nav-h);
-  padding: 0 24px;
-  background-color: var(--nav-bg);
-  color: var(--nav-fg);
-  border-bottom: 1px solid var(--nav-rule);
+  padding: 0 var(--sp-6);
+  background-color: var(--surface);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
 }
 
 .topbar-marca {
   font-size: 16px;
   font-weight: 700;
-  color: var(--nav-fg);
+  color: var(--text);
   text-decoration: none;
 }
 
 .btn-nav {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--nav-rule);
+  gap: var(--sp-2);
+  height: var(--ctrl-h);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: transparent;
-  color: var(--nav-fg);
+  background: var(--surface);
+  color: var(--text);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  text-decoration: none;
 }
 
 .btn-nav:hover {
-  background-color: var(--nav-hover);
+  background-color: var(--surface-2);
 }
 
 .pagina-container {
-  max-width: 1440px;
+  max-width: var(--conteudo-max);
   margin: 0 auto;
-  padding: 24px;
+  padding: var(--sp-6);
   overflow-x: clip;
 }
 
@@ -158,15 +163,18 @@ dialog {
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  padding: var(--sp-4) var(--sp-6);
   min-width: 0;
   max-width: 100%;
 }
 
 .titulo-pagina {
-  margin: 0 0 8px;
-  font-size: 18px;
-  font-weight: 600;
+  margin: 0 0 var(--sp-2);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
 }
 
 .texto-apoio {

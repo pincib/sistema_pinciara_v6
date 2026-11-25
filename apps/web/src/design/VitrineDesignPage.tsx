@@ -113,6 +113,18 @@ const KANBAN_INICIAL: ColunaKanbanBase<CardKanbanBase>[] = [
   },
 ];
 
+const ESCALA_AZUL = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900];
+const TOKENS_SEMANTICOS = [
+  "primary",
+  "ok",
+  "warn",
+  "danger",
+  "info",
+  "surface",
+  "surface-2",
+  "border",
+];
+
 export function VitrineDesignPage() {
   const { notificar } = useToast();
   const [busca, setBusca] = useState("");
@@ -393,6 +405,20 @@ export function VitrineDesignPage() {
             />
           </FormSecao>
         </FormGrade>
+      </section>
+
+      <section className="cartao" style={{ marginTop: 16 }} aria-labelledby="sec-paleta">
+        <h2 id="sec-paleta" className="form-secao-titulo">
+          Paleta e tokens
+        </h2>
+        <div className="vitrine-paleta">
+          {[...ESCALA_AZUL.map((n) => `blue-${n}`), ...TOKENS_SEMANTICOS].map((token) => (
+            <div key={token} className="vitrine-amostra">
+              <span className="vitrine-cor" style={{ backgroundColor: `var(--${token})` }} />
+              <code>{token}</code>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="cartao" style={{ marginTop: 16 }} aria-label="Gráficos Bklit">
