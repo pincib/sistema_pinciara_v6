@@ -125,6 +125,12 @@ table {
   border-bottom: 1px solid var(--border);
 }
 
+.topbar-logo {
+  display: block;
+  height: 32px;
+  width: auto;
+}
+
 .topbar-marca {
   font-size: var(--fs-lg);
   font-weight: 700;

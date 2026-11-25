@@ -55,16 +55,18 @@
   white-space: nowrap;
 }
 
-.sidebar-marca-sigla {
-  display: inline-grid;
-  place-content: center;
+.sidebar-logo {
+  display: block;
+  height: 30px;
+  width: auto;
+  min-width: 0;
+}
+
+.sidebar-icone {
+  display: none;
   flex: none;
   width: 32px;
   height: 32px;
-  border-radius: var(--radius);
-  background-color: var(--nav-active);
-  color: var(--nav-on-active);
-  font-weight: 800;
 }
 
 .sidebar-toggle {
@@ -567,4 +569,12 @@
   .shell-popover-avisos {
     width: min(380px, calc(100vw - 24px));
   }
+}
+
+.app-shell[data-sidebar="recolhida"] .sidebar-logo {
+  display: none;
+}
+
+.app-shell[data-sidebar="recolhida"] .sidebar-icone {
+  display: block;
 }

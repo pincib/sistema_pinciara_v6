@@ -51,7 +51,7 @@ export function LoginPage({ onAutenticado }: LoginPageProps) {
       </a>
 
       <header className="topbar">
-        <span className="topbar-marca">Plataforma Pinciara v6</span>
+        <img className="topbar-logo" src="/logo.svg" alt="Plataforma Pinciara v6" />
 
         <button type="button" className="btn-nav" onClick={alternar} aria-pressed={ehEscuro}>
           {ehEscuro ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}

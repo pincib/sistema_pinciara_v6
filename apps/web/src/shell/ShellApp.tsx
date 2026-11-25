@@ -227,13 +227,9 @@ export function ShellApp({ sessao, migalhas = [], onLogout, children }: ShellApp
 
       <aside className="sidebar">
         <div className="sidebar-topo">
-          <Link className="sidebar-marca" to="/">
-            <span className="sidebar-marca-sigla" aria-hidden="true">
-              P
-            </span>
-            <span className="sidebar-rotulo" title="Plataforma Pinciara v6">
-              Pinciara v6
-            </span>
+          <Link className="sidebar-marca" to="/" aria-label="Plataforma Pinciara v6">
+            <img className="sidebar-logo" src="/logo.svg" alt="" />
+            <img className="sidebar-icone" src="/icone.svg" alt="" />
           </Link>
           <button
             type="button"
