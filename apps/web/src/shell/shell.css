@@ -57,7 +57,7 @@
 
 .sidebar-logo {
   display: block;
-  height: 30px;
+  height: 22px;
   width: auto;
   min-width: 0;
 }
@@ -65,8 +65,8 @@
 .sidebar-icone {
   display: none;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 22px;
+  height: 22px;
 }
 
 .sidebar-toggle {
