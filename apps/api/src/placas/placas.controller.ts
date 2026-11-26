@@ -16,6 +16,8 @@ import {
 import {
   type AtualizarPlacaInput,
   AtualizarPlacaSchema,
+  type ChaveMinimoPlacaInput,
+  ChaveMinimoPlacaSchema,
   type CriarPlacaInput,
   CriarPlacaSchema,
   type FiltroPlacasInput,
@@ -70,6 +72,16 @@ export class PlacasController {
   ) {
     const dados = await this.placas.salvarMinimos(corpo.itens, atorDe(req));
     return { dados, total: dados.length };
+  }
+
+  @Delete("minimos")
+  @HttpCode(204)
+  @Permite("placas", "gerenciar")
+  async apagarMinimo(
+    @Body(new ZodValidationPipe(ChaveMinimoPlacaSchema)) corpo: ChaveMinimoPlacaInput,
+    @Req() req: RequisicaoAutenticada,
+  ): Promise<void> {
+    await this.placas.apagarMinimo(corpo, atorDe(req));
   }
 
   @Post("minimos/criar-faltantes")

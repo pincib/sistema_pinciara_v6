@@ -29,6 +29,7 @@ import {
   useToast,
 } from "../design/index.js";
 import {
+  apagarMinimoPlacaApi,
   apagarPlacaApi,
   atualizarPlacaApi,
   criarFaltantesPlacasApi,
@@ -92,6 +93,7 @@ export function PlacasPage({
   const [movimentos, setMovimentos] = useState<PlacaMovimentoDto[]>([]);
   const [excluirPlaca, setExcluirPlaca] = useState<PlacaDto | null>(null);
 
+  const [excluirMinimo, setExcluirMinimo] = useState<PlacaMinimoQuadroDto | null>(null);
   const [novoMinMaterial, setNovoMinMaterial] = useState<MaterialPlaca>("lona");
   const [novoMinPretensao, setNovoMinPretensao] = useState<PretensaoPlaca>("ambos");
   const [novoMinAlt, setNovoMinAlt] = useState("100");
@@ -314,6 +316,15 @@ export function PlacasPage({
         atualizado_em: new Date().toISOString(),
       },
     ]);
+  }
+
+  // Editar só preenche o formulário; mudar as dimensões cria outra regra, então exclua a antiga.
+  function editarMinimo(m: PlacaMinimoQuadroDto): void {
+    setNovoMinMaterial(m.material);
+    setNovoMinPretensao(m.pretensao ?? "ambos");
+    setNovoMinAlt(String(m.altura_cm));
+    setNovoMinComp(String(m.comprimento_cm));
+    setNovoMinQtd(String(m.quantidade_minima));
   }
 
   if (carregando) {
@@ -623,6 +634,24 @@ export function PlacasPage({
                 numerica: true,
                 renderizar: (m) => m.quantidade_minima,
               },
+              ...(podeGerenciar
+                ? [
+                    {
+                      chave: "acoes",
+                      titulo: "Ações",
+                      renderizar: (m: PlacaMinimoQuadroDto) => (
+                        <div className="lista-acoes">
+                          <Botao tamanho="sm" onClick={() => editarMinimo(m)}>
+                            Editar
+                          </Botao>
+                          <Botao tamanho="sm" variante="perigo" onClick={() => setExcluirMinimo(m)}>
+                            Excluir
+                          </Botao>
+                        </div>
+                      ),
+                    },
+                  ]
+                : []),
             ]}
           />
         </section>
@@ -821,6 +850,37 @@ export function PlacasPage({
           </ul>
         )}
       </Drawer>
+
+      <ConfirmacaoDialog
+        aberto={Boolean(excluirMinimo)}
+        titulo="Excluir estoque mínimo"
+        mensagem={`Excluir a regra ${excluirMinimo?.material ?? ""} ${excluirMinimo?.altura_cm ?? ""}x${excluirMinimo?.comprimento_cm ?? ""} cm?`}
+        destrutiva
+        onConfirmar={() => {
+          if (!excluirMinimo) {
+            return;
+          }
+          const { material: mat, altura_cm, comprimento_cm, pretensao: pre } = excluirMinimo;
+          setExcluirMinimo(null);
+          void apagarMinimoPlacaApi({
+            material: mat,
+            altura_cm,
+            comprimento_cm,
+            pretensao: pre ?? "ambos",
+          })
+            .then(() => {
+              notificar("sucesso", "Mínimo excluído.");
+              return carregar();
+            })
+            .catch((causa) =>
+              notificar(
+                "erro",
+                causa instanceof ErroApiCliente ? causa.message : "Erro ao excluir mínimo.",
+              ),
+            );
+        }}
+        onCancelar={() => setExcluirMinimo(null)}
+      />
 
       <ConfirmacaoDialog
         aberto={Boolean(excluirPlaca)}

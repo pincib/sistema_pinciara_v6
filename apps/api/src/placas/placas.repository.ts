@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type {
   AtualizarPlacaInput,
+  ChaveMinimoPlacaInput,
   CriarPlacaInput,
   EstadoPlaca,
   FiltroPlacasInput,
@@ -425,6 +426,17 @@ export class PlacasRepository {
         .execute();
     }
     return this.listarMinimos(tx);
+  }
+
+  async apagarMinimo(chave: ChaveMinimoPlacaInput, tx: Transaction<BancoDados>): Promise<boolean> {
+    const r = await tx
+      .deleteFrom("placa_minimos")
+      .where("material", "=", chave.material)
+      .where("altura_cm", "=", chave.altura_cm)
+      .where("comprimento_cm", "=", chave.comprimento_cm)
+      .where("pretensao", "=", chave.pretensao)
+      .executeTakeFirst();
+    return Number(r.numDeletedRows) > 0;
   }
 
   async contarDisponiveisParaMinimo(

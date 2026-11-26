@@ -22,6 +22,7 @@ export const MANIFESTO_PLACAS: ModuleManifest = {
     { metodo: "POST", caminho: "/api/v1/placas", modulo: "placas", acao: "escrever" },
     { metodo: "GET", caminho: "/api/v1/placas/minimos", modulo: "placas", acao: "ler" },
     { metodo: "PUT", caminho: "/api/v1/placas/minimos", modulo: "placas", acao: "gerenciar" },
+    { metodo: "DELETE", caminho: "/api/v1/placas/minimos", modulo: "placas", acao: "gerenciar" },
     {
       metodo: "POST",
       caminho: "/api/v1/placas/minimos/criar-faltantes",

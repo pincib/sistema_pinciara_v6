@@ -1,5 +1,6 @@
 import type {
   AtualizarPlacaInput,
+  ChaveMinimoPlacaInput,
   CriarPlacaInput,
   EstadoPlaca,
   ItemMinimoPlacaInput,
@@ -127,6 +128,10 @@ export async function salvarMinimosPlacasApi(
     corpo: { itens },
   });
   return r.dados ?? [];
+}
+
+export async function apagarMinimoPlacaApi(chave: ChaveMinimoPlacaInput): Promise<void> {
+  await requisitarApi("/placas/minimos", { metodo: "DELETE", corpo: chave });
 }
 
 export async function criarFaltantesPlacasApi(): Promise<{ criadas: PlacaDto[]; total: number }> {

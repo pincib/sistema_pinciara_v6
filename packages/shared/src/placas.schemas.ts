@@ -81,6 +81,9 @@ export const ItemMinimoPlacaSchema = z.object({
   quantidade_minima: z.number().int().min(0, "Quantidade mínima não pode ser negativa").max(5000),
 });
 
+export const ChaveMinimoPlacaSchema = ItemMinimoPlacaSchema.omit({ quantidade_minima: true });
+export type ChaveMinimoPlacaInput = z.infer<typeof ChaveMinimoPlacaSchema>;
+
 export const SalvarMinimosPlacasSchema = z.object({
   itens: z.array(ItemMinimoPlacaSchema).min(1, "Informe ao menos uma configuração de mínimo"),
 });

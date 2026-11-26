@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
   type AtualizarPlacaInput,
+  type ChaveMinimoPlacaInput,
   type CriarPlacaInput,
   DominioErro,
   type FiltroPlacasInput,
@@ -248,6 +249,32 @@ export class PlacasService {
         depois,
       });
       return depois;
+    });
+  }
+
+  async apagarMinimo(chave: ChaveMinimoPlacaInput, ator: AtorAuditoria = {}): Promise<void> {
+    const db = this.repo.exigirBanco();
+    await db.transaction().execute(async (tx) => {
+      const antes = (await this.repo.listarMinimos(tx)).find(
+        (m) =>
+          m.material === chave.material &&
+          m.altura_cm === chave.altura_cm &&
+          m.comprimento_cm === chave.comprimento_cm &&
+          m.pretensao === chave.pretensao,
+      );
+      if (!antes || !(await this.repo.apagarMinimo(chave, tx))) {
+        throw new DominioErro("NAO_ENCONTRADO", "Mínimo não encontrado");
+      }
+      // sem lixeira própria: o "antes" na auditoria permite recriar a regra
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "apagar",
+        entidade: "placa_minimos",
+        entidadeId: null,
+        antes,
+        depois: null,
+      });
     });
   }
 
