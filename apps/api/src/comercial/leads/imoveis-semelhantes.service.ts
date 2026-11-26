@@ -18,6 +18,7 @@ export interface ImovelSugeridoDto {
 
 const LIMITE_CANDIDATOS = 30;
 const LIMITE_SUGESTOES = 5;
+const MODELOS_PADRAO = "poolside/laguna-xs-2.1,minimaxai/minimax-m3.1-flash";
 
 @Injectable()
 export class ImoveisSemelhantesService {
@@ -148,13 +149,29 @@ export class ImoveisSemelhantesService {
     if (!chave) {
       return null;
     }
+    // NVIDIA_MODELO aceita vários modelos separados por vírgula; tenta na ordem até um responder.
+    const modelos = (process.env.NVIDIA_MODELO?.trim() || MODELOS_PADRAO).split(",").map((m) => m.trim()).filter(Boolean);
+    for (const modelo of modelos) {
+      const r = await this.chamarModelo(modelo, chave, contexto, candidatos);
+      if (r) {
+        return r;
+      }
+    }
+    return null;
+  }
+
+  private async chamarModelo(
+    modelo: string,
+    chave: string,
+    contexto: unknown,
+    candidatos: unknown[],
+  ): Promise<Array<{ id: number; motivo: string }> | null> {
     const base = process.env.NVIDIA_API_URL?.trim() || "https://integrate.api.nvidia.com/v1";
-    const modelo = process.env.NVIDIA_MODELO?.trim() || "meta/llama-3.3-70b-instruct";
     try {
       const res = await globalThis.fetch(`${base}/chat/completions`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${chave}` },
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(15_000),
         body: JSON.stringify({
           model: modelo,
           temperature: 0.2,
