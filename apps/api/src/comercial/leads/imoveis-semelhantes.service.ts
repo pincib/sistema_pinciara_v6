@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import { DominioErro } from "@pinciara/shared";
 import { type Kysely, sql } from "kysely";
 import type { BancoDados } from "../../../db/types.js";
@@ -22,6 +22,8 @@ const MODELOS_PADRAO = "poolside/laguna-xs-2.1,minimaxai/minimax-m3.1-flash";
 
 @Injectable()
 export class ImoveisSemelhantesService {
+  private readonly logger = new Logger(ImoveisSemelhantesService.name);
+
   constructor(@Inject(BANCO_KYSELY) private readonly db: Kysely<BancoDados> | null) { }
 
   async sugerir(leadId: number): Promise<{ sugestoes: ImovelSugeridoDto[]; via_ia: boolean }> {
@@ -196,12 +198,14 @@ export class ImoveisSemelhantesService {
         }),
       });
       if (!res.ok) {
+        this.logger.warn(`IA ${modelo}: HTTP ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
         return null;
       }
       const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
       const texto = json.choices?.[0]?.message?.content ?? "";
       const trecho = texto.match(/\[[\s\S]*\]/)?.[0];
       if (!trecho) {
+        this.logger.warn(`IA ${modelo}: resposta sem JSON (content ${texto ? "sem lista" : "vazio"})`);
         return null;
       }
       const lista = JSON.parse(trecho) as unknown;
@@ -213,7 +217,8 @@ export class ImoveisSemelhantesService {
           ? [{ id: x.id, motivo: x.motivo.slice(0, 200) }]
           : [],
       );
-    } catch {
+    } catch (e) {
+      this.logger.warn(`IA ${modelo}: ${e instanceof Error ? e.name + " " + e.message : "erro"}`);
       return null;
     }
   }
