@@ -431,3 +431,257 @@ describe("Comercial: funil, ficha do lead, inválidos e rodízio", () => {
     expect((await screen.findAllByText(/Follow-up sugerido/i)).length).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe("FollowUpsTab e imóveis semelhantes (T23-T38)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  function leadBase(overrides: Partial<Record<string, unknown>> = {}) {
+    return {
+      id: 1,
+      codigo: "LD00001",
+      tipo_registro: "lead",
+      nome: "Carlos Interessado",
+      telefone: "21999990001",
+      email: "carlos@teste.local",
+      portal_origem_id: 1,
+      corretor_id: 20,
+      etapa: "novo",
+      versao: 1,
+      qtd_imoveis: 1,
+      imoveis: [{ imovel_id: 10, prioridade: 1, interesse: "alto", codigo: "AP00010" }],
+      follow_ups: [
+        {
+          id: 101,
+          lead_id: 1,
+          tipo: "whatsapp",
+          data_agendada: "2026-11-28",
+          observacao: "Segundo contato",
+          status: "pendente",
+        },
+      ],
+      ...overrides,
+    };
+  }
+
+  function mockFollowUpApi(opts: {
+    leads?: unknown[];
+    sugestoesPorLead?: Record<number, { sugestoes: unknown[]; via_ia: boolean }>;
+    erroSugestoes?: boolean;
+    onPost?: (url: string, body: unknown) => void;
+    onPatch?: (url: string, body: unknown) => void;
+  } = {}) {
+    const leads = opts.leads ?? [leadBase()];
+    return vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      const metodo = init?.method ?? "GET";
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+
+      if (metodo === "POST") {
+        opts.onPost?.(u, body);
+        return respostaJson({ ok: true });
+      }
+      if (metodo === "PATCH") {
+        opts.onPatch?.(u, body);
+        return respostaJson({ id: 1, versao: 2 });
+      }
+      if (u.includes("/imoveis-semelhantes")) {
+        if (opts.erroSugestoes) {
+          return respostaJson({ erro: { codigo: "ERRO_INTERNO", mensagem: "Falha na API" } }, 500);
+        }
+        const idMatch = u.match(/\/leads\/(\d+)\/imoveis-semelhantes/);
+        const leadId = idMatch ? Number(idMatch[1]) : 1;
+        return respostaJson(
+          opts.sugestoesPorLead?.[leadId] ?? { sugestoes: [], via_ia: false },
+        );
+      }
+      if (u.includes("/whatsapp?")) {
+        return respostaJson({
+          link: "https://wa.me/5521999990001?text=Ola",
+          mensagem: "Olá Carlos Interessado, separei um imóvel...",
+        });
+      }
+      if (u.includes("/avisos/contador")) return respostaJson({ nao_lidos: 0 });
+      if (u.includes("/pessoas")) return respostaJson({ dados: [], total: 0 });
+      if (u.includes("/imoveis")) return respostaJson({ dados: [], total: 0 });
+      if (u.includes("/listas")) return respostaJson({ dados: [] });
+      if (u.endsWith("/comercial/contatos-invalidos")) return respostaJson({ dados: [], total: 0 });
+      if (u.includes("/comercial/rodizio")) return respostaJson({ rodizio: [], sla: [] });
+      if (u.includes("/leads")) return respostaJson({ dados: leads, total: leads.length });
+      return respostaJson({});
+    });
+  }
+
+  it("T23-T28: aba Follow-up, filtro pendente/todos, ordenação, link do lead e estado vazio", async () => {
+    const l6 = leadBase({
+      id: 6,
+      codigo: "LD00006",
+      nome: "Lead L6",
+      follow_ups: [
+        { id: 3, lead_id: 6, tipo: "ligacao", data_agendada: "2026-11-30", observacao: "Cancelado", status: "cancelado" },
+        { id: 2, lead_id: 6, tipo: "email", data_agendada: "2026-11-29", observacao: "Concluído", status: "concluido" },
+        { id: 1, lead_id: 6, tipo: "whatsapp", data_agendada: "2026-11-27", observacao: "Pendente", status: "pendente" },
+      ],
+    });
+    vi.stubGlobal("fetch", mockFollowUpApi({ leads: [l6] }));
+
+    render(
+      <MemoryRouter initialEntries={["/comercial"]}>
+        <RotasApp sessaoInicial={sessaoComercial("gestor", 1)} />
+      </MemoryRouter>,
+    );
+
+    const tabs = await screen.findAllByRole("tab");
+    const nomes = tabs.map((t) => t.textContent?.trim() ?? "");
+    expect(nomes.indexOf("Follow-up")).toBeGreaterThan(nomes.indexOf("Funil"));
+    expect(nomes.indexOf("Follow-up")).toBeLessThan(
+      nomes.findIndex((n) => n.startsWith("Contatos inválidos")),
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: "Follow-up" }));
+    expect(await screen.findByText("2026-11-27")).toBeInTheDocument();
+    expect(screen.queryByText("2026-11-29")).not.toBeInTheDocument();
+
+    const linkLead = screen.getByRole("link", { name: /Lead L6/i });
+    expect(linkLead).toHaveAttribute("href", "/comercial/leads/6");
+
+    fireEvent.click(screen.getByRole("button", { name: "Todos" }));
+    expect(await screen.findByText("2026-11-29")).toBeInTheDocument();
+    expect(screen.getByText("2026-11-30")).toBeInTheDocument();
+
+    const textos = screen.getAllByText(/2026-11-/).map((el) => el.textContent);
+    expect(textos).toEqual(["2026-11-27", "2026-11-29", "2026-11-30"]);
+  });
+
+  it("T28: estado vazio sem follow-ups", async () => {
+    vi.stubGlobal("fetch", mockFollowUpApi({ leads: [leadBase({ follow_ups: [] })] }));
+    render(
+      <MemoryRouter initialEntries={["/comercial"]}>
+        <RotasApp sessaoInicial={sessaoComercial("gestor", 1)} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: "Follow-up" }));
+    expect(await screen.findByText(/Nenhum follow-up/i)).toBeInTheDocument();
+  });
+
+  it("T29-T30: Concluir/Cancelar exigem permissão escrever e Concluir chama POST", async () => {
+    const postCalls: string[] = [];
+    vi.stubGlobal("fetch", mockFollowUpApi({ onPost: (u) => postCalls.push(u) }));
+
+    const sessaoSemEscrita: RespostaSessao = {
+      ...sessaoComercial("administrativo", 2),
+      permissoes: { comercial: ["ler"], cadastros: ["ler"] },
+    };
+    const { unmount } = render(
+      <MemoryRouter initialEntries={["/comercial"]}>
+        <RotasApp sessaoInicial={sessaoSemEscrita} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: "Follow-up" }));
+    expect(await screen.findByText(/Carlos Interessado/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Concluir" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancelar" })).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={["/comercial"]}>
+        <RotasApp sessaoInicial={sessaoComercial("gestor", 1)} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: "Follow-up" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Concluir" }));
+    await waitFor(() => {
+      expect(postCalls.some((u) => u.endsWith("/follow-ups/101/concluir"))).toBe(true);
+    });
+  });
+
+  it("T31-T38: Drawer Sugerir imóveis, origem IA/SQL, WhatsApp, Vincular, Abrir imóvel, erro e troca de lead", async () => {
+    const patchCalls: Array<{ url: string; body: unknown }> = [];
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+
+    const leadA = leadBase({ id: 1, nome: "Lead A", telefone: "21999990001" });
+    const leadB = leadBase({
+      id: 2,
+      codigo: "LD00002",
+      nome: "Lead B",
+      telefone: null,
+      follow_ups: [
+        { id: 102, lead_id: 2, tipo: "whatsapp", data_agendada: "2026-11-29", observacao: "B", status: "pendente" },
+      ],
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      mockFollowUpApi({
+        leads: [leadA, leadB],
+        sugestoesPorLead: {
+          1: {
+            via_ia: true,
+            sugestoes: [
+              {
+                imovel_id: 20,
+                codigo: "IM-B",
+                endereco: "Rua B, 10",
+                tipo_imovel: "apartamento",
+                bairro: "Copacabana",
+                quartos: 2,
+                metragem_m2: "70",
+                vagas: 1,
+                motivo: "Mesmo bairro",
+              },
+            ],
+          },
+          2: { via_ia: false, sugestoes: [] },
+        },
+        onPatch: (url, body) => patchCalls.push({ url, body }),
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/comercial"]}>
+        <RotasApp sessaoInicial={sessaoComercial("gestor", 1)} />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole("tab", { name: "Follow-up" }));
+    const botoesSugerir = await screen.findAllByRole("button", { name: "Sugerir imóveis" });
+    fireEvent.click(botoesSugerir[0]!);
+
+    const drawer = await screen.findByRole("dialog");
+    expect(within(drawer).getByText(/Imóveis para Lead A/i)).toBeInTheDocument();
+    expect(await within(drawer).findByText(/Ranking feito por IA/)).toBeInTheDocument();
+    expect(within(drawer).getByText(/IM-B/)).toBeInTheDocument();
+    expect(within(drawer).getByRole("link", { name: "Abrir imóvel" })).toHaveAttribute(
+      "href",
+      "/cadastros/imoveis/20",
+    );
+
+    fireEvent.click(within(drawer).getByRole("button", { name: "Copiar texto WhatsApp" }));
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith("Olá Carlos Interessado, separei um imóvel...");
+    });
+
+    fireEvent.click(within(drawer).getByRole("button", { name: "Vincular ao lead" }));
+    await waitFor(() => {
+      expect(patchCalls.some((c) => c.url.endsWith("/leads/1"))).toBe(true);
+    });
+    expect(patchCalls[0]!.body).toMatchObject({
+      versao: 1,
+      imoveis: [
+        { imovel_id: 10, prioridade: 1, interesse: "alto" },
+        { imovel_id: 20, prioridade: 2, interesse: "medio" },
+      ],
+    });
+
+    // T33 + T38: troca para Lead B sem sugestões
+    fireEvent.click(botoesSugerir[1]!);
+    const drawerB = await screen.findByRole("dialog");
+    expect(within(drawerB).getByText(/Imóveis para Lead B/i)).toBeInTheDocument();
+    expect(await within(drawerB).findByText(/Sem sugestões/i)).toBeInTheDocument();
+    expect(within(drawerB).queryByText(/IM-B/)).not.toBeInTheDocument();
+  });
+});

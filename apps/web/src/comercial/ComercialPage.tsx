@@ -50,6 +50,7 @@ import {
   processarSlaApi,
   reativarLeadApi,
 } from "./comercialApi.js";
+import { FollowUpsTab } from "./FollowUpsTab.js";
 
 const ROTULO_ETAPA: Record<EtapaFunil, string> = {
   novo: "Novo",
@@ -70,7 +71,9 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
   const podeEscrever = temPermissaoSessao(sessao, "comercial", "escrever");
   const podeGerenciar = temPermissaoSessao(sessao, "comercial", "gerenciar");
 
-  const [aba, setAba] = useState<"funil" | "invalidos" | "rodizio" | "modelo">("funil");
+  const [aba, setAba] = useState<"funil" | "followup" | "invalidos" | "rodizio" | "modelo">(
+    "funil",
+  );
   const [leads, setLeads] = useState<LeadDto[]>([]);
   const [corretores, setCorretores] = useState<PessoaDto[]>([]);
   const [imoveis, setImoveis] = useState<ImovelDto[]>([]);
@@ -339,6 +342,15 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
         <button
           type="button"
           role="tab"
+          aria-selected={aba === "followup"}
+          className={aba === "followup" ? "tab-btn tab-btn-ativa" : "tab-btn"}
+          onClick={() => setAba("followup")}
+        >
+          Follow-up
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={aba === "invalidos"}
           className={aba === "invalidos" ? "tab-btn tab-btn-ativa" : "tab-btn"}
           onClick={() => setAba("invalidos")}
@@ -369,6 +381,8 @@ export function ComercialPage({ sessao }: { sessao: RespostaSessao }) {
         <EstadoTela estado="carregando" titulo="Carregando Comercial..." />
       ) : erro ? (
         <EstadoTela estado="erro" mensagem={erro} onTentarNovamente={() => void carregar()} />
+      ) : aba === "followup" ? (
+        <FollowUpsTab leads={leads} podeEscrever={podeEscrever} aoAlterar={carregar} />
       ) : aba === "funil" ? (
         <KanbanDnd
           ariaLabel="Funil de leads"

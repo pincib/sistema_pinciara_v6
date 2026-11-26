@@ -85,6 +85,12 @@ export const MANIFESTO_COMERCIAL: ModuleManifest = {
     },
     {
       metodo: "GET",
+      caminho: "/api/v1/leads/:id/imoveis-semelhantes",
+      modulo: "comercial",
+      acao: "ler",
+    },
+    {
+      metodo: "GET",
       caminho: "/api/v1/leads/:id/whatsapp",
       modulo: "comercial",
       acao: "ler",

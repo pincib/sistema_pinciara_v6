@@ -47,6 +47,7 @@ import type { RequisicaoAutenticada } from "../../nucleo/auth/sessao.guard.js";
 import { Modulo, Permite } from "../../nucleo/modulos.registry.js";
 import { ZodValidationPipe } from "../../shared-kernel/zod-validacao.pipe.js";
 import { atorComercialDe } from "../lead.policy.js";
+import { ImoveisSemelhantesService } from "./imoveis-semelhantes.service.js";
 import { LeadsService } from "./leads.service.js";
 
 function atorDe(req: RequisicaoAutenticada) {
@@ -56,7 +57,10 @@ function atorDe(req: RequisicaoAutenticada) {
 @Modulo("comercial")
 @Controller("leads")
 export class LeadsController {
-  constructor(@Inject(LeadsService) private readonly leads: LeadsService) {}
+  constructor(
+    @Inject(LeadsService) private readonly leads: LeadsService,
+    @Inject(ImoveisSemelhantesService) private readonly semelhantes: ImoveisSemelhantesService,
+  ) {}
 
   @Get()
   @Permite("comercial", "ler")
@@ -192,6 +196,13 @@ export class LeadsController {
     @Req() req: RequisicaoAutenticada,
   ) {
     return this.leads.promover(id, corpo, atorDe(req));
+  }
+
+  @Get(":id/imoveis-semelhantes")
+  @Permite("comercial", "ler")
+  @Header("Cache-Control", "no-store")
+  async imoveisSemelhantes(@Param("id", ParseIntPipe) id: number) {
+    return this.semelhantes.sugerir(id);
   }
 
   @Get(":id/whatsapp")

@@ -311,8 +311,32 @@ export function reatribuirLeadApi(
   return requisitarApi<LeadDto>(`/leads/${id}/reatribuir`, { metodo: "POST", corpo: dados });
 }
 
-export function gerarWhatsappLeadApi(id: number, params?: { ddd?: string; ddi?: string }) {
+export interface ImovelSugeridoDto {
+  imovel_id: number;
+  codigo: string;
+  endereco: string;
+  tipo_imovel: string;
+  bairro: string | null;
+  quartos: number | null;
+  metragem_m2: string | null;
+  vagas: number;
+  motivo: string;
+}
+
+export function sugerirImoveisSemelhantesApi(leadId: number) {
+  return requisitarApi<{ sugestoes: ImovelSugeridoDto[]; via_ia: boolean }>(
+    `/leads/${leadId}/imoveis-semelhantes`,
+  );
+}
+
+export function gerarWhatsappLeadApi(
+  id: number,
+  params?: { ddd?: string; ddi?: string; texto?: string },
+) {
   const sp = new URLSearchParams();
+  if (params?.texto) {
+    sp.set("texto", params.texto);
+  }
   if (params?.ddd) {
     sp.set("ddd", params.ddd);
   }
