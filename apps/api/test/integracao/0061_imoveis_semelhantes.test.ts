@@ -189,8 +189,8 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
     const imD = await inserirImovel(propId, { codigo: "IM-D", locado: true });
     await inserirImovel(propId, { codigo: "IM-E", deletado: true });
     await inserirImovel(propId, { codigo: "IM-F", ativo: false });
-    await inserirImovel(propId, { codigo: "IM-G", tipo_imovel: "casa" });
-    await inserirImovel(propId, { codigo: "IM-H", cidade: "Niterói", bairro: "Icaraí" });
+    const imG = await inserirImovel(propId, { codigo: "IM-G", tipo_imovel: "casa" });
+    const imH = await inserirImovel(propId, { codigo: "IM-H", cidade: "Niterói", bairro: "Icaraí" });
     await inserirImovel(propId, { codigo: "IM-I", pretensao: "locacao" });
     const imJ = await inserirImovel(propId, { codigo: "IM-J", bairro: null });
 
@@ -223,8 +223,10 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
     expect(t1.body.via_ia).toBe(false);
     const idsT1 = (t1.body.sugestoes as Array<{ imovel_id: number }>).map((s) => s.imovel_id);
     expect(idsT1[0]).toBe(imB);
-    expect(idsT1).toEqual(expect.arrayContaining([imB, imC, imJ]));
-    expect(idsT1).toHaveLength(3);
+    // outro tipo (imG) e outra cidade (imH) entram; ordem: bairro > cidade > tipo
+    expect(idsT1).toEqual(expect.arrayContaining([imB, imC, imJ, imG, imH]));
+    expect(idsT1).toHaveLength(5);
+    expect(idsT1[4]).toBe(imH);
 
     // T3: não repete interesse (L3 tem imA e imB)
     const t3 = await ag.get(`/api/v1/leads/${l3}/imoveis-semelhantes`).expect(200);
@@ -333,7 +335,7 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
     await request(app.getHttpServer()).get(`/api/v1/leads/${l1}/imoveis-semelhantes`).expect(401);
 
     // T7: sem candidatos -> NVIDIA não é chamada
-    await db.updateTable("imoveis").set({ deletado_em: new Date() }).where("id", "in", [imB, imC, imJ]).execute();
+    await db.updateTable("imoveis").set({ deletado_em: new Date() }).where("id", "in", [imB, imC, imJ, imG, imH]).execute();
     fetchMock.mockClear();
     const t7 = await ag.get(`/api/v1/leads/${l1}/imoveis-semelhantes`).expect(200);
     expect(t7.body).toEqual({ sugestoes: [], via_ia: false });
