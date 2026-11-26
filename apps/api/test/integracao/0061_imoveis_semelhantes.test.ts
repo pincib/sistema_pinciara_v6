@@ -333,7 +333,7 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
     await request(app.getHttpServer()).get(`/api/v1/leads/${l1}/imoveis-semelhantes`).expect(401);
 
     // T7: sem candidatos -> NVIDIA não é chamada
-    await db.deleteFrom("imoveis").where("id", "in", [imB, imC, imJ]).execute();
+    await db.updateTable("imoveis").set({ deletado_em: new Date() }).where("id", "in", [imB, imC, imJ]).execute();
     fetchMock.mockClear();
     const t7 = await ag.get(`/api/v1/leads/${l1}/imoveis-semelhantes`).expect(200);
     expect(t7.body).toEqual({ sugestoes: [], via_ia: false });
