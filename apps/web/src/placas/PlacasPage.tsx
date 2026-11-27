@@ -246,8 +246,12 @@ export function PlacasPage({
     setHistoricoPlaca(p);
     try {
       setMovimentos(await listarMovimentosPlacaApi(p.id));
-    } catch {
+    } catch (causa) {
       setMovimentos([]);
+      notificar(
+        "erro",
+        causa instanceof ErroApiCliente ? causa.message : "Erro ao carregar histórico da placa.",
+      );
     }
   }
 

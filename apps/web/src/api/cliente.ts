@@ -132,6 +132,9 @@ export async function baixarArquivoApi(
   opcoes: OpcoesRequisicaoApi = {},
 ): Promise<void> {
   const cabecalhos = new Headers(opcoes.cabecalhos);
+  if (opcoes.corpo !== undefined && !cabecalhos.has("Content-Type")) {
+    cabecalhos.set("Content-Type", "application/json");
+  }
   if (tokenCsrfEmMemoria && !cabecalhos.has("X-CSRF-Token")) {
     cabecalhos.set("X-CSRF-Token", tokenCsrfEmMemoria);
   }
@@ -139,6 +142,7 @@ export async function baixarArquivoApi(
     method: opcoes.metodo ?? "GET",
     credentials: "include",
     headers: cabecalhos,
+    ...(opcoes.corpo !== undefined ? { body: JSON.stringify(opcoes.corpo) } : {}),
     ...(opcoes.signal !== undefined ? { signal: opcoes.signal } : {}),
   });
 
@@ -173,7 +177,7 @@ export async function baixarArquivoApi(
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(objUrl);
+  setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
 }
 
 export interface RespostaSessao {

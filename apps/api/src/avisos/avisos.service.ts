@@ -446,11 +446,13 @@ export class AvisosService {
       }
 
       let inseridos = 0;
-      if (candidatos.length > 0) {
+      const TAMANHO_LOTE = 500;
+      for (let i = 0; i < candidatos.length; i += TAMANHO_LOTE) {
+        const lote = candidatos.slice(i, i + TAMANHO_LOTE);
         const res = await db
           .insertInto("avisos")
           .values(
-            candidatos.map((c) => ({
+            lote.map((c) => ({
               usuario_id: c.usuario_id,
               tipo: c.tipo,
               mensagem: c.mensagem,
@@ -462,7 +464,7 @@ export class AvisosService {
           .onConflict((oc) => oc.columns(["usuario_id", "origem_chave"]).doNothing())
           .returning("id")
           .execute();
-        inseridos = res.length;
+        inseridos += res.length;
       }
 
       const resultado = { candidatos: candidatos.length, inseridos };

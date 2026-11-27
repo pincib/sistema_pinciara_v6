@@ -16,9 +16,31 @@ export class JobsController {
   @Get("executar-diario")
   @SomenteCron()
   async executarDiario() {
-    const cicloBimestral = await this.atualizacaoBimestral.executarJobCron();
-    const alertasVencimento = await this.avisos.gerarAlertasVencimentoCron();
-    return { ok: true, cicloBimestral, alertasVencimento };
+    const [resCiclo, resAlertas] = await Promise.allSettled([
+      this.atualizacaoBimestral.executarJobCron(),
+      this.avisos.gerarAlertasVencimentoCron(),
+    ]);
+    const cicloBimestral =
+      resCiclo.status === "fulfilled"
+        ? resCiclo.value
+        : {
+            erro:
+              resCiclo.reason instanceof Error ? resCiclo.reason.message : "Erro ao executar job",
+          };
+    const alertasVencimento =
+      resAlertas.status === "fulfilled"
+        ? resAlertas.value
+        : {
+            erro:
+              resAlertas.reason instanceof Error
+                ? resAlertas.reason.message
+                : "Erro ao executar job",
+          };
+    return {
+      ok: resCiclo.status === "fulfilled" && resAlertas.status === "fulfilled",
+      cicloBimestral,
+      alertasVencimento,
+    };
   }
 
   @Post("ciclo-bimestral")
