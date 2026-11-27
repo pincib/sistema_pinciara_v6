@@ -282,9 +282,9 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
           {historico.length > 0 ? (
             <ul style={{ marginTop: 10 }}>
               {historico.map((h) => (
-                <li key={`${h.codigo_anterior}-${h.criado_em}`}>
-                  Código anterior registrado: <strong>{h.codigo_anterior}</strong> (
-                  {formatarDataHoraPtBr(h.criado_em)})
+                <li key={`${h.codigo}-${h.substituido_em}`}>
+                  Código anterior registrado: <strong>{h.codigo}</strong> (
+                  {formatarDataHoraPtBr(h.substituido_em)})
                 </li>
               ))}
             </ul>

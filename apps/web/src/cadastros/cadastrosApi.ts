@@ -153,8 +153,7 @@ export interface ItemFilaPendenteDto {
 
 export interface ErroLinhaImportacaoDto {
   linha: number;
-  campo: string;
-  mensagem: string;
+  erros: Record<string, string>;
 }
 
 export interface LoteImportacaoDto {
@@ -259,8 +258,8 @@ export async function concluirImovelApi(id: number, versao: number): Promise<Imo
 
 export async function listarHistoricoCodigoImovelApi(
   id: number,
-): Promise<Array<{ codigo_anterior: string; criado_em: string }>> {
-  const r = await requisitarApi<{ dados: Array<{ codigo_anterior: string; criado_em: string }> }>(
+): Promise<Array<{ codigo: string; substituido_em: string }>> {
+  const r = await requisitarApi<{ dados: Array<{ codigo: string; substituido_em: string }> }>(
     `/imoveis/${id}/historico-codigo`,
   );
   return r.dados ?? [];
@@ -349,9 +348,9 @@ export async function avaliarPrestadorApi(
 
 export async function listarLinhaTempoPessoaApi(
   id: number,
-): Promise<Array<{ id: number; tipo: string; descricao: string; criado_em: string }>> {
+): Promise<Array<{ tipo: string; titulo: string; data: string; referencia_id?: number }>> {
   const r = await requisitarApi<{
-    dados: Array<{ id: number; tipo: string; descricao: string; criado_em: string }>;
+    dados: Array<{ tipo: string; titulo: string; data: string; referencia_id?: number }>;
   }>(`/pessoas/${id}/linha-do-tempo`);
   return r.dados ?? [];
 }
@@ -410,13 +409,15 @@ export async function gravarLoteImportacaoApi(uuid: string): Promise<{
   uuid: string;
   status: string;
   total_linhas: number;
-  gravados: number;
+  criados: number;
   itens: Array<{ entidade: EntidadeImportacao; entidade_id: number; codigo?: string | null }>;
 }> {
   return requisitarApi(`/importacoes/${uuid}/gravar`, { metodo: "POST" });
 }
 
-export async function desfazerLoteImportacaoApi(uuid: string): Promise<LoteImportacaoDto> {
+export async function desfazerLoteImportacaoApi(
+  uuid: string,
+): Promise<{ uuid: string; status: StatusLoteImportacao; removidos: number }> {
   return requisitarApi(`/importacoes/${uuid}/desfazer`, { metodo: "POST" });
 }
 

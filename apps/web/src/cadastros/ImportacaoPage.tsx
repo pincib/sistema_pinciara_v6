@@ -120,8 +120,8 @@ export function ImportacaoPage({ sessao }: { sessao: RespostaSessao }) {
     }
     try {
       const res = await gravarLoteImportacaoApi(lote.uuid);
-      setGravado({ gravados: res.gravados, itens: res.itens });
-      notificar("sucesso", `${res.gravados} registro(s) importado(s).`);
+      setGravado({ gravados: res.criados, itens: res.itens });
+      notificar("sucesso", `${res.criados} registro(s) importado(s).`);
     } catch (causa) {
       notificar("erro", causa instanceof ErroApiCliente ? causa.message : "Erro ao gravar lote.");
     }
@@ -133,7 +133,7 @@ export function ImportacaoPage({ sessao }: { sessao: RespostaSessao }) {
     }
     try {
       const res = await desfazerLoteImportacaoApi(lote.uuid);
-      setLote(res);
+      setLote((prev) => (prev ? { ...prev, status: res.status } : prev));
       setGravado(null);
       notificar("sucesso", "Importação desfeita com sucesso.");
     } catch (causa) {
@@ -268,7 +268,13 @@ export function ImportacaoPage({ sessao }: { sessao: RespostaSessao }) {
           {validacao.erros.length > 0 ? (
             <TabelaDados
               legenda="Erros encontrados na validação"
-              linhas={validacao.erros}
+              linhas={validacao.erros.flatMap((e) =>
+                Object.entries(e.erros).map(([campo, mensagem]) => ({
+                  linha: e.linha,
+                  campo,
+                  mensagem,
+                })),
+              )}
               obterId={(e) => `${e.linha}-${e.campo}`}
               colunas={[
                 { chave: "linha", titulo: "Linha", numerica: true, renderizar: (e) => e.linha },

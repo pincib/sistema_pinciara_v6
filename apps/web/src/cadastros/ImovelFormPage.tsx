@@ -276,6 +276,15 @@ export function ImovelFormPage() {
         iptu_inscricao: iptu.trim() || null,
         funesbom_inscricao: funesbom.trim() || null,
         observacoes: observacoes.trim() || null,
+        detalhes: {
+          metragem_m2: metragem.trim()
+            ? Number.parseInt(metragem.split(/[.,]/)[0] || "0", 10)
+            : null,
+          quartos: quartos ? Number.parseInt(quartos, 10) : null,
+          banheiros: banheiros ? Number.parseInt(banheiros, 10) : null,
+          vagas_cobertas: Number.parseInt(vagasCobertas || "0", 10) || 0,
+          vagas_descobertas: 0,
+        },
       });
       notificar("sucesso", "Imóvel atualizado.");
       navigate(`/cadastros/imoveis/${id}`);

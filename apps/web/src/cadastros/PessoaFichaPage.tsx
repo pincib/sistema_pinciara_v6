@@ -600,10 +600,9 @@ export function PessoaFichaPage({ sessao }: { sessao: RespostaSessao }) {
               <p className="texto-apoio">Sem eventos registrados até o momento.</p>
             ) : (
               <ul>
-                {timeline.map((ev) => (
-                  <li key={ev.id}>
-                    <strong>{ev.tipo}:</strong> {ev.descricao} ({formatarDataHoraPtBr(ev.criado_em)}
-                    )
+                {timeline.map((ev, idx) => (
+                  <li key={`${ev.tipo}-${ev.data}-${idx}`}>
+                    <strong>{ev.tipo}:</strong> {ev.titulo} ({formatarDataHoraPtBr(ev.data)})
                   </li>
                 ))}
               </ul>

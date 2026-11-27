@@ -72,7 +72,7 @@ describe("Cadastros: imóveis, pessoas, edifícios, importação e pendentes", (
         return respostaJson({ dados: [], total: 0 });
       }
       if (u.endsWith("/imoveis/10/historico-codigo")) {
-        return respostaJson({ dados: [{ codigo_anterior: "OLD-10", criado_em: "2026-01-01" }] });
+        return respostaJson({ dados: [{ codigo: "OLD-10", substituido_em: "2026-01-01" }] });
       }
       if (u.endsWith("/imoveis/10")) {
         return respostaJson({
@@ -335,7 +335,7 @@ describe("Cadastros: imóveis, pessoas, edifícios, importação e pendentes", (
           uuid: "11111111-1111-4111-8111-111111111111",
           status: "gravado",
           total_linhas: 1,
-          gravados: 1,
+          criados: 1,
           itens: [{ entidade: "pessoa", entidade_id: 88, codigo: "PO00088" }],
         });
       }
