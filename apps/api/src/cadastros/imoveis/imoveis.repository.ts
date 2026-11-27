@@ -89,105 +89,147 @@ export class ImoveisRepository {
     return this.db;
   }
 
+  private async carregarImoveisPorIds(
+    executor: Kysely<BancoDados> | Transaction<BancoDados>,
+    ids: number[],
+    opcoes: { incluirDeletado?: boolean; omitirVagasZero?: boolean } = {},
+  ): Promise<ImovelDto[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    let q = executor.selectFrom("imoveis").selectAll().where("id", "in", ids);
+    if (!opcoes.incluirDeletado) {
+      q = q.where("deletado_em", "is", null);
+    }
+    const bases = await q.execute();
+    if (bases.length === 0) {
+      return [];
+    }
+
+    const [detRows, pisosRows, historicoRows, proprietariosRows] = await Promise.all([
+      executor.selectFrom("imovel_detalhes").selectAll().where("imovel_id", "in", ids).execute(),
+      executor
+        .selectFrom("imovel_pisos")
+        .select(["imovel_id", "tipo_piso_id"])
+        .where("imovel_id", "in", ids)
+        .orderBy("tipo_piso_id", "asc")
+        .execute(),
+      executor
+        .selectFrom("imoveis_codigos_historico")
+        .select(["imovel_id", "codigo"])
+        .where("imovel_id", "in", ids)
+        .orderBy("substituido_em", "desc")
+        .execute(),
+      executor
+        .selectFrom("imovel_proprietarios as ip")
+        .innerJoin("pessoas as p", "p.id", "ip.pessoa_id")
+        .select(["ip.imovel_id", "ip.pessoa_id", "p.codigo", "p.nome", "ip.cota_pb", "ip.ativo"])
+        .where("ip.imovel_id", "in", ids)
+        .where("ip.ativo", "=", true)
+        .orderBy("ip.cota_pb", "desc")
+        .orderBy("ip.pessoa_id", "asc")
+        .execute(),
+    ]);
+
+    const detPorImovel = new Map(detRows.map((d) => [d.imovel_id, d]));
+    const pisosPorImovel = new Map<number, number[]>();
+    for (const p of pisosRows) {
+      const lista = pisosPorImovel.get(p.imovel_id) ?? [];
+      lista.push(p.tipo_piso_id);
+      pisosPorImovel.set(p.imovel_id, lista);
+    }
+    const histPorImovel = new Map<number, string[]>();
+    for (const h of historicoRows) {
+      const lista = histPorImovel.get(h.imovel_id) ?? [];
+      lista.push(h.codigo);
+      histPorImovel.set(h.imovel_id, lista);
+    }
+    const propPorImovel = new Map<
+      number,
+      Array<{ pessoa_id: number; codigo: string; nome: string; cota_pb: number; ativo: boolean }>
+    >();
+    for (const pr of proprietariosRows) {
+      const lista = propPorImovel.get(pr.imovel_id) ?? [];
+      lista.push({
+        pessoa_id: pr.pessoa_id,
+        codigo: pr.codigo,
+        nome: pr.nome,
+        cota_pb: pr.cota_pb,
+        ativo: pr.ativo,
+      });
+      propPorImovel.set(pr.imovel_id, lista);
+    }
+
+    const omitirZeros = opcoes.omitirVagasZero === true;
+    const dtoPorId = new Map<number, ImovelDto>();
+    for (const base of bases) {
+      const det = detPorImovel.get(base.id);
+      const vagasCobertas = det?.vagas_cobertas ?? 0;
+      const vagasDescobertas = det?.vagas_descobertas ?? 0;
+
+      const detalhes: ImovelDetalhesDto = {
+        metragem_m2: det?.metragem_m2 ?? null,
+        salas: det?.salas ?? null,
+        quartos: det?.quartos ?? null,
+        banheiros: det?.banheiros ?? null,
+        lavabos: det?.lavabos ?? null,
+        ...(!omitirZeros || vagasCobertas > 0 ? { vagas_cobertas: vagasCobertas } : {}),
+        ...(!omitirZeros || vagasDescobertas > 0 ? { vagas_descobertas: vagasDescobertas } : {}),
+        infraestrutura: asBoolMap(det?.infraestrutura),
+        servicos: asBoolMap(det?.servicos),
+        lazer: asBoolMap(det?.lazer),
+        social: asBoolMap(det?.social),
+        intima: asBoolMap(det?.intima),
+      };
+
+      dtoPorId.set(base.id, {
+        id: base.id,
+        codigo: base.codigo,
+        tipo_imovel: base.tipo_imovel,
+        edificio_id: base.edificio_id,
+        logradouro: base.logradouro,
+        numero: base.numero,
+        complemento: base.complemento,
+        bairro: base.bairro,
+        cidade: base.cidade,
+        estado: base.estado,
+        cep: base.cep,
+        pretensao: base.pretensao,
+        finalidade: base.finalidade,
+        locado: base.locado,
+        local_chaves: base.local_chaves,
+        iptu_inscricao: base.iptu_inscricao,
+        funesbom_inscricao: base.funesbom_inscricao,
+        observacoes: base.observacoes,
+        condicoes_comerciais: base.condicoes_comerciais,
+        pendente: base.pendente,
+        ativo: base.ativo,
+        inativado_em: base.inativado_em ? base.inativado_em.toISOString() : null,
+        campos:
+          base.campos && typeof base.campos === "object"
+            ? (base.campos as Record<string, unknown>)
+            : {},
+        versao: base.versao,
+        criado_em: base.criado_em.toISOString(),
+        atualizado_em: base.atualizado_em.toISOString(),
+        deletado_em: base.deletado_em ? base.deletado_em.toISOString() : null,
+        detalhes,
+        tipos_piso_ids: pisosPorImovel.get(base.id) ?? [],
+        codigos_anteriores: histPorImovel.get(base.id) ?? [],
+        proprietarios: propPorImovel.get(base.id) ?? [],
+      });
+    }
+
+    return ids.map((id) => dtoPorId.get(id)).filter((d): d is ImovelDto => d !== undefined);
+  }
+
   private async carregarImovel(
     executor: Kysely<BancoDados> | Transaction<BancoDados>,
     id: number,
     opcoes: { incluirDeletado?: boolean; omitirVagasZero?: boolean } = {},
   ): Promise<ImovelDto | null> {
-    let q = executor.selectFrom("imoveis").selectAll().where("id", "=", id);
-    if (!opcoes.incluirDeletado) {
-      q = q.where("deletado_em", "is", null);
-    }
-    const base = await q.executeTakeFirst();
-    if (!base) {
-      return null;
-    }
-
-    const det = await executor
-      .selectFrom("imovel_detalhes")
-      .selectAll()
-      .where("imovel_id", "=", id)
-      .executeTakeFirst();
-
-    const pisos = await executor
-      .selectFrom("imovel_pisos")
-      .select("tipo_piso_id")
-      .where("imovel_id", "=", id)
-      .orderBy("tipo_piso_id", "asc")
-      .execute();
-
-    const historico = await executor
-      .selectFrom("imoveis_codigos_historico")
-      .select("codigo")
-      .where("imovel_id", "=", id)
-      .orderBy("substituido_em", "desc")
-      .execute();
-
-    const proprietarios = await executor
-      .selectFrom("imovel_proprietarios as ip")
-      .innerJoin("pessoas as p", "p.id", "ip.pessoa_id")
-      .select(["ip.pessoa_id", "p.codigo", "p.nome", "ip.cota_pb", "ip.ativo"])
-      .where("ip.imovel_id", "=", id)
-      .where("ip.ativo", "=", true)
-      .orderBy("ip.cota_pb", "desc")
-      .orderBy("ip.pessoa_id", "asc")
-      .execute();
-
-    const omitirZeros = opcoes.omitirVagasZero === true;
-    const vagasCobertas = det?.vagas_cobertas ?? 0;
-    const vagasDescobertas = det?.vagas_descobertas ?? 0;
-
-    const detalhes: ImovelDetalhesDto = {
-      metragem_m2: det?.metragem_m2 ?? null,
-      salas: det?.salas ?? null,
-      quartos: det?.quartos ?? null,
-      banheiros: det?.banheiros ?? null,
-      lavabos: det?.lavabos ?? null,
-      ...(!omitirZeros || vagasCobertas > 0 ? { vagas_cobertas: vagasCobertas } : {}),
-      ...(!omitirZeros || vagasDescobertas > 0 ? { vagas_descobertas: vagasDescobertas } : {}),
-      infraestrutura: asBoolMap(det?.infraestrutura),
-      servicos: asBoolMap(det?.servicos),
-      lazer: asBoolMap(det?.lazer),
-      social: asBoolMap(det?.social),
-      intima: asBoolMap(det?.intima),
-    };
-
-    return {
-      id: base.id,
-      codigo: base.codigo,
-      tipo_imovel: base.tipo_imovel,
-      edificio_id: base.edificio_id,
-      logradouro: base.logradouro,
-      numero: base.numero,
-      complemento: base.complemento,
-      bairro: base.bairro,
-      cidade: base.cidade,
-      estado: base.estado,
-      cep: base.cep,
-      pretensao: base.pretensao,
-      finalidade: base.finalidade,
-      locado: base.locado,
-      local_chaves: base.local_chaves,
-      iptu_inscricao: base.iptu_inscricao,
-      funesbom_inscricao: base.funesbom_inscricao,
-      observacoes: base.observacoes,
-      condicoes_comerciais: base.condicoes_comerciais,
-      pendente: base.pendente,
-      ativo: base.ativo,
-      inativado_em: base.inativado_em ? base.inativado_em.toISOString() : null,
-      campos:
-        base.campos && typeof base.campos === "object"
-          ? (base.campos as Record<string, unknown>)
-          : {},
-      versao: base.versao,
-      criado_em: base.criado_em.toISOString(),
-      atualizado_em: base.atualizado_em.toISOString(),
-      deletado_em: base.deletado_em ? base.deletado_em.toISOString() : null,
-      detalhes,
-      tipos_piso_ids: pisos.map((p) => p.tipo_piso_id),
-      codigos_anteriores: historico.map((h) => h.codigo),
-      proprietarios,
-    };
+    const lista = await this.carregarImoveisPorIds(executor, [id], opcoes);
+    return lista[0] ?? null;
   }
 
   async buscarPorId(
@@ -254,16 +296,14 @@ export class ImoveisRepository {
       .offset(offset)
       .execute();
 
-    const dados: ImovelDto[] = [];
-    for (const item of ids) {
-      const dto = await this.carregarImovel(db, item.id, {
+    const dados = await this.carregarImoveisPorIds(
+      db,
+      ids.map((item) => item.id),
+      {
         incluirDeletado: filtros.lixeira,
         omitirVagasZero: false,
-      });
-      if (dto) {
-        dados.push(dto);
-      }
-    }
+      },
+    );
 
     return {
       dados,

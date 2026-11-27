@@ -88,64 +88,117 @@ export class PessoasRepository {
     return this.db;
   }
 
-  private async carregarFichaCompleta(
+  private async carregarFichasPorIds(
     executor: Kysely<BancoDados> | Transaction<BancoDados>,
-    id: number,
+    ids: number[],
     incluirDeletado = false,
-  ): Promise<PessoaDto | null> {
-    let q = executor.selectFrom("pessoas").selectAll().where("id", "=", id);
+  ): Promise<PessoaDto[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    let q = executor.selectFrom("pessoas").selectAll().where("id", "in", ids);
     if (!incluirDeletado) {
       q = q.where("deletado_em", "is", null);
     }
-    const base = await q.executeTakeFirst();
-    if (!base) {
-      return null;
+    const bases = await q.execute();
+    if (bases.length === 0) {
+      return [];
     }
 
     const papeisRows = await executor
       .selectFrom("pessoa_papeis")
-      .select("papel")
-      .where("pessoa_id", "=", id)
+      .select(["pessoa_id", "papel"])
+      .where("pessoa_id", "in", ids)
       .orderBy("criado_em", "asc")
       .execute();
-    const papeis = papeisRows.map((p) => p.papel);
 
-    const dto: PessoaDto = {
-      id: base.id,
-      codigo: base.codigo,
-      tipo_pessoa: base.tipo_pessoa,
-      nome: base.nome,
-      cpf_cnpj: base.cpf_cnpj,
-      telefone: base.telefone,
-      email: base.email,
-      emails_extras: Array.isArray(base.emails_extras) ? (base.emails_extras as string[]) : [],
-      nascimento: base.nascimento,
-      rg: base.rg,
-      profissao: base.profissao,
-      endereco:
-        base.endereco && typeof base.endereco === "object"
-          ? (base.endereco as Record<string, unknown>)
-          : null,
-      observacoes: base.observacoes,
-      papel_principal: base.papel_principal,
-      papeis,
-      pendente: base.pendente,
-      campos:
-        base.campos && typeof base.campos === "object"
-          ? (base.campos as Record<string, unknown>)
-          : {},
-      versao: base.versao,
-      criado_em: base.criado_em.toISOString(),
-      atualizado_em: base.atualizado_em.toISOString(),
-      deletado_em: base.deletado_em ? base.deletado_em.toISOString() : null,
-    };
+    const papeisPorPessoa = new Map<number, PapelPessoa[]>();
+    const papeisPresentes = new Set<PapelPessoa>();
+    for (const row of papeisRows) {
+      const lista = papeisPorPessoa.get(row.pessoa_id) ?? [];
+      lista.push(row.papel);
+      papeisPorPessoa.set(row.pessoa_id, lista);
+      papeisPresentes.add(row.papel);
+    }
 
-    if (papeis.includes("proprietario")) {
-      const prop = await executor
-        .selectFrom("pessoa_proprietario")
-        .selectAll()
-        .where("pessoa_id", "=", id)
-        .executeTakeFirst();
+    const [propsRows, inqsRows, corsRows, fornsRows, fiasRows, prestsRows] = await Promise.all([
+      papeisPresentes.has("proprietario")
+        ? executor
+            .selectFrom("pessoa_proprietario")
+            .selectAll()
+            .where("pessoa_id", "in", ids)
+            .execute()
+        : Promise.resolve([]),
+      papeisPresentes.has("inquilino")
+        ? executor
+            .selectFrom("pessoa_inquilino")
+            .selectAll()
+            .where("pessoa_id", "in", ids)
+            .execute()
+        : Promise.resolve([]),
+      papeisPresentes.has("corretor")
+        ? executor.selectFrom("pessoa_corretor").selectAll().where("pessoa_id", "in", ids).execute()
+        : Promise.resolve([]),
+      papeisPresentes.has("fornecedor")
+        ? executor
+            .selectFrom("pessoa_fornecedor")
+            .selectAll()
+            .where("pessoa_id", "in", ids)
+            .execute()
+        : Promise.resolve([]),
+      papeisPresentes.has("fiador")
+        ? executor.selectFrom("pessoa_fiador").selectAll().where("pessoa_id", "in", ids).execute()
+        : Promise.resolve([]),
+      papeisPresentes.has("prestador")
+        ? executor
+            .selectFrom("pessoa_prestador")
+            .selectAll()
+            .where("pessoa_id", "in", ids)
+            .execute()
+        : Promise.resolve([]),
+    ]);
+
+    const propPorId = new Map(propsRows.map((r) => [r.pessoa_id, r]));
+    const inqPorId = new Map(inqsRows.map((r) => [r.pessoa_id, r]));
+    const corPorId = new Map(corsRows.map((r) => [r.pessoa_id, r]));
+    const fornPorId = new Map(fornsRows.map((r) => [r.pessoa_id, r]));
+    const fiaPorId = new Map(fiasRows.map((r) => [r.pessoa_id, r]));
+    const prestPorId = new Map(prestsRows.map((r) => [r.pessoa_id, r]));
+
+    const dtoPorId = new Map<number, PessoaDto>();
+    for (const base of bases) {
+      const papeis = papeisPorPessoa.get(base.id) ?? [];
+      const dto: PessoaDto = {
+        id: base.id,
+        codigo: base.codigo,
+        tipo_pessoa: base.tipo_pessoa,
+        nome: base.nome,
+        cpf_cnpj: base.cpf_cnpj,
+        telefone: base.telefone,
+        email: base.email,
+        emails_extras: Array.isArray(base.emails_extras) ? (base.emails_extras as string[]) : [],
+        nascimento: base.nascimento,
+        rg: base.rg,
+        profissao: base.profissao,
+        endereco:
+          base.endereco && typeof base.endereco === "object"
+            ? (base.endereco as Record<string, unknown>)
+            : null,
+        observacoes: base.observacoes,
+        papel_principal: base.papel_principal,
+        papeis,
+        pendente: base.pendente,
+        campos:
+          base.campos && typeof base.campos === "object"
+            ? (base.campos as Record<string, unknown>)
+            : {},
+        versao: base.versao,
+        criado_em: base.criado_em.toISOString(),
+        atualizado_em: base.atualizado_em.toISOString(),
+        deletado_em: base.deletado_em ? base.deletado_em.toISOString() : null,
+      };
+
+      const prop = papeis.includes("proprietario") ? propPorId.get(base.id) : undefined;
       if (prop) {
         dto.dados_proprietario = {
           pix_chave: prop.pix_chave,
@@ -155,13 +208,7 @@ export class PessoasRepository {
           dia_repasse: prop.dia_repasse,
         };
       }
-    }
-    if (papeis.includes("inquilino")) {
-      const inq = await executor
-        .selectFrom("pessoa_inquilino")
-        .selectAll()
-        .where("pessoa_id", "=", id)
-        .executeTakeFirst();
+      const inq = papeis.includes("inquilino") ? inqPorId.get(base.id) : undefined;
       if (inq) {
         dto.dados_inquilino = {
           imovel_referencia_id: inq.imovel_referencia_id,
@@ -170,33 +217,15 @@ export class PessoasRepository {
           garantia_observacao: inq.garantia_observacao,
         };
       }
-    }
-    if (papeis.includes("corretor")) {
-      const cor = await executor
-        .selectFrom("pessoa_corretor")
-        .selectAll()
-        .where("pessoa_id", "=", id)
-        .executeTakeFirst();
+      const cor = papeis.includes("corretor") ? corPorId.get(base.id) : undefined;
       if (cor) {
         dto.dados_corretor = { creci: cor.creci, usuario_id: cor.usuario_id };
       }
-    }
-    if (papeis.includes("fornecedor")) {
-      const forn = await executor
-        .selectFrom("pessoa_fornecedor")
-        .selectAll()
-        .where("pessoa_id", "=", id)
-        .executeTakeFirst();
+      const forn = papeis.includes("fornecedor") ? fornPorId.get(base.id) : undefined;
       if (forn) {
         dto.dados_fornecedor = { ramo: forn.ramo };
       }
-    }
-    if (papeis.includes("fiador")) {
-      const fia = await executor
-        .selectFrom("pessoa_fiador")
-        .selectAll()
-        .where("pessoa_id", "=", id)
-        .executeTakeFirst();
+      const fia = papeis.includes("fiador") ? fiaPorId.get(base.id) : undefined;
       if (fia) {
         dto.dados_fiador = {
           renda_centavos: fia.renda_centavos !== null ? fia.renda_centavos.toString() : null,
@@ -204,22 +233,26 @@ export class PessoasRepository {
             fia.patrimonio_centavos !== null ? fia.patrimonio_centavos.toString() : null,
         };
       }
-    }
-    if (papeis.includes("prestador")) {
-      const prest = await executor
-        .selectFrom("pessoa_prestador")
-        .selectAll()
-        .where("pessoa_id", "=", id)
-        .executeTakeFirst();
+      const prest = papeis.includes("prestador") ? prestPorId.get(base.id) : undefined;
       if (prest) {
         dto.dados_prestador = {
           servico_prestado: prest.servico_prestado,
           observacoes_internas: prest.observacoes_internas,
         };
       }
+      dtoPorId.set(base.id, dto);
     }
 
-    return dto;
+    return ids.map((id) => dtoPorId.get(id)).filter((d): d is PessoaDto => d !== undefined);
+  }
+
+  private async carregarFichaCompleta(
+    executor: Kysely<BancoDados> | Transaction<BancoDados>,
+    id: number,
+    incluirDeletado = false,
+  ): Promise<PessoaDto | null> {
+    const lista = await this.carregarFichasPorIds(executor, [id], incluirDeletado);
+    return lista[0] ?? null;
   }
 
   async buscarPorId(
@@ -227,7 +260,12 @@ export class PessoasRepository {
     executor?: Kysely<BancoDados> | Transaction<BancoDados>,
     incluirDeletado = false,
   ): Promise<PessoaDto | null> {
-    return this.carregarFichaCompleta(executor ?? this.exigirBanco(), id, incluirDeletado);
+    const lista = await this.carregarFichasPorIds(
+      executor ?? this.exigirBanco(),
+      [id],
+      incluirDeletado,
+    );
+    return lista[0] ?? null;
   }
 
   async buscarPorCpfCnpj(cpfCnpj: string, tx: Transaction<BancoDados>): Promise<number | null> {
@@ -290,13 +328,11 @@ export class PessoasRepository {
       .offset(offset)
       .execute();
 
-    const dados: PessoaDto[] = [];
-    for (const item of ids) {
-      const ficha = await this.carregarFichaCompleta(db, item.id, filtros.lixeira);
-      if (ficha) {
-        dados.push(ficha);
-      }
-    }
+    const dados = await this.carregarFichasPorIds(
+      db,
+      ids.map((item) => item.id),
+      filtros.lixeira,
+    );
 
     return {
       dados,
