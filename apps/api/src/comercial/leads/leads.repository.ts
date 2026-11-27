@@ -315,12 +315,14 @@ export class LeadsRepository {
     return ficha;
   }
 
-  async buscarPorId(
-    id: number,
-    executor?: Kysely<BancoDados> | Transaction<BancoDados>,
+  private async carregarPorIds(
+    ids: number[],
+    conn: Kysely<BancoDados> | Transaction<BancoDados>,
     incluirDeletado = false,
-  ): Promise<LeadDto | null> {
-    const conn = executor ?? this.exigirBanco();
+  ): Promise<LeadDto[]> {
+    if (ids.length === 0) {
+      return [];
+    }
     let q = conn
       .selectFrom("leads as l")
       .leftJoin("listas_sistema as pt", "pt.id", "l.portal_origem_id")
@@ -352,136 +354,123 @@ export class LeadsRepository {
         "l.atualizado_em",
         "l.deletado_em",
       ])
-      .where("l.id", "=", id);
+      .where("l.id", "in", ids);
 
     if (!incluirDeletado) {
       q = q.where("l.deletado_em", "is", null);
     }
 
-    const row = await q.executeTakeFirst();
-    if (!row) {
-      return null;
+    const rows = await q.execute();
+    if (rows.length === 0) {
+      return [];
     }
 
-    const imoveisRows = await conn
-      .selectFrom("lead_imoveis as li")
-      .innerJoin("imoveis as im", "im.id", "li.imovel_id")
-      .select([
-        "li.imovel_id",
-        "im.codigo as imovel_codigo",
-        "im.logradouro",
-        "im.numero",
-        "li.prioridade",
-        "li.interesse",
-      ])
-      .where("li.lead_id", "=", id)
-      .orderBy("li.prioridade", "asc")
-      .execute();
+    const [imoveisRows, historicoRows, interacoesRows, followUpsRows, reatribuicoesRows] =
+      await Promise.all([
+        conn
+          .selectFrom("lead_imoveis as li")
+          .innerJoin("imoveis as im", "im.id", "li.imovel_id")
+          .select([
+            "li.lead_id",
+            "li.imovel_id",
+            "im.codigo as imovel_codigo",
+            "im.logradouro",
+            "im.numero",
+            "li.prioridade",
+            "li.interesse",
+          ])
+          .where("li.lead_id", "in", ids)
+          .orderBy("li.prioridade", "asc")
+          .execute(),
+        conn
+          .selectFrom("lead_historico_etapas")
+          .select(["id", "lead_id", "de_etapa", "para_etapa", "motivo", "usuario_id", "criado_em"])
+          .where("lead_id", "in", ids)
+          .orderBy("id", "desc")
+          .execute(),
+        conn
+          .selectFrom("lead_interacoes")
+          .select([
+            "id",
+            "lead_id",
+            "canal",
+            "direcao",
+            "resultado",
+            "realizada_em",
+            "usuario_id",
+            "criado_em",
+          ])
+          .where("lead_id", "in", ids)
+          .orderBy("realizada_em", "desc")
+          .orderBy("id", "desc")
+          .execute(),
+        conn
+          .selectFrom("lead_followups")
+          .select([
+            "id",
+            "lead_id",
+            "tipo",
+            sql<string>`to_char(data_agendada, 'YYYY-MM-DD')`.as("data_agendada"),
+            "observacao",
+            "status",
+            "usuario_id",
+            "concluido_em",
+            "criado_em",
+          ])
+          .where("lead_id", "in", ids)
+          .orderBy("data_agendada", "asc")
+          .orderBy("id", "asc")
+          .execute(),
+        conn
+          .selectFrom("lead_reatribuicoes")
+          .select([
+            "id",
+            "lead_id",
+            "de_corretor_id",
+            "para_corretor_id",
+            "de_usuario_id",
+            "para_usuario_id",
+            "motivo",
+            "origem",
+            "autor_usuario_id",
+            "criado_em",
+          ])
+          .where("lead_id", "in", ids)
+          .orderBy("id", "desc")
+          .execute(),
+      ]);
 
-    const imoveis: LeadImovelDto[] = imoveisRows.map((im) => ({
-      imovel_id: im.imovel_id,
-      imovel_codigo: im.imovel_codigo,
-      imovel_endereco: `${im.logradouro}, ${im.numero}`,
-      prioridade: im.prioridade,
-      interesse: im.interesse,
-    }));
+    const imoveisPorLead = new Map<number, LeadImovelDto[]>();
+    for (const im of imoveisRows) {
+      const lista = imoveisPorLead.get(im.lead_id) ?? [];
+      lista.push({
+        imovel_id: im.imovel_id,
+        imovel_codigo: im.imovel_codigo,
+        imovel_endereco: `${im.logradouro}, ${im.numero}`,
+        prioridade: im.prioridade,
+        interesse: im.interesse,
+      });
+      imoveisPorLead.set(im.lead_id, lista);
+    }
 
-    const historicoRows = await conn
-      .selectFrom("lead_historico_etapas")
-      .select(["id", "de_etapa", "para_etapa", "motivo", "usuario_id", "criado_em"])
-      .where("lead_id", "=", id)
-      .orderBy("id", "desc")
-      .execute();
-
-    const interacoesRows = await conn
-      .selectFrom("lead_interacoes")
-      .select([
-        "id",
-        "lead_id",
-        "canal",
-        "direcao",
-        "resultado",
-        "realizada_em",
-        "usuario_id",
-        "criado_em",
-      ])
-      .where("lead_id", "=", id)
-      .orderBy("realizada_em", "desc")
-      .orderBy("id", "desc")
-      .execute();
-
-    const followUpsRows = await conn
-      .selectFrom("lead_followups")
-      .select([
-        "id",
-        "lead_id",
-        "tipo",
-        sql<string>`to_char(data_agendada, 'YYYY-MM-DD')`.as("data_agendada"),
-        "observacao",
-        "status",
-        "usuario_id",
-        "concluido_em",
-        "criado_em",
-      ])
-      .where("lead_id", "=", id)
-      .orderBy("data_agendada", "asc")
-      .orderBy("id", "asc")
-      .execute();
-
-    const reatribuicoesRows = await conn
-      .selectFrom("lead_reatribuicoes")
-      .select([
-        "id",
-        "lead_id",
-        "de_corretor_id",
-        "para_corretor_id",
-        "de_usuario_id",
-        "para_usuario_id",
-        "motivo",
-        "origem",
-        "autor_usuario_id",
-        "criado_em",
-      ])
-      .where("lead_id", "=", id)
-      .orderBy("id", "desc")
-      .execute();
-
-    return {
-      id: row.id,
-      codigo: row.codigo,
-      tipo_registro: row.tipo_registro,
-      nome: row.nome,
-      telefone: row.telefone,
-      email: row.email,
-      portal_origem_id: row.portal_origem_id,
-      portal_origem_nome: row.portal_origem_nome,
-      corretor_id: row.corretor_id,
-      corretor_nome: row.corretor_nome,
-      etapa: row.etapa,
-      motivo_perda: row.motivo_perda,
-      motivo_detalhe: row.motivo_detalhe,
-      status_sla: row.status_sla,
-      data_limite_sla: row.data_limite_sla ? row.data_limite_sla.toISOString() : null,
-      data_primeiro_contato: row.data_primeiro_contato
-        ? row.data_primeiro_contato.toISOString()
-        : null,
-      orcamento_centavos:
-        row.orcamento_centavos !== null && row.orcamento_centavos !== undefined
-          ? String(row.orcamento_centavos)
-          : null,
-      preferencias: row.preferencias,
-      campos: (row.campos ?? {}) as Record<string, unknown>,
-      imovel_principal_id: imoveis[0]?.imovel_id ?? null,
-      imoveis,
-      historico_etapas: historicoRows.map((h) => ({
+    const histPorLead = new Map<number, LeadDto["historico_etapas"]>();
+    for (const h of historicoRows) {
+      const lista = histPorLead.get(h.lead_id) ?? [];
+      lista.push({
         id: h.id,
         de_etapa: h.de_etapa,
         para_etapa: h.para_etapa,
         motivo: h.motivo,
         usuario_id: h.usuario_id,
         criado_em: h.criado_em.toISOString(),
-      })),
-      interacoes: interacoesRows.map((i) => ({
+      });
+      histPorLead.set(h.lead_id, lista);
+    }
+
+    const interPorLead = new Map<number, LeadDto["interacoes"]>();
+    for (const i of interacoesRows) {
+      const lista = interPorLead.get(i.lead_id) ?? [];
+      lista.push({
         id: i.id,
         lead_id: i.lead_id,
         canal: i.canal,
@@ -490,8 +479,14 @@ export class LeadsRepository {
         realizada_em: i.realizada_em.toISOString(),
         usuario_id: i.usuario_id,
         criado_em: i.criado_em.toISOString(),
-      })),
-      follow_ups: followUpsRows.map((f) => ({
+      });
+      interPorLead.set(i.lead_id, lista);
+    }
+
+    const fupPorLead = new Map<number, LeadDto["follow_ups"]>();
+    for (const f of followUpsRows) {
+      const lista = fupPorLead.get(f.lead_id) ?? [];
+      lista.push({
         id: f.id,
         lead_id: f.lead_id,
         tipo: f.tipo,
@@ -501,8 +496,14 @@ export class LeadsRepository {
         usuario_id: f.usuario_id,
         concluido_em: f.concluido_em ? f.concluido_em.toISOString() : null,
         criado_em: f.criado_em.toISOString(),
-      })),
-      reatribuicoes: reatribuicoesRows.map((r) => ({
+      });
+      fupPorLead.set(f.lead_id, lista);
+    }
+
+    const reatPorLead = new Map<number, LeadDto["reatribuicoes"]>();
+    for (const r of reatribuicoesRows) {
+      const lista = reatPorLead.get(r.lead_id) ?? [];
+      lista.push({
         id: r.id,
         lead_id: r.lead_id,
         de_corretor_id: r.de_corretor_id,
@@ -513,14 +514,64 @@ export class LeadsRepository {
         origem: r.origem,
         autor_usuario_id: r.autor_usuario_id,
         criado_em: r.criado_em.toISOString(),
-      })),
-      versao: row.versao,
-      criado_por: row.criado_por,
-      inquilino_pessoa_id: row.inquilino_pessoa_id,
-      criado_em: row.criado_em.toISOString(),
-      atualizado_em: row.atualizado_em.toISOString(),
-      deletado_em: row.deletado_em ? row.deletado_em.toISOString() : null,
-    };
+      });
+      reatPorLead.set(r.lead_id, lista);
+    }
+
+    const dtoPorId = new Map<number, LeadDto>();
+    for (const row of rows) {
+      const imoveis = imoveisPorLead.get(row.id) ?? [];
+      dtoPorId.set(row.id, {
+        id: row.id,
+        codigo: row.codigo,
+        tipo_registro: row.tipo_registro,
+        nome: row.nome,
+        telefone: row.telefone,
+        email: row.email,
+        portal_origem_id: row.portal_origem_id,
+        portal_origem_nome: row.portal_origem_nome,
+        corretor_id: row.corretor_id,
+        corretor_nome: row.corretor_nome,
+        etapa: row.etapa,
+        motivo_perda: row.motivo_perda,
+        motivo_detalhe: row.motivo_detalhe,
+        status_sla: row.status_sla,
+        data_limite_sla: row.data_limite_sla ? row.data_limite_sla.toISOString() : null,
+        data_primeiro_contato: row.data_primeiro_contato
+          ? row.data_primeiro_contato.toISOString()
+          : null,
+        orcamento_centavos:
+          row.orcamento_centavos !== null && row.orcamento_centavos !== undefined
+            ? String(row.orcamento_centavos)
+            : null,
+        preferencias: row.preferencias,
+        campos: (row.campos ?? {}) as Record<string, unknown>,
+        imovel_principal_id: imoveis[0]?.imovel_id ?? null,
+        imoveis,
+        historico_etapas: histPorLead.get(row.id) ?? [],
+        interacoes: interPorLead.get(row.id) ?? [],
+        follow_ups: fupPorLead.get(row.id) ?? [],
+        reatribuicoes: reatPorLead.get(row.id) ?? [],
+        versao: row.versao,
+        criado_por: row.criado_por,
+        inquilino_pessoa_id: row.inquilino_pessoa_id,
+        criado_em: row.criado_em.toISOString(),
+        atualizado_em: row.atualizado_em.toISOString(),
+        deletado_em: row.deletado_em ? row.deletado_em.toISOString() : null,
+      });
+    }
+
+    return ids.map((id) => dtoPorId.get(id)).filter((d): d is LeadDto => d !== undefined);
+  }
+
+  async buscarPorId(
+    id: number,
+    executor?: Kysely<BancoDados> | Transaction<BancoDados>,
+    incluirDeletado = false,
+  ): Promise<LeadDto | null> {
+    const conn = executor ?? this.exigirBanco();
+    const lista = await this.carregarPorIds([id], conn, incluirDeletado);
+    return lista[0] ?? null;
   }
 
   async listar(filtros: FiltroLeadsInput): Promise<{
@@ -592,13 +643,11 @@ export class LeadsRepository {
     }
 
     const ids = await qIds.limit(filtros.limite).offset(offset).execute();
-    const dados: LeadDto[] = [];
-    for (const row of ids) {
-      const ficha = await this.buscarPorId(row.id, db, filtros.lixeira);
-      if (ficha) {
-        dados.push(ficha);
-      }
-    }
+    const dados = await this.carregarPorIds(
+      ids.map((r) => r.id),
+      db,
+      filtros.lixeira,
+    );
 
     const metricasRows = await db
       .selectFrom("leads")

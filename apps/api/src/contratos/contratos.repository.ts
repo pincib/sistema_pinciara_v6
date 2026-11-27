@@ -68,64 +68,101 @@ export class ContratosRepository {
     return this.db;
   }
 
+  private async carregarContratosPorIds(
+    conn: Kysely<BancoDados> | Transaction<BancoDados>,
+    ids: number[],
+    incluirDeletado = false,
+  ): Promise<ContratoDto[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    let q = conn.selectFrom("contratos").selectAll().where("id", "in", ids);
+    if (!incluirDeletado) {
+      q = q.where("deletado_em", "is", null);
+    }
+    const bases: Selectable<ContratosTabela>[] = await q.execute();
+    if (bases.length === 0) {
+      return [];
+    }
+
+    const imovelIds = [...new Set(bases.map((b) => b.imovel_id))];
+    const [imoveisRows, inqsRows] = await Promise.all([
+      conn
+        .selectFrom("imoveis")
+        .select(["id", "codigo", "logradouro", "numero"])
+        .where("id", "in", imovelIds)
+        .execute(),
+      conn
+        .selectFrom("contrato_inquilinos as ci")
+        .innerJoin("pessoas as p", "p.id", "ci.pessoa_id")
+        .select(["ci.contrato_id", "ci.pessoa_id", "p.codigo", "p.nome", "ci.cota_pb", "ci.ativo"])
+        .where("ci.contrato_id", "in", ids)
+        .orderBy("ci.cota_pb", "desc")
+        .orderBy("ci.pessoa_id", "asc")
+        .execute(),
+    ]);
+
+    const imovelPorId = new Map(imoveisRows.map((im) => [im.id, im]));
+    const inqsPorContrato = new Map<
+      number,
+      Array<{ pessoa_id: number; codigo: string; nome: string; cota_pb: number; ativo: boolean }>
+    >();
+    for (const inq of inqsRows) {
+      const lista = inqsPorContrato.get(inq.contrato_id) ?? [];
+      lista.push({
+        pessoa_id: inq.pessoa_id,
+        codigo: inq.codigo,
+        nome: inq.nome,
+        cota_pb: inq.cota_pb,
+        ativo: inq.ativo,
+      });
+      inqsPorContrato.set(inq.contrato_id, lista);
+    }
+
+    const dtoPorId = new Map<number, ContratoDto>();
+    for (const base of bases) {
+      const imovel = imovelPorId.get(base.imovel_id);
+      dtoPorId.set(base.id, {
+        id: base.id,
+        codigo: base.codigo,
+        imovel_id: base.imovel_id,
+        imovel_codigo: imovel?.codigo ?? "",
+        imovel_endereco: imovel ? `${imovel.logradouro}, ${imovel.numero}` : "",
+        fiador_id: base.fiador_id,
+        status: base.status,
+        tipo_locacao: base.tipo_locacao,
+        inicio: base.inicio,
+        fim: base.fim,
+        data_base: base.data_base,
+        dia_vencimento: base.dia_vencimento,
+        aluguel_centavos: base.aluguel_centavos.toString(),
+        taxa_adm_pb: base.taxa_adm_pb,
+        indice_reajuste: base.indice_reajuste,
+        multa_rescisao_meses: base.multa_rescisao_meses,
+        multa_rescisao_centavos:
+          base.multa_rescisao_centavos !== null ? base.multa_rescisao_centavos.toString() : null,
+        observacoes: base.observacoes,
+        campos: asCamposJson(base.campos),
+        ativado_em: base.ativado_em ? base.ativado_em.toISOString() : null,
+        encerrado_em: base.encerrado_em ? base.encerrado_em.toISOString() : null,
+        versao: base.versao,
+        criado_em: base.criado_em.toISOString(),
+        atualizado_em: base.atualizado_em.toISOString(),
+        deletado_em: base.deletado_em ? base.deletado_em.toISOString() : null,
+        inquilinos: inqsPorContrato.get(base.id) ?? [],
+      });
+    }
+
+    return ids.map((id) => dtoPorId.get(id)).filter((d): d is ContratoDto => d !== undefined);
+  }
+
   private async carregarContrato(
     conn: Kysely<BancoDados> | Transaction<BancoDados>,
     id: number,
     incluirDeletado = false,
   ): Promise<ContratoDto | null> {
-    let q = conn.selectFrom("contratos").selectAll().where("id", "=", id);
-    if (!incluirDeletado) {
-      q = q.where("deletado_em", "is", null);
-    }
-    const base: Selectable<ContratosTabela> | undefined = await q.executeTakeFirst();
-    if (!base) {
-      return null;
-    }
-
-    const imovel = await conn
-      .selectFrom("imoveis")
-      .select(["codigo", "logradouro", "numero"])
-      .where("id", "=", base.imovel_id)
-      .executeTakeFirst();
-
-    const inqs = await conn
-      .selectFrom("contrato_inquilinos as ci")
-      .innerJoin("pessoas as p", "p.id", "ci.pessoa_id")
-      .select(["ci.pessoa_id", "p.codigo", "p.nome", "ci.cota_pb", "ci.ativo"])
-      .where("ci.contrato_id", "=", id)
-      .orderBy("ci.cota_pb", "desc")
-      .orderBy("ci.pessoa_id", "asc")
-      .execute();
-
-    return {
-      id: base.id,
-      codigo: base.codigo,
-      imovel_id: base.imovel_id,
-      imovel_codigo: imovel?.codigo ?? "",
-      imovel_endereco: imovel ? `${imovel.logradouro}, ${imovel.numero}` : "",
-      fiador_id: base.fiador_id,
-      status: base.status,
-      tipo_locacao: base.tipo_locacao,
-      inicio: base.inicio,
-      fim: base.fim,
-      data_base: base.data_base,
-      dia_vencimento: base.dia_vencimento,
-      aluguel_centavos: base.aluguel_centavos.toString(),
-      taxa_adm_pb: base.taxa_adm_pb,
-      indice_reajuste: base.indice_reajuste,
-      multa_rescisao_meses: base.multa_rescisao_meses,
-      multa_rescisao_centavos:
-        base.multa_rescisao_centavos !== null ? base.multa_rescisao_centavos.toString() : null,
-      observacoes: base.observacoes,
-      campos: asCamposJson(base.campos),
-      ativado_em: base.ativado_em ? base.ativado_em.toISOString() : null,
-      encerrado_em: base.encerrado_em ? base.encerrado_em.toISOString() : null,
-      versao: base.versao,
-      criado_em: base.criado_em.toISOString(),
-      atualizado_em: base.atualizado_em.toISOString(),
-      deletado_em: base.deletado_em ? base.deletado_em.toISOString() : null,
-      inquilinos: inqs,
-    };
+    const lista = await this.carregarContratosPorIds(conn, [id], incluirDeletado);
+    return lista[0] ?? null;
   }
 
   async buscarPorId(
@@ -200,13 +237,11 @@ export class ContratosRepository {
       .offset(offset)
       .execute();
 
-    const dados: ContratoDto[] = [];
-    for (const row of ids) {
-      const dto = await this.carregarContrato(db, row.id, filtros.lixeira);
-      if (dto) {
-        dados.push(dto);
-      }
-    }
+    const dados = await this.carregarContratosPorIds(
+      db,
+      ids.map((r) => r.id),
+      filtros.lixeira,
+    );
 
     return {
       dados,
