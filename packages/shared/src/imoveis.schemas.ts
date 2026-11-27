@@ -144,6 +144,7 @@ const EstadoUfSchema = z
   .transform((v) => v.toUpperCase());
 
 export const CriarImovelSchema = z.object({
+  codigo: z.string().trim().min(2, "Código inválido").max(20, "Código muito longo").optional(),
   tipo_imovel: z.enum(TIPOS_IMOVEL, { error: "Tipo de imóvel inválido" }),
   edificio_id: z.number().int().positive().nullable().optional(),
   logradouro: z
@@ -175,7 +176,15 @@ export const CriarImovelSchema = z.object({
   tipos_piso_ids: z.array(z.number().int().positive()).default([]),
   proprietarios: z
     .array(ItemProprietarioImovelSchema)
-    .min(1, "Imóvel deve ter ao menos um proprietário"),
+    .default([]),
+}).superRefine((dados, ctx) => {
+  if (!dados.pendente && dados.proprietarios.length === 0) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["proprietarios"],
+      message: "Imóvel deve ter ao menos um proprietário",
+    });
+  }
 });
 
 export type CriarImovelInput = z.infer<typeof CriarImovelSchema>;

@@ -21,5 +21,5 @@ export async function gerarProximoCodigo(
   `.execute(tx);
 
   const numero = res.rows[0]?.numero ?? 1;
-  return `${prefixo}${String(numero).padStart(5, "0")}`;
+  return `${prefixo}${String(numero).padStart(4, "0")}`;
 }

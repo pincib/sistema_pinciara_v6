@@ -22,9 +22,11 @@ import {
 const CAMPOS_DESTINO: Record<EntidadeImportacao, readonly string[]> = {
   pessoa: ["nome", "tipo_pessoa", "cpf_cnpj", "telefone", "email", "papel_principal", "pendente"],
   imovel: [
+    "codigo",
     "tipo_imovel",
     "logradouro",
     "numero",
+    "complemento",
     "bairro",
     "cidade",
     "estado",
@@ -32,6 +34,10 @@ const CAMPOS_DESTINO: Record<EntidadeImportacao, readonly string[]> = {
     "pretensao",
     "finalidade",
     "local_chaves",
+    "campos.valor_venda",
+    "campos.valor_locacao",
+    "campos.valor_condominio",
+    "campos.valor_iptu",
   ],
   lead: ["nome", "telefone", "email", "pretensao", "portal_origem"],
 };

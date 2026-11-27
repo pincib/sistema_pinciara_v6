@@ -570,10 +570,77 @@ export class ImportacoesService {
     bruto: Record<string, unknown>,
     tx: Transaction<BancoDados>,
   ): Promise<{ dados: CriarImovelInput } | { erros: Record<string, string> }> {
+    const normalizarTextoEnum = (valor: unknown): unknown => {
+      if (typeof valor !== "string") return valor;
+      return valor
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    };
+
+    const parseNumeroValor = (valor: unknown): number | undefined => {
+      if (typeof valor === "number") return Number.isFinite(valor) ? valor : undefined;
+      if (typeof valor !== "string") return undefined;
+      const limpo = valor.trim().replace(/\s+/g, "");
+      if (!limpo) return undefined;
+      const normalizado = limpo.includes(",")
+        ? limpo.replace(/\./g, "").replace(",", ".")
+        : limpo;
+      const parsed = Number.parseFloat(normalizado);
+      return Number.isFinite(parsed) ? parsed : undefined;
+    };
+
     const entrada: Record<string, unknown> = {
       ...bruto,
       pendente: true,
     };
+
+    if (entrada.tipo_imovel !== undefined) {
+      entrada.tipo_imovel = normalizarTextoEnum(entrada.tipo_imovel);
+    }
+    if (entrada.finalidade !== undefined) {
+      entrada.finalidade = normalizarTextoEnum(entrada.finalidade);
+    }
+    if (entrada.pretensao !== undefined) {
+      entrada.pretensao = normalizarTextoEnum(entrada.pretensao);
+    }
+
+    if (entrada.campos && typeof entrada.campos === "object" && !Array.isArray(entrada.campos)) {
+      const camposLimpos: Record<string, unknown> = { ...(entrada.campos as Record<string, unknown>) };
+      for (const chave of ["valor_venda", "valor_locacao", "valor_condominio", "valor_iptu"]) {
+        if (chave in camposLimpos) {
+          const num = parseNumeroValor(camposLimpos[chave]);
+          if (num === undefined || num <= 0) {
+            delete camposLimpos[chave];
+          }
+        }
+      }
+      entrada.campos = camposLimpos;
+    }
+
+    if (!entrada.pretensao) {
+      const camposObj =
+        entrada.campos && typeof entrada.campos === "object" && !Array.isArray(entrada.campos)
+          ? (entrada.campos as Record<string, unknown>)
+          : {};
+      const temVenda = "valor_venda" in camposObj;
+      const temLocacao = "valor_locacao" in camposObj;
+      entrada.pretensao = temVenda && temLocacao ? "ambos" : temLocacao ? "locacao" : "venda";
+    }
+
+    if (!entrada.numero || (typeof entrada.numero === "string" && !entrada.numero.trim())) {
+      entrada.numero = "S/N";
+    }
+    if (!entrada.estado || (typeof entrada.estado === "string" && !entrada.estado.trim())) {
+      entrada.estado = "RJ";
+    }
+    if (!entrada.cep || (typeof entrada.cep === "string" && !entrada.cep.trim())) {
+      entrada.cep = "00000000";
+    }
+    if (!entrada.local_chaves || (typeof entrada.local_chaves === "string" && !entrada.local_chaves.trim())) {
+      entrada.local_chaves = "Não informado";
+    }
 
     if (typeof bruto.proprietario_id === "string") {
       const propId = converterInteiroCsv(bruto.proprietario_id);

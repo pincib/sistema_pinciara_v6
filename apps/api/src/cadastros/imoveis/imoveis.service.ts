@@ -109,7 +109,9 @@ export class ImoveisService {
     }
 
     const prefixo = PREFIXO_POR_TIPO_IMOVEL[dados.tipo_imovel];
-    const codigo = await gerarProximoCodigo(tx, prefixo);
+    const codigo = dados.codigo?.trim()
+      ? dados.codigo.trim().toUpperCase()
+      : await gerarProximoCodigo(tx, prefixo);
 
     const criado = await this.repo.inserir(
       {
