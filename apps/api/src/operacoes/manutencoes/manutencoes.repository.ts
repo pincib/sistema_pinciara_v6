@@ -80,12 +80,14 @@ export class ManutencoesRepository {
     return row?.total ?? 0;
   }
 
-  async buscarPorId(
-    id: number,
-    executor?: Kysely<BancoDados> | Transaction<BancoDados>,
+  private async carregarPorIds(
+    ids: number[],
+    conn: Kysely<BancoDados> | Transaction<BancoDados>,
     incluirDeletado = false,
-  ): Promise<ManutencaoDto | null> {
-    const conn = executor ?? this.exigirBanco();
+  ): Promise<ManutencaoDto[]> {
+    if (ids.length === 0) {
+      return [];
+    }
     let q = conn
       .selectFrom("manutencoes as m")
       .innerJoin("imoveis as im", "im.id", "m.imovel_id")
@@ -114,56 +116,39 @@ export class ManutencoesRepository {
         "m.atualizado_em",
         "m.deletado_em",
       ])
-      .where("m.id", "=", id);
+      .where("m.id", "in", ids);
 
     if (!incluirDeletado) {
       q = q.where("m.deletado_em", "is", null);
     }
 
-    const row = await q.executeTakeFirst();
-    if (!row) {
-      return null;
-    }
+    const [rows, orcamentosRows] = await Promise.all([
+      q.execute(),
+      conn
+        .selectFrom("manutencao_orcamentos as o")
+        .innerJoin("pessoas as f", "f.id", "o.fornecedor_pessoa_id")
+        .select([
+          "o.id",
+          "o.manutencao_id",
+          "o.fornecedor_pessoa_id",
+          "f.nome as fornecedor_nome",
+          "o.valor_centavos",
+          "o.descricao",
+          "o.aprovado",
+          "o.aprovado_por",
+          "o.justificativa",
+          "o.aprovado_em",
+          "o.criado_em",
+        ])
+        .where("o.manutencao_id", "in", ids)
+        .orderBy("o.id", "desc")
+        .execute(),
+    ]);
 
-    const orcamentosRows = await conn
-      .selectFrom("manutencao_orcamentos as o")
-      .innerJoin("pessoas as f", "f.id", "o.fornecedor_pessoa_id")
-      .select([
-        "o.id",
-        "o.manutencao_id",
-        "o.fornecedor_pessoa_id",
-        "f.nome as fornecedor_nome",
-        "o.valor_centavos",
-        "o.descricao",
-        "o.aprovado",
-        "o.aprovado_por",
-        "o.justificativa",
-        "o.aprovado_em",
-        "o.criado_em",
-      ])
-      .where("o.manutencao_id", "=", id)
-      .orderBy("o.id", "desc")
-      .execute();
-
-    return {
-      id: row.id,
-      codigo: row.codigo,
-      imovel_id: row.imovel_id,
-      imovel_codigo: row.imovel_codigo,
-      contrato_id: row.contrato_id,
-      categoria: row.categoria,
-      descricao: row.descricao,
-      prioridade: row.prioridade,
-      responsavel_custo: row.responsavel_custo,
-      estado: row.estado,
-      teto_aplicado_centavos: String(row.teto_aplicado_centavos),
-      prestador_id: row.prestador_id,
-      prestador_nome: row.prestador_nome,
-      despesa_id: row.despesa_id,
-      cobranca_id: row.cobranca_id,
-      recorrente: row.recorrente,
-      observacoes: row.observacoes,
-      orcamentos: orcamentosRows.map((o) => ({
+    const orcPorManutencao = new Map<number, ManutencaoDto["orcamentos"]>();
+    for (const o of orcamentosRows) {
+      const lista = orcPorManutencao.get(o.manutencao_id) ?? [];
+      lista.push({
         id: o.id,
         manutencao_id: o.manutencao_id,
         fornecedor_pessoa_id: o.fornecedor_pessoa_id,
@@ -175,13 +160,50 @@ export class ManutencoesRepository {
         justificativa: o.justificativa,
         aprovado_em: o.aprovado_em ? o.aprovado_em.toISOString() : null,
         criado_em: o.criado_em.toISOString(),
-      })),
-      versao: row.versao,
-      criado_por: row.criado_por,
-      criado_em: row.criado_em.toISOString(),
-      atualizado_em: row.atualizado_em.toISOString(),
-      deletado_em: row.deletado_em ? row.deletado_em.toISOString() : null,
-    };
+      });
+      orcPorManutencao.set(o.manutencao_id, lista);
+    }
+
+    const dtoPorId = new Map<number, ManutencaoDto>();
+    for (const row of rows) {
+      dtoPorId.set(row.id, {
+        id: row.id,
+        codigo: row.codigo,
+        imovel_id: row.imovel_id,
+        imovel_codigo: row.imovel_codigo,
+        contrato_id: row.contrato_id,
+        categoria: row.categoria,
+        descricao: row.descricao,
+        prioridade: row.prioridade,
+        responsavel_custo: row.responsavel_custo,
+        estado: row.estado,
+        teto_aplicado_centavos: String(row.teto_aplicado_centavos),
+        prestador_id: row.prestador_id,
+        prestador_nome: row.prestador_nome,
+        despesa_id: row.despesa_id,
+        cobranca_id: row.cobranca_id,
+        recorrente: row.recorrente,
+        observacoes: row.observacoes,
+        orcamentos: orcPorManutencao.get(row.id) ?? [],
+        versao: row.versao,
+        criado_por: row.criado_por,
+        criado_em: row.criado_em.toISOString(),
+        atualizado_em: row.atualizado_em.toISOString(),
+        deletado_em: row.deletado_em ? row.deletado_em.toISOString() : null,
+      });
+    }
+
+    return ids.map((id) => dtoPorId.get(id)).filter((d): d is ManutencaoDto => d !== undefined);
+  }
+
+  async buscarPorId(
+    id: number,
+    executor?: Kysely<BancoDados> | Transaction<BancoDados>,
+    incluirDeletado = false,
+  ): Promise<ManutencaoDto | null> {
+    const conn = executor ?? this.exigirBanco();
+    const lista = await this.carregarPorIds([id], conn, incluirDeletado);
+    return lista[0] ?? null;
   }
 
   async listar(filtros: FiltroManutencoesInput) {
@@ -228,13 +250,11 @@ export class ManutencoesRepository {
       .offset(offset)
       .execute();
 
-    const dados: ManutencaoDto[] = [];
-    for (const item of ids) {
-      const ficha = await this.buscarPorId(item.id, db, filtros.lixeira);
-      if (ficha) {
-        dados.push(ficha);
-      }
-    }
+    const dados = await this.carregarPorIds(
+      ids.map((item) => item.id),
+      db,
+      filtros.lixeira,
+    );
 
     return {
       dados,

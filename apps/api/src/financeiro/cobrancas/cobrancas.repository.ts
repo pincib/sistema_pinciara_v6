@@ -76,78 +76,112 @@ export class CobrancasRepository {
     return this.db;
   }
 
-  private async carregarCobranca(
+  private async carregarCobrancasPorIds(
     conn: Kysely<BancoDados> | Transaction<BancoDados>,
-    id: number,
-  ): Promise<CobrancaDto | null> {
-    const base: Selectable<CobrancasTabela> | undefined = await conn
+    ids: number[],
+  ): Promise<CobrancaDto[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    const bases: Selectable<CobrancasTabela>[] = await conn
       .selectFrom("cobrancas")
       .selectAll()
-      .where("id", "=", id)
-      .executeTakeFirst();
-    if (!base) {
-      return null;
+      .where("id", "in", ids)
+      .execute();
+    if (bases.length === 0) {
+      return [];
     }
 
-    const ct = await conn
-      .selectFrom("contratos as c")
-      .innerJoin("imoveis as i", "i.id", "c.imovel_id")
-      .select(["c.codigo as contrato_codigo", "i.id as imovel_id", "i.codigo as imovel_codigo"])
-      .where("c.id", "=", base.contrato_id)
-      .executeTakeFirst();
+    const contratoIds = [...new Set(bases.map((b) => b.contrato_id))];
+    const [ctRows, itensRows, temBaixas] = await Promise.all([
+      conn
+        .selectFrom("contratos as c")
+        .innerJoin("imoveis as i", "i.id", "c.imovel_id")
+        .select([
+          "c.id as contrato_id",
+          "c.codigo as contrato_codigo",
+          "i.id as imovel_id",
+          "i.codigo as imovel_codigo",
+        ])
+        .where("c.id", "in", contratoIds)
+        .execute(),
+      conn
+        .selectFrom("cobranca_itens")
+        .selectAll()
+        .where("cobranca_id", "in", ids)
+        .orderBy("id", "asc")
+        .execute(),
+      sql<{ reg: string | null }>`SELECT to_regclass('public.baixas')::text AS reg`.execute(conn),
+    ]);
 
-    const itensRows = await conn
-      .selectFrom("cobranca_itens")
-      .selectAll()
-      .where("cobranca_id", "=", id)
-      .orderBy("id", "asc")
-      .execute();
-
-    let baixas: unknown[] = [];
-    const temBaixas = await sql<{ reg: string | null }>`
-      SELECT to_regclass('public.baixas')::text AS reg
-    `.execute(conn);
+    const baixasPorCobranca = new Map<number, unknown[]>();
     if (temBaixas.rows[0]?.reg) {
       const bRows = await conn
         .selectFrom("baixas")
         .selectAll()
-        .where("cobranca_id", "=", id)
+        .where("cobranca_id", "in", ids)
         .orderBy("id", "asc")
         .execute();
-      baixas = bRows.map((r) => ({
-        ...r,
-        valor_nominal_centavos: r.valor_nominal_centavos.toString(),
-        multa_centavos: r.multa_centavos.toString(),
-        juros_centavos: r.juros_centavos.toString(),
-        total_devido_centavos: r.total_devido_centavos.toString(),
-        valor_pago_centavos: r.valor_pago_centavos.toString(),
-        excedente_centavos: r.excedente_centavos.toString(),
-        estornado_em: r.estornado_em ? r.estornado_em.toISOString() : null,
-        criado_em: r.criado_em.toISOString(),
-      }));
+      for (const r of bRows) {
+        const lista = baixasPorCobranca.get(r.cobranca_id) ?? [];
+        lista.push({
+          ...r,
+          valor_nominal_centavos: r.valor_nominal_centavos.toString(),
+          multa_centavos: r.multa_centavos.toString(),
+          juros_centavos: r.juros_centavos.toString(),
+          total_devido_centavos: r.total_devido_centavos.toString(),
+          valor_pago_centavos: r.valor_pago_centavos.toString(),
+          excedente_centavos: r.excedente_centavos.toString(),
+          estornado_em: r.estornado_em ? r.estornado_em.toISOString() : null,
+          criado_em: r.criado_em.toISOString(),
+        });
+        baixasPorCobranca.set(r.cobranca_id, lista);
+      }
     }
 
-    return {
-      id: base.id,
-      contrato_id: base.contrato_id,
-      contrato_codigo: ct?.contrato_codigo ?? "",
-      imovel_id: ct?.imovel_id ?? 0,
-      imovel_codigo: ct?.imovel_codigo ?? "",
-      competencia: base.competencia,
-      vencimento_base: base.vencimento_base,
-      vencimento_efetivo: base.vencimento_efetivo,
-      valor_nominal_centavos: base.valor_nominal_centavos.toString(),
-      pro_rata: base.pro_rata,
-      dias_vigencia: base.dias_vigencia,
-      dias_mes: base.dias_mes,
-      status: base.status,
-      observacoes: base.observacoes,
-      versao: base.versao,
-      criado_em: base.criado_em.toISOString(),
-      atualizado_em: base.atualizado_em.toISOString(),
-      itens: itensRows.map(mapearItem),
-      baixas,
-    };
+    const ctPorId = new Map(ctRows.map((c) => [c.contrato_id, c]));
+    const itensPorCobranca = new Map<number, ReturnType<typeof mapearItem>[]>();
+    for (const item of itensRows) {
+      const lista = itensPorCobranca.get(item.cobranca_id) ?? [];
+      lista.push(mapearItem(item));
+      itensPorCobranca.set(item.cobranca_id, lista);
+    }
+
+    const dtoPorId = new Map<number, CobrancaDto>();
+    for (const base of bases) {
+      const ct = ctPorId.get(base.contrato_id);
+      dtoPorId.set(base.id, {
+        id: base.id,
+        contrato_id: base.contrato_id,
+        contrato_codigo: ct?.contrato_codigo ?? "",
+        imovel_id: ct?.imovel_id ?? 0,
+        imovel_codigo: ct?.imovel_codigo ?? "",
+        competencia: base.competencia,
+        vencimento_base: base.vencimento_base,
+        vencimento_efetivo: base.vencimento_efetivo,
+        valor_nominal_centavos: base.valor_nominal_centavos.toString(),
+        pro_rata: base.pro_rata,
+        dias_vigencia: base.dias_vigencia,
+        dias_mes: base.dias_mes,
+        status: base.status,
+        observacoes: base.observacoes,
+        versao: base.versao,
+        criado_em: base.criado_em.toISOString(),
+        atualizado_em: base.atualizado_em.toISOString(),
+        itens: itensPorCobranca.get(base.id) ?? [],
+        baixas: baixasPorCobranca.get(base.id) ?? [],
+      });
+    }
+
+    return ids.map((id) => dtoPorId.get(id)).filter((d): d is CobrancaDto => d !== undefined);
+  }
+
+  private async carregarCobranca(
+    conn: Kysely<BancoDados> | Transaction<BancoDados>,
+    id: number,
+  ): Promise<CobrancaDto | null> {
+    const lista = await this.carregarCobrancasPorIds(conn, [id]);
+    return lista[0] ?? null;
   }
 
   async buscarPorId(
@@ -392,13 +426,10 @@ export class CobrancasRepository {
       .offset(offset)
       .execute();
 
-    const dados: CobrancaDto[] = [];
-    for (const r of ids) {
-      const dto = await this.carregarCobranca(db, r.id);
-      if (dto) {
-        dados.push(dto);
-      }
-    }
+    const dados = await this.carregarCobrancasPorIds(
+      db,
+      ids.map((r) => r.id),
+    );
 
     return {
       dados,
