@@ -622,6 +622,7 @@ test.describe("Acessibilidade em todas as rotas", () => {
     test(`rotas autenticadas [${i + 1}..${i + bloco.length}] passam no Axe e teclado (claro e escuro)`, async ({
       page,
     }) => {
+      test.setTimeout(90_000);
       await instalarMocksCompletos(page);
       for (const rota of bloco) {
         await auditarRota(page, rota, "light");

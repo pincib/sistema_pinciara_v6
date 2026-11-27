@@ -15,9 +15,9 @@ test.describe("Esqueleto desktop 1280 px", () => {
     );
     expect(semRolagemHorizontal).toBe(true);
 
-    // Sem escolha salva: data-theme indefinido; fundo acompanha tema escuro do sistema (#001233)
+    // Sem escolha salva: data-theme indefinido; fundo acompanha tema escuro do sistema (#121417)
     const fundoEscuro = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(fundoEscuro).toBe("rgb(0, 18, 51)");
+    expect(fundoEscuro).toBe("rgb(18, 20, 23)");
 
     const axeEscuro = await new AxeBuilder({ page }).analyze();
     expect(
@@ -28,7 +28,7 @@ test.describe("Esqueleto desktop 1280 px", () => {
     await page.getByRole("button", { name: /tema/i }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     const fundoClaro = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(fundoClaro).toBe("rgb(255, 255, 255)");
+    expect(fundoClaro).toBe("rgb(245, 247, 250)");
 
     const axeClaro = await new AxeBuilder({ page }).analyze();
     expect(

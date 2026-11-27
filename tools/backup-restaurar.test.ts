@@ -48,7 +48,10 @@ async function droparBancoSeExistir(urlAdmin: string, nomeBanco: string): Promis
 }
 
 describe("1.8 backup e restauração local", () => {
-  const urlBase = process.env.DATABASE_URL_MIGRACAO?.trim() || exigirEnv("DATABASE_URL");
+  const urlBase =
+    process.env.DATABASE_URL_TEST?.trim() ||
+    process.env.DATABASE_URL_MIGRACAO?.trim() ||
+    exigirEnv("DATABASE_URL");
   const nomeOrig = "pinciara_bk_orig";
   const nomeDest = "pinciara_bk_dest";
   const urlOrig = construirUrlBanco(urlBase, nomeOrig);

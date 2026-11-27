@@ -200,8 +200,12 @@ describe("6.4 — Rodízio e SLA de 1 hora com relógio injetado", () => {
       const l2Depois = await ag.get(`/api/v1/leads/${l2Id}`);
       expect(l2Depois.body.corretor_id).toBe(cor1.body.id);
 
-      // Às 12:00:02 abrir GET /comercial/rodizio dispara o SLA e retorna fila, inativos e aguardando 1º contato
+      // Às 12:00:02 processar SLA redistribui novamente e GET /comercial/rodizio retorna fila, inativos e aguardando 1º contato
       agoraAtual = new Date("2026-11-18T12:00:02.000Z");
+      const estourou2 = await ag.post("/api/v1/comercial/sla/processar").set("X-CSRF-Token", csrf);
+      expect(estourou2.status).toBe(200);
+      expect(estourou2.body.reatribuidos).toBe(1);
+
       const telaRodizio = await ag.get("/api/v1/comercial/rodizio");
       expect(telaRodizio.status).toBe(200);
       expect(telaRodizio.body.regra.horas_primeiro_contato).toBe(1);
