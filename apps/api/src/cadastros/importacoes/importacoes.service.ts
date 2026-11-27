@@ -589,8 +589,24 @@ export class ImportacoesService {
       pendente: true,
     };
 
+    const tiposValidos = new Set([
+      "apartamento",
+      "casa",
+      "cobertura",
+      "sala",
+      "loja",
+      "galpao",
+      "terreno",
+      "outro",
+    ]);
+
     if (entrada.tipo_imovel !== undefined) {
-      entrada.tipo_imovel = normalizarTextoEnum(entrada.tipo_imovel);
+      const tipoNorm = normalizarTextoEnum(entrada.tipo_imovel);
+      entrada.tipo_imovel =
+        typeof tipoNorm === "string" && tiposValidos.has(tipoNorm) ? tipoNorm : "outro";
+    }
+    if (!entrada.logradouro || (typeof entrada.logradouro === "string" && entrada.logradouro.trim().length < 2)) {
+      entrada.logradouro = "Não informado";
     }
     if (entrada.finalidade !== undefined) {
       entrada.finalidade = normalizarTextoEnum(entrada.finalidade);
