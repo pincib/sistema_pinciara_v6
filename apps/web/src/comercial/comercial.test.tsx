@@ -493,7 +493,7 @@ describe("FollowUpsTab e imóveis semelhantes (T23-T38)", () => {
           return respostaJson({ erro: { codigo: "ERRO_INTERNO", mensagem: "Falha na API" } }, 500);
         }
         const idMatch = u.match(/\/leads\/(\d+)\/imoveis-semelhantes/);
-        const leadId = idMatch ? Number(idMatch[1]) : 1;
+        const leadId = idMatch ? Number.parseInt(idMatch[1] ?? "1", 10) : 1;
         return respostaJson(
           opts.sugestoesPorLead?.[leadId] ?? { sugestoes: [], via_ia: false },
         );

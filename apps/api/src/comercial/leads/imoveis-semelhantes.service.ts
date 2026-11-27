@@ -106,7 +106,7 @@ export class ImoveisSemelhantesService {
       bairro: c.bairro,
       quartos: c.quartos,
       metragem_m2: c.metragem_m2,
-      vagas: Number(c.vagas),
+      vagas: Number.parseInt(String(c.vagas), 10),
       motivo: c.bairro === origem.bairro ? "Mesmo bairro" : c.cidade === origem.cidade ? "Mesma cidade" : "Outra cidade",
     }));
     if (base.length === 0) {
@@ -126,7 +126,7 @@ export class ImoveisSemelhantesService {
         bairro: c.bairro,
         quartos: c.quartos,
         metragem_m2: c.metragem_m2,
-        vagas: Number(c.vagas),
+        vagas: Number.parseInt(String(c.vagas), 10),
         condicoes_comerciais: c.condicoes_comerciais,
       })),
     );

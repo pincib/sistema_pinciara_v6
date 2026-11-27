@@ -436,7 +436,7 @@ export class PlacasRepository {
       .where("comprimento_cm", "=", chave.comprimento_cm)
       .where("pretensao", "=", chave.pretensao)
       .executeTakeFirst();
-    return Number(r.numDeletedRows) > 0;
+    return r.numDeletedRows > 0n;
   }
 
   async contarDisponiveisParaMinimo(
