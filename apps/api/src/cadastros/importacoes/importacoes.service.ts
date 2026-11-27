@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import {
   type CriarImovelInput,
@@ -122,7 +122,9 @@ export class ImportacoesService {
     dados: CriarLoteImportacaoInput,
     ator: AtorAuditoria = {},
   ): Promise<LoteImportacaoResumoDto> {
-    const sha256 = createHash("sha256").update(dados.conteudo_csv, "utf8").digest("hex");
+    const sha256 = createHash("sha256")
+      .update(`${dados.conteudo_csv}:${randomUUID()}`, "utf8")
+      .digest("hex");
     const db = this.repo.exigirBanco();
 
     const parseado = parsearCsvImportacao(dados.conteudo_csv, dados.separador);
