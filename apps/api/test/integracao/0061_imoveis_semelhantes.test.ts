@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import type { PretensaoImovel, TipoImovel } from "@pinciara/shared";
 import { sql } from "kysely";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -24,7 +26,7 @@ carregarEnvRaiz();
 
 describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
   const { db, pool } = criarBanco(obterUrlBancoTeste());
-  let app: Awaited<ReturnType<Awaited<ReturnType<typeof Test.createTestingModule>>["compile"]>>["createNestApplication"] extends (...args: unknown[]) => infer R ? R : never;
+  let app: INestApplication;
 
   const envOrig = { ...process.env };
 
@@ -79,6 +81,9 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
         nome: "Proprietário Teste",
         tipo_pessoa: "PF",
         papel_principal: "proprietario",
+        emails_extras: [],
+        pendente: false,
+        campos: {},
       })
       .returning("id")
       .executeTakeFirstOrThrow();
@@ -90,10 +95,10 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
     proprietarioId: number,
     dados: {
       codigo: string;
-      tipo_imovel?: string;
+      tipo_imovel?: TipoImovel;
       cidade?: string;
       bairro?: string | null;
-      pretensao?: string;
+      pretensao?: PretensaoImovel;
       locado?: boolean;
       ativo?: boolean;
       deletado?: boolean;
@@ -115,7 +120,9 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
           pretensao: dados.pretensao ?? "venda",
           local_chaves: "imobiliaria",
           locado: dados.locado ?? false,
+          pendente: false,
           ativo: dados.ativo ?? true,
+          campos: {},
           deletado_em: dados.deletado ? new Date() : null,
         })
         .returning("id")
@@ -136,9 +143,9 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
       nome?: string;
       telefone?: string | null;
       email?: string | null;
-      tipo_registro?: string;
+      tipo_registro?: "contato" | "lead";
       preferencias?: string | null;
-      orcamento_centavos?: number | null;
+      orcamento_centavos?: bigint | null;
       deletado?: boolean;
       imoveis?: number[];
     },
@@ -153,22 +160,24 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
           email: dados.email === undefined ? "lead@teste.local" : dados.email,
           tipo_registro: dados.tipo_registro ?? "lead",
           etapa: "novo",
+          status_sla: "pendente",
           corretor_id: dados.tipo_registro === "contato" ? null : corretorId,
           portal_origem_id: dados.tipo_registro === "contato" ? null : portalId,
           preferencias: dados.preferencias ?? "perto do metro",
-          orcamento_centavos: dados.orcamento_centavos ?? 50000000,
+          orcamento_centavos: dados.orcamento_centavos ?? 50000000n,
+          campos: {},
           deletado_em: dados.deletado ? new Date() : null,
         })
         .returning("id")
         .executeTakeFirstOrThrow();
 
       if (dados.imoveis?.length) {
-        for (let i = 0; i < dados.imoveis.length; i++) {
+        for (const [i, imovelId] of dados.imoveis.entries()) {
           await trx
             .insertInto("lead_imoveis")
             .values({
               lead_id: lead.id,
-              imovel_id: dados.imoveis[i]!,
+              imovel_id: imovelId,
               prioridade: i + 1,
               interesse: "alto",
             })
@@ -201,6 +210,9 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
         nome: "Corretor Teste",
         tipo_pessoa: "PF",
         papel_principal: "corretor",
+        emails_extras: [],
+        pendente: false,
+        campos: {},
       })
       .returning("id")
       .executeTakeFirstOrThrow();
