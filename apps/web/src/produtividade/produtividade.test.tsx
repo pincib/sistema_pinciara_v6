@@ -383,7 +383,7 @@ describe("Produtividade: kanban, agenda, notas e tabelas livres", () => {
           postCalls.push({ url: u, body });
           return respostaJson({
             token: "tok-ics-123",
-            url_feed: "/api/v1/agenda/feed/tok-ics-123",
+            feed_caminho: "/api/v1/agenda/feed/tok-ics-123.ics",
           });
         },
       }),
@@ -461,7 +461,7 @@ describe("Produtividade: kanban, agenda, notas e tabelas livres", () => {
               previa_linhas: [{ item: "Água", leitura: 120 }],
             });
           }
-          return respostaJson({ inseridas: 1 });
+          return respostaJson({ total_linhas: 2, gravadas: 1, rejeicoes: [] });
         },
       }),
     );

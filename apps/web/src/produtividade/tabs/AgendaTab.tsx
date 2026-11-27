@@ -167,7 +167,7 @@ export function AgendaTab({
   async function gerarTokenIcs() {
     try {
       const res = await revogarTokenIcsApi();
-      setFeedIcsUrl(res.url_feed);
+      setFeedIcsUrl(res.feed_caminho);
       notificar("sucesso", "Novo link de calendário gerado (o anterior foi revogado).");
     } catch (causa) {
       notificar("erro", causa instanceof ErroApiCliente ? causa.message : "Erro ao gerar token.");

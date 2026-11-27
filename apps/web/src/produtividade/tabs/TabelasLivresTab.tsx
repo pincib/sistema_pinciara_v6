@@ -196,7 +196,7 @@ export function TabelasLivresTab({ podeEscrever }: { podeEscrever: boolean }) {
     }
     try {
       const res = await gravarCsvTabelaLivreApi(tabelaAtiva.id, conteudoCsv);
-      notificar("sucesso", `${res.inseridas} linha(s) importada(s).`);
+      notificar("sucesso", `${res.gravadas} linha(s) importada(s).`);
       setDrawerCsv(false);
       setConteudoCsv("");
       setPreviaCsv(null);

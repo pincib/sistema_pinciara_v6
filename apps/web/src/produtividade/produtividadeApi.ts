@@ -248,7 +248,7 @@ export function removerAgendaEventoApi(id: number, escopo: EscopoAgenda = "so_es
 }
 
 export function revogarTokenIcsApi() {
-  return requisitarApi<{ token: string; url_feed: string }>("/agenda/token/revogar", {
+  return requisitarApi<{ token: string; feed_caminho: string }>("/agenda/token/revogar", {
     metodo: "POST",
     corpo: {},
   });
@@ -365,7 +365,11 @@ export function previaCsvTabelaLivreApi(id: number, conteudo_csv: string) {
 }
 
 export function gravarCsvTabelaLivreApi(id: number, conteudo_csv: string) {
-  return requisitarApi<{ inseridas: number }>(`/tabelas-livres/${id}/importacao/gravar`, {
+  return requisitarApi<{
+    total_linhas: number;
+    gravadas: number;
+    rejeicoes: Array<{ linha: number; coluna?: string; motivo: string }>;
+  }>(`/tabelas-livres/${id}/importacao/gravar`, {
     metodo: "POST",
     corpo: { conteudo_csv },
   });
