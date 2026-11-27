@@ -141,6 +141,7 @@ export class AnexosRepository {
         atualizado_em: sql`now()`,
       })
       .where("id", "=", id)
+      .where("status", "=", "pendente_confirmacao")
       .returningAll()
       .executeTakeFirst();
     return row ? mapearAnexo(row) : null;

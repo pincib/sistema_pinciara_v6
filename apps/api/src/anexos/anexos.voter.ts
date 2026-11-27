@@ -66,9 +66,15 @@ export class AnexosVoterService {
     }
 
     if (entrada.verificarExistenciaEntidade) {
+      const colunas =
+        entrada.entidadeTipo === "lead" ? sql.raw("id, corretor_id") : sql.raw("id");
+      const filtroTipoTributo =
+        entrada.entidadeTipo === "iptu" || entrada.entidadeTipo === "funesbom"
+          ? sql` AND tipo = ${entrada.entidadeTipo}`
+          : sql``;
       const registro = await sql<{ id: number; corretor_id?: number | null }>`
-        SELECT * FROM ${sql.table(`public.${regra.tabela}`)}
-        WHERE id = ${entrada.entidadeId} AND deletado_em IS NULL
+        SELECT ${colunas} FROM ${sql.table(`public.${regra.tabela}`)}
+        WHERE id = ${entrada.entidadeId} AND deletado_em IS NULL${filtroTipoTributo}
       `.execute(this.db);
       const row = registro.rows[0];
       if (!row) {

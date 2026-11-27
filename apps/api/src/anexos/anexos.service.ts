@@ -59,39 +59,45 @@ export class AnexosService {
     });
 
     const db = this.repo.exigirBanco();
-    const anexo = await db.transaction().execute(async (tx) => {
-      const inserido = await this.repo.inserirSessao(
-        {
-          entidade_tipo: dados.entidade_tipo,
-          entidade_id: dados.entidade_id,
-          categoria: dados.categoria,
-          nome_original: dados.nome_original,
-          mime: dados.mime_declarado,
-          tamanho_bytes: dados.tamanho_bytes,
-          drive_file_id: sessaoStorage.driveFileId,
-          criado_por: ator.usuarioId,
-        },
-        tx,
-      );
+    let anexo: AnexoDto;
+    try {
+      anexo = await db.transaction().execute(async (tx) => {
+        const inserido = await this.repo.inserirSessao(
+          {
+            entidade_tipo: dados.entidade_tipo,
+            entidade_id: dados.entidade_id,
+            categoria: dados.categoria,
+            nome_original: dados.nome_original,
+            mime: dados.mime_declarado,
+            tamanho_bytes: dados.tamanho_bytes,
+            drive_file_id: sessaoStorage.driveFileId,
+            criado_por: ator.usuarioId,
+          },
+          tx,
+        );
 
-      await this.auditoria.registrar(tx, {
-        usuarioId: ator.usuarioId,
-        ip: ator.ip ?? null,
-        acao: "criar",
-        entidade: "anexo",
-        entidadeId: inserido.id,
-        antes: null,
-        depois: {
-          entidade_tipo: inserido.entidade_tipo,
-          entidade_id: inserido.entidade_id,
-          categoria: inserido.categoria,
-          tamanho_bytes: inserido.tamanho_bytes,
-          status: inserido.status,
-        },
+        await this.auditoria.registrar(tx, {
+          usuarioId: ator.usuarioId,
+          ip: ator.ip ?? null,
+          acao: "criar",
+          entidade: "anexo",
+          entidadeId: inserido.id,
+          antes: null,
+          depois: {
+            entidade_tipo: inserido.entidade_tipo,
+            entidade_id: inserido.entidade_id,
+            categoria: inserido.categoria,
+            tamanho_bytes: inserido.tamanho_bytes,
+            status: inserido.status,
+          },
+        });
+
+        return inserido;
       });
-
-      return inserido;
-    });
+    } catch (erro) {
+      await this.storage.apagarArquivo(sessaoStorage.driveFileId).catch(() => {});
+      throw erro;
+    }
 
     return { anexo, uploadUrl: sessaoStorage.uploadUrl };
   }
@@ -121,29 +127,19 @@ export class AnexosService {
 
     const buffer = await this.storage.lerArquivo(atual.drive_file_id);
 
+    let mimeDetectado: string;
+    let sha256: string;
     try {
       if (buffer.length === 0 || buffer.length > TAMANHO_MAXIMO_ANEXO_BYTES) {
         throw new DominioErro("VALIDACAO", "Tamanho do arquivo enviado excede o limite de 10 MB");
       }
 
-      const mimeDetectado = validarMagicBytesEExtensao(buffer, atual.nome_original);
-      const sha256 = createHash("sha256").update(buffer).digest("hex");
-
-      return await db.transaction().execute(async (tx) => {
-        const confirmado = await this.repo.atualizarConfirmacao(
-          id,
-          {
-            status: "disponivel",
-            mime: mimeDetectado,
-            tamanho_bytes: buffer.length,
-            sha256,
-          },
-          tx,
-        );
-        if (!confirmado) {
-          throw new DominioErro("NAO_ENCONTRADO", "Anexo não encontrado");
-        }
-
+      mimeDetectado = validarMagicBytesEExtensao(buffer, atual.nome_original);
+      sha256 = createHash("sha256").update(buffer).digest("hex");
+    } catch (erro) {
+      await this.storage.apagarArquivo(atual.drive_file_id).catch(() => {});
+      await db.transaction().execute(async (tx) => {
+        await this.repo.atualizarConfirmacao(id, { status: "rejeitado" }, tx);
         await this.auditoria.registrar(tx, {
           usuarioId: ator.usuarioId,
           ip: ator.ip ?? null,
@@ -151,18 +147,39 @@ export class AnexosService {
           entidade: "anexo",
           entidadeId: id,
           antes: { status: atual.status },
-          depois: { status: confirmado.status, mime: confirmado.mime, sha256: confirmado.sha256 },
+          depois: { status: "rejeitado" },
         });
-
-        return confirmado;
-      });
-    } catch (erro) {
-      await this.storage.apagarArquivo(atual.drive_file_id).catch(() => {});
-      await db.transaction().execute(async (tx) => {
-        await this.repo.atualizarConfirmacao(id, { status: "rejeitado" }, tx);
       });
       throw erro;
     }
+
+    return db.transaction().execute(async (tx) => {
+      const confirmado = await this.repo.atualizarConfirmacao(
+        id,
+        {
+          status: "disponivel",
+          mime: mimeDetectado,
+          tamanho_bytes: buffer.length,
+          sha256,
+        },
+        tx,
+      );
+      if (!confirmado) {
+        throw new DominioErro("CONFLITO", "Anexo já foi confirmado ou não está mais pendente");
+      }
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId,
+        ip: ator.ip ?? null,
+        acao: "alterar",
+        entidade: "anexo",
+        entidadeId: id,
+        antes: { status: atual.status },
+        depois: { status: confirmado.status, mime: confirmado.mime, sha256: confirmado.sha256 },
+      });
+
+      return confirmado;
+    });
   }
 
   async buscarMetadados(
