@@ -65,7 +65,7 @@ export function PessoaFichaPage({ sessao }: { sessao: RespostaSessao }) {
   const [notaAvaliacao, setNotaAvaliacao] = useState("5");
   const [comentarioAvaliacao, setComentarioAvaliacao] = useState("");
   const [timeline, setTimeline] = useState<
-    Array<{ id: number; tipo: string; descricao: string; criado_em: string }>
+    Array<{ tipo: string; titulo: string; data: string; referencia_id?: number }>
   >([]);
   const [salvando, setSalvando] = useState(false);
   const [confirmarExcluir, setConfirmarExcluir] = useState(false);
@@ -600,8 +600,8 @@ export function PessoaFichaPage({ sessao }: { sessao: RespostaSessao }) {
               <p className="texto-apoio">Sem eventos registrados até o momento.</p>
             ) : (
               <ul>
-                {timeline.map((ev, idx) => (
-                  <li key={`${ev.tipo}-${ev.data}-${idx}`}>
+                {timeline.map((ev) => (
+                  <li key={`${ev.tipo}-${ev.data}-${ev.referencia_id ?? ev.titulo}`}>
                     <strong>{ev.tipo}:</strong> {ev.titulo} ({formatarDataHoraPtBr(ev.data)})
                   </li>
                 ))}

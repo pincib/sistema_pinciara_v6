@@ -69,9 +69,7 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
     }
   }, [aba, abasVisiveis]);
 
-  const [historico, setHistorico] = useState<Array<{ codigo_anterior: string; criado_em: string }>>(
-    [],
-  );
+  const [historico, setHistorico] = useState<Array<{ codigo: string; substituido_em: string }>>([]);
   const [dadosAba, setDadosAba] = useState<Array<Record<string, unknown>>>([]);
   const [carregandoAba, setCarregandoAba] = useState(false);
 

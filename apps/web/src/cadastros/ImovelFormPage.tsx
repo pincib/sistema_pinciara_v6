@@ -230,6 +230,11 @@ export function ImovelFormPage() {
           banheiros: banheiros ? Number.parseInt(banheiros, 10) : null,
           vagas_cobertas: Number.parseInt(vagasCobertas || "0", 10) || 0,
           vagas_descobertas: 0,
+          infraestrutura: {},
+          servicos: {},
+          lazer: {},
+          social: {},
+          intima: {},
         },
         proprietarios: proprietariosPayload,
       };
@@ -284,6 +289,11 @@ export function ImovelFormPage() {
           banheiros: banheiros ? Number.parseInt(banheiros, 10) : null,
           vagas_cobertas: Number.parseInt(vagasCobertas || "0", 10) || 0,
           vagas_descobertas: 0,
+          infraestrutura: {},
+          servicos: {},
+          lazer: {},
+          social: {},
+          intima: {},
         },
       });
       notificar("sucesso", "Imóvel atualizado.");

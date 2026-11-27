@@ -111,10 +111,7 @@ export function RazaoFechamentoTab({
       return;
     }
     try {
-      await fecharCompetenciaApi(
-        compFechar.trim(),
-        justificativaFechamento.trim() || undefined,
-      );
+      await fecharCompetenciaApi(compFechar.trim(), justificativaFechamento.trim() || undefined);
       notificar("sucesso", `Competência ${compFechar} fechada.`);
       setSimulacao(null);
       setJustificativaFechamento("");
