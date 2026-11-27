@@ -25,7 +25,17 @@ export function registrarLog(entrada: EntradaLog): void {
     ...(entrada.duracao_ms !== undefined ? { duracao_ms: entrada.duracao_ms } : {}),
     ...(entrada.detalhe !== undefined ? { detalhe: sanitizarParaAuditoria(entrada.detalhe) } : {}),
   };
-  const linha = JSON.stringify(payload);
+  let linha: string;
+  try {
+    linha = JSON.stringify(payload, (_k, v) => (typeof v === "bigint" ? v.toString() : v));
+  } catch {
+    linha = JSON.stringify({
+      timestamp: payload.timestamp,
+      nivel: payload.nivel,
+      mensagem: payload.mensagem,
+      erro_serializacao_log: true,
+    });
+  }
   if (entrada.nivel === "error") {
     console.error(linha);
   } else {

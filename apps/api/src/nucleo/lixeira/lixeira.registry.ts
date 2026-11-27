@@ -188,7 +188,10 @@ export class LixeiraService {
     let totalAtual = 0;
     const ativos: ProvedorLixeiraEntidade[] = [];
     for (const provedor of this.provedores.values()) {
-      if (await this.modulos.estaAtivo(provedor.modulo)) {
+      if (
+        (await this.modulos.estaAtivo(provedor.modulo)) &&
+        (await this.podeGerenciar(ator.perfil, provedor.modulo))
+      ) {
         ativos.push(provedor);
         totalAtual += await provedor.contarDeletados();
       }

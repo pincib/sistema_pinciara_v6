@@ -3,6 +3,7 @@ import { type AtualizarUsuarioInput, type CriarUsuarioInput, DominioErro } from 
 import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import { gerarSenhaTemporaria, hashSenha } from "../../shared-kernel/senha.js";
 import { type AtorAuditoria, AuditoriaService } from "../auditoria/auditoria.service.js";
+import { invalidarCacheSessaoPorUsuario } from "../auth/sessao-cache.js";
 import { SessoesRepository } from "../auth/sessoes.repository.js";
 import { type UsuarioPublico, UsuariosRepository } from "./usuarios.repository.js";
 
@@ -143,7 +144,7 @@ export class UsuariosService {
 
   async desativar(id: number, ator: AtorAuditoria = {}): Promise<UsuarioPublico> {
     const db = this.repo.exigirBanco();
-    return db.transaction().execute(async (tx) => {
+    const resultado = await db.transaction().execute(async (tx) => {
       const atual = await this.repo.buscarPorId(id, tx);
       if (!atual) {
         throw new DominioErro("NAO_ENCONTRADO", "Usuário não encontrado");
@@ -170,6 +171,8 @@ export class UsuariosService {
       });
       return atualizado;
     });
+    invalidarCacheSessaoPorUsuario(id);
+    return resultado;
   }
 
   async gerarNovaSenhaTemporaria(
@@ -185,6 +188,7 @@ export class UsuariosService {
       if (!atualizado) {
         throw new DominioErro("NAO_ENCONTRADO", "Usuário não encontrado");
       }
+      await this.sessoesRepo.revogarTodasDoUsuario(id, this.relogio.agora(), tx);
       await this.auditoria.registrar(tx, {
         usuarioId: ator.usuarioId ?? null,
         ip: ator.ip ?? null,
@@ -196,6 +200,7 @@ export class UsuariosService {
       });
     });
 
+    invalidarCacheSessaoPorUsuario(id);
     return { senhaTemporaria };
   }
 }

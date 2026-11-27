@@ -42,6 +42,10 @@ export class ZodValidationPipe<T> implements PipeTransform<unknown, T> {
       return valor.map((item) => this.sanitizar(item));
     }
     if (valor !== null && typeof valor === "object") {
+      const proto = Object.getPrototypeOf(valor);
+      if (proto !== Object.prototype && proto !== null) {
+        return valor;
+      }
       const out: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(valor)) {
         out[k] = this.sanitizar(v, k);
@@ -52,9 +56,10 @@ export class ZodValidationPipe<T> implements PipeTransform<unknown, T> {
   }
 
   transform(valor: unknown): T {
-    const resultado = this.schema.safeParse(valor);
+    const sanitizado = this.sanitizar(valor);
+    const resultado = this.schema.safeParse(sanitizado);
     if (resultado.success) {
-      return this.sanitizar(resultado.data) as T;
+      return resultado.data;
     }
 
     throw new DominioErro("VALIDACAO", "Dados inválidos", {

@@ -31,7 +31,11 @@ function extrairCookie(cabecalhoCookie: string | undefined, nome: string): strin
     }
     const chave = parte.slice(0, idx).trim();
     if (chave === nome) {
-      return decodeURIComponent(parte.slice(idx + 1).trim());
+      try {
+        return decodeURIComponent(parte.slice(idx + 1).trim());
+      } catch {
+        return null;
+      }
     }
   }
   return null;
