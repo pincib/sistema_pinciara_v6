@@ -425,6 +425,17 @@ export const IndicadoresQuerySchema = z
           path: ["fim"],
           message: "Data final não pode ser anterior à inicial",
         });
+        return;
+      }
+      const [anoIni = 0, mesIni = 1] = dados.inicio.split("-").map((v) => Number.parseInt(v, 10));
+      const [anoFim = 0, mesFim = 1] = dados.fim.split("-").map((v) => Number.parseInt(v, 10));
+      const totalMeses = (anoFim - anoIni) * 12 + (mesFim - mesIni) + 1;
+      if (totalMeses > 48) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["fim"],
+          message: "Intervalo personalizado não pode exceder 48 meses",
+        });
       }
     }
   });

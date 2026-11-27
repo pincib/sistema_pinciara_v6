@@ -64,9 +64,12 @@ export class IndicadorComercialService {
     let qFup = db
       .selectFrom("lead_followups as f")
       .innerJoin("leads as l", "l.id", "f.lead_id")
+      .innerJoin("pessoas as p", "p.id", "l.corretor_id")
       .select(sql<number>`count(*)::int`.as("total"))
       .where("l.tipo_registro", "=", "lead")
       .where("l.deletado_em", "is", null)
+      .where("p.pendente", "=", false)
+      .where("p.deletado_em", "is", null)
       .where("f.status", "=", "pendente");
 
     if (corretorId !== undefined && corretorId !== null) {

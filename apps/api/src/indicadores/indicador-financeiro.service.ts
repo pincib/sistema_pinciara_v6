@@ -107,14 +107,14 @@ export class IndicadorFinanceiroService {
           atrasado_centavos: string;
         }>`
         SELECT
-          c.competencia,
+          to_char(c.vencimento_efetivo, 'YYYY-MM') AS competencia,
           coalesce(sum(c.valor_nominal_centavos) FILTER (WHERE c.status <> 'cancelada'), 0)::text AS previsto_centavos,
           coalesce(sum(c.valor_nominal_centavos) FILTER (WHERE c.status = 'atrasada'), 0)::text AS atrasado_centavos
         FROM public.cobrancas c
         WHERE c.vencimento_efetivo >= ${janela.inicio}
           AND c.vencimento_efetivo <= ${janela.fim}
-        GROUP BY c.competencia
-        ORDER BY c.competencia ASC
+        GROUP BY to_char(c.vencimento_efetivo, 'YYYY-MM')
+        ORDER BY competencia ASC
       `.execute(db),
       ]);
 
