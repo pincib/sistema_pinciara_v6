@@ -145,53 +145,73 @@ export class ConciliacaoService {
     const candidatas = parseados.filter((i) => i.candidata_baixa).length;
     const ignoradas = parseados.length - candidatas;
 
-    const arquivo = await this.db.transaction().execute(async (tx) => {
-      const jaExiste = await tx
-        .selectFrom("arquivos_bancarios")
-        .select("id")
-        .where("hash_sha256", "=", hashSha256)
-        .limit(1)
-        .executeTakeFirst();
+    const db = this.db;
+    const criarArquivo = () =>
+      db.transaction().execute(async (tx) => {
+        const jaExiste = await tx
+          .selectFrom("arquivos_bancarios")
+          .select("id")
+          .where("hash_sha256", "=", hashSha256)
+          .limit(1)
+          .executeTakeFirst();
 
-      if (jaExiste) {
+        if (jaExiste) {
+          throw new DominioErro(
+            "REGRA_NEGOCIO",
+            "Arquivo bancário já importado anteriormente (hash SHA-256 duplicado)",
+          );
+        }
+
+        const criado = await tx
+          .insertInto("arquivos_bancarios")
+          .values({
+            nome_arquivo: dados.nome_arquivo,
+            formato,
+            hash_sha256: hashSha256,
+            banco_codigo: null,
+            total_linhas: parseados.length,
+            candidatas_baixa: candidatas,
+            ignoradas,
+            enviado_por: ator.usuarioId ?? null,
+          })
+          .returningAll()
+          .executeTakeFirstOrThrow();
+
+        await this.auditoria.registrar(tx, {
+          usuarioId: ator.usuarioId,
+          ip: ator.ip,
+          acao: "criar",
+          entidade: "arquivo_bancario",
+          entidadeId: criado.id,
+          depois: {
+            nome_arquivo: criado.nome_arquivo,
+            formato: criado.formato,
+            total_linhas: criado.total_linhas,
+            candidatas_baixa: criado.candidatas_baixa,
+            ignoradas: criado.ignoradas,
+          },
+        });
+
+        return criado;
+      });
+
+    let arquivo: Awaited<ReturnType<typeof criarArquivo>>;
+    try {
+      arquivo = await criarArquivo();
+    } catch (erro: unknown) {
+      if (
+        typeof erro === "object" &&
+        erro !== null &&
+        "code" in erro &&
+        (erro as { code?: string }).code === "23505"
+      ) {
         throw new DominioErro(
           "REGRA_NEGOCIO",
           "Arquivo bancário já importado anteriormente (hash SHA-256 duplicado)",
         );
       }
-
-      const criado = await tx
-        .insertInto("arquivos_bancarios")
-        .values({
-          nome_arquivo: dados.nome_arquivo,
-          formato,
-          hash_sha256: hashSha256,
-          banco_codigo: null,
-          total_linhas: parseados.length,
-          candidatas_baixa: candidatas,
-          ignoradas,
-          enviado_por: ator.usuarioId ?? null,
-        })
-        .returningAll()
-        .executeTakeFirstOrThrow();
-
-      await this.auditoria.registrar(tx, {
-        usuarioId: ator.usuarioId,
-        ip: ator.ip,
-        acao: "criar",
-        entidade: "arquivo_bancario",
-        entidadeId: criado.id,
-        depois: {
-          nome_arquivo: criado.nome_arquivo,
-          formato: criado.formato,
-          total_linhas: criado.total_linhas,
-          candidatas_baixa: criado.candidatas_baixa,
-          ignoradas: criado.ignoradas,
-        },
-      });
-
-      return criado;
-    });
+      throw erro;
+    }
 
     const hojeIso = dataHojeSaoPaulo(this.relogio.agora());
     const itensGravados = [];
@@ -236,7 +256,7 @@ export class ConciliacaoService {
                   {
                     data_pagamento: dataPag,
                     valor_pago_centavos: item.valor_centavos.toString(),
-                    forma: "boleto",
+                    forma: formato === "ofx" ? "transferencia" : "boleto",
                     observacoes: `Conciliação #${arquivo.id} linha ${item.linha_numero}`,
                   },
                   ator,
