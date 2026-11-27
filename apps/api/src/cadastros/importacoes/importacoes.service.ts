@@ -11,6 +11,7 @@ import {
   type MapeamentoImportacaoInput,
   type StatusLoteImportacao,
   somenteDigitos,
+  TIPOS_IMOVEL,
 } from "@pinciara/shared";
 import type { Transaction } from "kysely";
 import type { BancoDados } from "../../../db/types.js";
@@ -274,19 +275,14 @@ export class ImportacoesService {
         throw new DominioErro("NAO_ENCONTRADO", "Lote de importação não encontrado");
       }
       if (lote.status !== "validado" && lote.status !== "validado_com_erros") {
-        throw new DominioErro(
-          "REGRA_NEGOCIO",
-          "Execute a validação antes de gravar o lote",
-        );
+        throw new DominioErro("REGRA_NEGOCIO", "Execute a validação antes de gravar o lote");
       }
 
       const validacao = await this.validarLinhasLote(lote, tx);
       if (validacao.entradasValidas.length === 0) {
-        throw new DominioErro(
-          "REGRA_NEGOCIO",
-          "Nenhuma linha válida encontrada para gravar",
-          { detalhes: { erros: validacao.erros } },
-        );
+        throw new DominioErro("REGRA_NEGOCIO", "Nenhuma linha válida encontrada para gravar", {
+          detalhes: { erros: validacao.erros },
+        });
       }
 
       const itensCriados: LoteImportacaoItemDto[] = [];
@@ -572,9 +568,7 @@ export class ImportacoesService {
       if (typeof valor !== "string") return undefined;
       const limpo = valor.trim().replace(/\s+/g, "");
       if (!limpo) return undefined;
-      const normalizado = limpo.includes(",")
-        ? limpo.replace(/\./g, "").replace(",", ".")
-        : limpo;
+      const normalizado = limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo;
       const parsed = Number.parseFloat(normalizado);
       return Number.isFinite(parsed) ? parsed : undefined;
     };
@@ -584,23 +578,22 @@ export class ImportacoesService {
       pendente: true,
     };
 
-    const tiposValidos = new Set([
-      "apartamento",
-      "casa",
-      "cobertura",
-      "sala",
-      "loja",
-      "galpao",
-      "terreno",
-      "outro",
-    ]);
+    // apelidos usados no CSV do sistema antigo
+    const apelidosTipo: Record<string, string> = { ponto: "loja", area: "terreno" };
+    const tiposValidos = new Set<string>(TIPOS_IMOVEL);
 
     if (entrada.tipo_imovel !== undefined) {
       const tipoNorm = normalizarTextoEnum(entrada.tipo_imovel);
-      entrada.tipo_imovel =
-        typeof tipoNorm === "string" && tiposValidos.has(tipoNorm) ? tipoNorm : "outro";
+      if (typeof tipoNorm === "string") {
+        const chave = tipoNorm.replace(/\s+/g, "_");
+        // tipo desconhecido segue cru para o schema apontar o erro na linha
+        entrada.tipo_imovel = tiposValidos.has(chave) ? chave : (apelidosTipo[chave] ?? tipoNorm);
+      }
     }
-    if (!entrada.logradouro || (typeof entrada.logradouro === "string" && entrada.logradouro.trim().length < 2)) {
+    if (
+      !entrada.logradouro ||
+      (typeof entrada.logradouro === "string" && entrada.logradouro.trim().length < 2)
+    ) {
       entrada.logradouro = "Não informado";
     }
     if (entrada.finalidade !== undefined) {
@@ -611,7 +604,9 @@ export class ImportacoesService {
     }
 
     if (entrada.campos && typeof entrada.campos === "object" && !Array.isArray(entrada.campos)) {
-      const camposLimpos: Record<string, unknown> = { ...(entrada.campos as Record<string, unknown>) };
+      const camposLimpos: Record<string, unknown> = {
+        ...(entrada.campos as Record<string, unknown>),
+      };
       for (const chave of ["valor_venda", "valor_locacao", "valor_condominio", "valor_iptu"]) {
         if (chave in camposLimpos) {
           const num = parseNumeroValor(camposLimpos[chave]);
@@ -645,7 +640,10 @@ export class ImportacoesService {
     if (!entrada.cep || (typeof entrada.cep === "string" && !entrada.cep.trim())) {
       entrada.cep = "00000000";
     }
-    if (!entrada.local_chaves || (typeof entrada.local_chaves === "string" && !entrada.local_chaves.trim())) {
+    if (
+      !entrada.local_chaves ||
+      (typeof entrada.local_chaves === "string" && !entrada.local_chaves.trim())
+    ) {
       entrada.local_chaves = "Não informado";
     }
 
