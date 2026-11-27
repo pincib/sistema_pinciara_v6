@@ -42,6 +42,12 @@
   gap: 12px;
 }
 
+@media (max-width: 640px) {
+  .fin-faixas-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .fin-faixa-card {
   padding: 12px 14px;
   border: 1px solid var(--border);
