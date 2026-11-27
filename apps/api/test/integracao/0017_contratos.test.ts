@@ -177,7 +177,7 @@ describe("3.1 — Contratos, partes deferrable (= 10000), ativação e lixeira",
       });
       expect(resImPendContrato.status).toBe(422);
 
-      // 3. Cria contrato válido -> nasce pendente e gera CT00001
+      // 3. Cria contrato válido -> nasce pendente e gera CT0001
       const resCriar = await ag.post("/api/v1/contratos").set("X-CSRF-Token", csrf).send({
         imovel_id: imovelId,
         tipo_locacao: "residencial",
@@ -190,7 +190,7 @@ describe("3.1 — Contratos, partes deferrable (= 10000), ativação e lixeira",
       });
       expect(resCriar.status).toBe(201);
       expect(resCriar.body.status).toBe("pendente");
-      expect(resCriar.body.codigo).toBe("CT00001");
+      expect(resCriar.body.codigo).toBe("CT0001");
       const contratoId = resCriar.body.id as number;
 
       // Recusa ativar sem inquilinos
@@ -241,13 +241,13 @@ describe("3.1 — Contratos, partes deferrable (= 10000), ativação e lixeira",
       expect(imovelAtual.body.locado).toBe(true);
 
       // Busca por código e exportação CSV de contratos
-      const buscaCod = await ag.get("/api/v1/cadastros/codigos/CT00001");
+      const buscaCod = await ag.get("/api/v1/cadastros/codigos/CT0001");
       expect(buscaCod.status).toBe(200);
-      expect(buscaCod.body.dados[0]).toMatchObject({ entidade: "contrato", codigo: "CT00001" });
+      expect(buscaCod.body.dados[0]).toMatchObject({ entidade: "contrato", codigo: "CT0001" });
 
       const exportCsv = await ag.get("/api/v1/exportacoes/contratos?formato=csv");
       expect(exportCsv.status).toBe(200);
-      expect(exportCsv.text).toContain("CT00001;ativo;2500,00");
+      expect(exportCsv.text).toContain("CT0001;ativo;2500,00");
 
       // Concorrência em PUT /inquilinos mantém soma exata = 10000
       const [c1, c2] = await Promise.all([

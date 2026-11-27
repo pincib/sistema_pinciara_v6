@@ -106,7 +106,7 @@ describe("0009_pessoas — pessoas com múltiplos papéis, CPF/CNPJ, DDI 55 e c�
           },
         });
       expect(resCriar.status).toBe(201);
-      expect(resCriar.body.codigo).toBe("PO00001");
+      expect(resCriar.body.codigo).toBe("PO0001");
       expect(resCriar.body.cpf_cnpj).toBe("52998224725");
       expect(resCriar.body.telefone).toBe("5521999887766");
       expect(resCriar.body.email).toBe("mariana@exemplo.local");
@@ -160,7 +160,7 @@ describe("0009_pessoas — pessoas com múltiplos papéis, CPF/CNPJ, DDI 55 e c�
           dados_corretor: { creci: "CRECI-RJ 12345" },
         });
       expect(resCorretor.status).toBe(201);
-      expect(resCorretor.body.codigo).toBe("CR00001");
+      expect(resCorretor.body.codigo).toBe("CR0001");
       const corretorId = resCorretor.body.id as number;
 
       const resAvalNaoPrestador = await agGestor
@@ -169,8 +169,8 @@ describe("0009_pessoas — pessoas com múltiplos papéis, CPF/CNPJ, DDI 55 e c�
         .send({ nota: 4 });
       expect(resAvalNaoPrestador.status).toBe(422);
 
-      // 6. Busca global encontra por código PO00001 e mascara CPF
-      const resBusca = await agGestor.get("/api/v1/busca?q=PO00001");
+      // 6. Busca global encontra por código PO0001 e mascara CPF
+      const resBusca = await agGestor.get("/api/v1/busca?q=PO0001");
       expect(resBusca.status).toBe(200);
       expect(resBusca.body.dados).toHaveLength(1);
       expect(resBusca.body.dados[0].documentoMascarado).toBe("***.***.247-**");

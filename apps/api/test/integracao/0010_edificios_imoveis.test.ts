@@ -86,7 +86,7 @@ describe("0010_edificios_imoveis — edifícios, imóveis, troca de tipo, histó
         administradora: "Administra Rio",
       });
       expect(resEdificio.status).toBe(201);
-      expect(resEdificio.body.codigo).toBe("ED00001");
+      expect(resEdificio.body.codigo).toBe("ED0001");
       const edificioId = resEdificio.body.id as number;
 
       // 2. Recusa imóvel sem campos obrigatórios (número, CEP, local das chaves, cidade, estado)
@@ -135,7 +135,7 @@ describe("0010_edificios_imoveis — edifícios, imóveis, troca de tipo, histó
           proprietarios: [{ pessoa_id: proprietarioId, cota_pb: 10000 }],
         });
       expect(resImovel.status).toBe(201);
-      expect(resImovel.body.codigo).toBe("AP00001");
+      expect(resImovel.body.codigo).toBe("AP0001");
       expect(resImovel.body.cep).toBe("24230161");
       const imovelId = resImovel.body.id as number;
 
@@ -150,7 +150,7 @@ describe("0010_edificios_imoveis — edifícios, imóveis, troca de tipo, histó
       expect(resFicha.body.detalhes.vagas_cobertas).toBeUndefined();
       expect(resFicha.body.detalhes.vagas_descobertas).toBeUndefined();
 
-      // 4. Troca de tipo apartamento -> cobertura gera novo código CO00001 e preserva AP00001 no histórico e busca
+      // 4. Troca de tipo apartamento -> cobertura gera novo código CO0001 e preserva AP0001 no histórico e busca
       const resTroca = await agGestor
         .patch(`/api/v1/imoveis/${imovelId}`)
         .set("X-CSRF-Token", csrf)
@@ -159,13 +159,13 @@ describe("0010_edificios_imoveis — edifícios, imóveis, troca de tipo, histó
           tipo_imovel: "cobertura",
         });
       expect(resTroca.status).toBe(200);
-      expect(resTroca.body.codigo).toBe("CO00001");
+      expect(resTroca.body.codigo).toBe("CO0001");
 
       const resHist = await agGestor.get(`/api/v1/imoveis/${imovelId}/historico-codigo`);
       expect(resHist.status).toBe(200);
-      expect(resHist.body.dados.map((h: { codigo: string }) => h.codigo)).toEqual(["AP00001"]);
+      expect(resHist.body.dados.map((h: { codigo: string }) => h.codigo)).toEqual(["AP0001"]);
 
-      const resBuscaAntigo = await agGestor.get("/api/v1/busca?q=AP00001");
+      const resBuscaAntigo = await agGestor.get("/api/v1/busca?q=AP0001");
       expect(resBuscaAntigo.status).toBe(200);
       expect(resBuscaAntigo.body.dados).toHaveLength(1);
       expect(resBuscaAntigo.body.dados[0].id).toBe(String(imovelId));

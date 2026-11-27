@@ -171,7 +171,7 @@ describe("3.5 — PDFs de modelo de contrato editável (versionado) e carta de r
       expect(resModeloPdf.headers["content-type"]).toContain("application/pdf");
       const textoPdfModelo = (resModeloPdf.body as Buffer).toString("latin1");
       expect(textoPdfModelo.startsWith("%PDF-")).toBe(true);
-      expect(contemTextoNoPdf(textoPdfModelo, "CT00001")).toBe(true);
+      expect(contemTextoNoPdf(textoPdfModelo, "CT0001")).toBe(true);
       expect(contemTextoNoPdf(textoPdfModelo, "R$ 2.500,00")).toBe(true);
       expect(contemTextoNoPdf(textoPdfModelo, "____________")).toBe(true);
       expect(contemTextoNoPdf(textoPdfModelo, "{{campo_nao_preenchido}}")).toBe(false);
@@ -206,7 +206,7 @@ describe("3.5 — PDFs de modelo de contrato editável (versionado) e carta de r
       expect(resCartaPdf.headers["content-type"]).toContain("application/pdf");
       const textoPdfCarta = (resCartaPdf.body as Buffer).toString("latin1");
       expect(textoPdfCarta.startsWith("%PDF-")).toBe(true);
-      expect(contemTextoNoPdf(textoPdfCarta, "CT00001")).toBe(true);
+      expect(contemTextoNoPdf(textoPdfCarta, "CT0001")).toBe(true);
       expect(contemTextoNoPdf(textoPdfCarta, "R$ 2.500,00")).toBe(true);
       expect(contemTextoNoPdf(textoPdfCarta, "R$ 2.750,00")).toBe(true);
     } finally {

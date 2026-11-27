@@ -122,7 +122,7 @@ describe("0012_placas — ciclo de vida, CHECK banco, versão 409, movimentos e 
         pretensao: "alugue",
       });
       expect(resCriar.status).toBe(201);
-      expect(resCriar.body.codigo).toBe("PC00001");
+      expect(resCriar.body.codigo).toBe("PC0001");
       expect(resCriar.body.estado).toBe("estoque");
       expect(resCriar.body.imovel_id).toBeNull();
       const placaId = resCriar.body.id as number;
