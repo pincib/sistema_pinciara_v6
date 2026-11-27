@@ -217,7 +217,7 @@ export function ImportacaoPage({ sessao }: { sessao: RespostaSessao }) {
             </Botao>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 10 }}>
+          <div className="form-grade form-grade-2">
             {lote.colunas.map((col) => (
               <div key={col} className="campo-grupo">
                 <label htmlFor={`map-${col}`} className="campo-rotulo">

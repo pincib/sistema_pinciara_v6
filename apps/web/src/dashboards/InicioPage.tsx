@@ -129,13 +129,7 @@ export function InicioPage({ sessao }: { sessao: RespostaSessao }) {
           </div>
 
           {financeiroAtivo && dados.total.financeiro ? (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))",
-                gap: 16,
-              }}
-            >
+            <div className="grade-dashboard">
               <GraficoPrevistoAtrasado
                 categorias={dados.categorias}
                 previstoDados={(dados.series[0]?.dados ?? []).map(String)}
@@ -154,13 +148,7 @@ export function InicioPage({ sessao }: { sessao: RespostaSessao }) {
             />
           )}
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))",
-              gap: 16,
-            }}
-          >
+          <div className="grade-dashboard">
             <GraficoCarteiraImoveis total={dados.total.administrativo} carregando={carregando} />
             <section className="cartao" aria-label="Atividade recente">
               <h2 style={{ margin: "0 0 10px", fontSize: 15, fontWeight: 600 }}>
@@ -211,13 +199,7 @@ export function InicioPage({ sessao }: { sessao: RespostaSessao }) {
               valor={formatarPontosBase(dados.total.pontualidade_pb)}
             />
           </div>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))",
-              gap: 16,
-            }}
-          >
+          <div className="grade-dashboard">
             <GraficoPrevistoAtrasado
               categorias={dados.categorias}
               previstoDados={dados.series[0]?.dados ?? []}
@@ -246,13 +228,7 @@ export function InicioPage({ sessao }: { sessao: RespostaSessao }) {
             valores={dados.series[0]?.dados ?? []}
             carregando={carregando}
           />
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
-              gap: 16,
-            }}
-          >
+          <div className="grade-dashboard">
             <section className="cartao" aria-label="Meus follow-ups">
               <h2 style={{ margin: "0 0 8px", fontSize: 15 }}>Meus follow-ups</h2>
               {dados.meus_followups.length === 0 ? (
@@ -329,13 +305,7 @@ export function InicioPage({ sessao }: { sessao: RespostaSessao }) {
               <CartaoKpi titulo="Pessoas pendentes" valor={String(dados.total.pessoas_pendentes)} />
             )}
           </div>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))",
-              gap: 16,
-            }}
-          >
+          <div className="grade-dashboard">
             <GraficoCarteiraImoveis total={dados.total} carregando={carregando} />
             {contratosAtivo || operacoesAtivo ? (
               <GraficoCargaOperacional total={dados.total} carregando={carregando} />

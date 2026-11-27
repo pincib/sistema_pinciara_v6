@@ -310,7 +310,7 @@ export function NegociosPage({ sessao }: { sessao: RespostaSessao }) {
             }}
           >
             {quadro.ciclo ? (
-              <div style={{ display: "grid", gap: 6, flex: 1, minWidth: 280 }}>
+              <div style={{ display: "grid", gap: 6, flex: 1, minWidth: "min(280px, 100%)" }}>
                 <div style={{ fontSize: 13 }}>
                   <strong>Ciclo #{quadro.ciclo.id}:</strong> início{" "}
                   {formatarDataPtBr(quadro.ciclo.inicio)} | término previsto{" "}

@@ -173,13 +173,7 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
               carregando={carregando}
             />
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))",
-                gap: 16,
-              }}
-            >
+            <div className="grade-dashboard">
               <GraficoComposicaoFinanceira total={fin.total} carregando={carregando} />
               <GraficoTaxasFinanceiras
                 total={fin.total}
@@ -216,13 +210,7 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
               carregando={carregando}
             />
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))",
-                gap: 16,
-              }}
-            >
+            <div className="grade-dashboard">
               <GraficoSlaComercial total={com.total} carregando={carregando} />
               <GraficoDesfechoComercial
                 total={com.total}

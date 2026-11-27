@@ -243,7 +243,7 @@ export function ProprietarioNegociosPainel({
         style={{ display: "grid", gap: 10 }}
       >
         <h2 style={{ margin: 0, fontSize: 14 }}>Mensagem pronta e link WhatsApp</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        <div className="form-grade form-grade-2">
           <CampoForm
             rotulo="DDI"
             renderControle={({ id }) => (
