@@ -80,12 +80,19 @@ export class FiltroExcecoesGlobal implements ExceptionFilter {
       return;
     }
 
-    if (erroResolvido instanceof HttpException) {
-      const status = erroResolvido.getStatus();
+    if (
+      erroResolvido instanceof HttpException ||
+      (typeof erroResolvido === "object" &&
+        erroResolvido !== null &&
+        "getStatus" in erroResolvido &&
+        typeof (erroResolvido as { getStatus?: unknown }).getStatus === "function")
+    ) {
+      const httpExc = erroResolvido as HttpException;
+      const status = httpExc.getStatus();
       const codigo = codigoPorStatusHttp(status);
       const ehErroJson =
         status === 400 &&
-        (erroResolvido.cause instanceof SyntaxError || /JSON/i.test(erroResolvido.message));
+        (httpExc.cause instanceof SyntaxError || /JSON/i.test(httpExc.message ?? ""));
       const mensagem =
         status >= 500
           ? "Erro interno do servidor"
@@ -93,7 +100,7 @@ export class FiltroExcecoesGlobal implements ExceptionFilter {
             ? "Recurso não encontrado"
             : ehErroJson
               ? "JSON inválido"
-              : erroResolvido.message;
+              : (httpExc.message ?? "Requisição inválida");
       res.status(status).json({
         erro: {
           codigo,

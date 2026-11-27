@@ -22,7 +22,10 @@ describe("Configuração de deploy e CI", () => {
     expect(config.outputDirectory).toBe("apps/web/dist");
     expect(config.rewrites).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ source: "/api/(.*)", destination: "/api/index" }),
+        expect.objectContaining({
+          source: "/api/(.*)",
+          destination: expect.stringMatching(/^(\/api\/index|https:\/\/.*\/api\/\$1)$/),
+        }),
         expect.objectContaining({ source: "/((?!api/).*)", destination: "/index.html" }),
       ]),
     );

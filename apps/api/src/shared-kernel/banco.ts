@@ -69,15 +69,16 @@ export async function fecharPool(db: Kysely<BancoDados>, _pool?: pg.Pool): Promi
 
 const CODIGOS_RETRY_PG = new Set(["40001", "40P01"]);
 
-function extrairCodigoPg(erro: unknown): string | null {
-  if (typeof erro !== "object" || erro === null) {
+function extrairCodigoPg(erro: unknown, visitados = new Set<unknown>()): string | null {
+  if (typeof erro !== "object" || erro === null || visitados.has(erro)) {
     return null;
   }
+  visitados.add(erro);
   const e = erro as { code?: unknown; cause?: unknown };
   if (typeof e.code === "string") {
     return e.code;
   }
-  return extrairCodigoPg(e.cause);
+  return extrairCodigoPg(e.cause, visitados);
 }
 
 export async function executarTransacaoComRetry<T>(

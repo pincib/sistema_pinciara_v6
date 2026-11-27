@@ -62,6 +62,9 @@ export class AnexosVoterService {
     }
 
     if (!this.db) {
+      if (entrada.verificarExistenciaEntidade) {
+        throw new DominioErro("ERRO_INTERNO", "Banco de dados não configurado");
+      }
       return;
     }
 

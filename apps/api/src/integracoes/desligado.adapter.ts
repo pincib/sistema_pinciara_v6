@@ -58,7 +58,7 @@ export class AdaptadoresDesligados
   }
 
   testar(nome: string): never {
-    if (!(nome in CATALOGO_DESLIGADO)) {
+    if (!Object.hasOwn(CATALOGO_DESLIGADO, nome)) {
       throw new DominioErro("NAO_ENCONTRADO", `Integração '${nome}' não cadastrada`);
     }
     const item = respostaDesligada(nome as IntegracaoNome);
