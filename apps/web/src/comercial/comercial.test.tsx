@@ -467,13 +467,15 @@ describe("FollowUpsTab e imóveis semelhantes (T23-T38)", () => {
     };
   }
 
-  function mockFollowUpApi(opts: {
-    leads?: unknown[];
-    sugestoesPorLead?: Record<number, { sugestoes: unknown[]; via_ia: boolean }>;
-    erroSugestoes?: boolean;
-    onPost?: (url: string, body: unknown) => void;
-    onPatch?: (url: string, body: unknown) => void;
-  } = {}) {
+  function mockFollowUpApi(
+    opts: {
+      leads?: unknown[];
+      sugestoesPorLead?: Record<number, { sugestoes: unknown[]; via_ia: boolean }>;
+      erroSugestoes?: boolean;
+      onPost?: (url: string, body: unknown) => void;
+      onPatch?: (url: string, body: unknown) => void;
+    } = {},
+  ) {
     const leads = opts.leads ?? [leadBase()];
     return vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
       const u = String(url);
@@ -494,9 +496,7 @@ describe("FollowUpsTab e imóveis semelhantes (T23-T38)", () => {
         }
         const idMatch = u.match(/\/leads\/(\d+)\/imoveis-semelhantes/);
         const leadId = idMatch ? Number.parseInt(idMatch[1] ?? "1", 10) : 1;
-        return respostaJson(
-          opts.sugestoesPorLead?.[leadId] ?? { sugestoes: [], via_ia: false },
-        );
+        return respostaJson(opts.sugestoesPorLead?.[leadId] ?? { sugestoes: [], via_ia: false });
       }
       if (u.includes("/whatsapp?")) {
         return respostaJson({
@@ -521,9 +521,30 @@ describe("FollowUpsTab e imóveis semelhantes (T23-T38)", () => {
       codigo: "LD00006",
       nome: "Lead L6",
       follow_ups: [
-        { id: 3, lead_id: 6, tipo: "ligacao", data_agendada: "2026-11-30", observacao: "Cancelado", status: "cancelado" },
-        { id: 2, lead_id: 6, tipo: "email", data_agendada: "2026-11-29", observacao: "Concluído", status: "concluido" },
-        { id: 1, lead_id: 6, tipo: "whatsapp", data_agendada: "2026-11-27", observacao: "Pendente", status: "pendente" },
+        {
+          id: 3,
+          lead_id: 6,
+          tipo: "ligacao",
+          data_agendada: "2026-11-30",
+          observacao: "Cancelado",
+          status: "cancelado",
+        },
+        {
+          id: 2,
+          lead_id: 6,
+          tipo: "email",
+          data_agendada: "2026-11-29",
+          observacao: "Concluído",
+          status: "concluido",
+        },
+        {
+          id: 1,
+          lead_id: 6,
+          tipo: "whatsapp",
+          data_agendada: "2026-11-27",
+          observacao: "Pendente",
+          status: "pendente",
+        },
       ],
     });
     vi.stubGlobal("fetch", mockFollowUpApi({ leads: [l6] }));
@@ -610,7 +631,14 @@ describe("FollowUpsTab e imóveis semelhantes (T23-T38)", () => {
       nome: "Lead B",
       telefone: null,
       follow_ups: [
-        { id: 102, lead_id: 2, tipo: "whatsapp", data_agendada: "2026-11-29", observacao: "B", status: "pendente" },
+        {
+          id: 102,
+          lead_id: 2,
+          tipo: "whatsapp",
+          data_agendada: "2026-11-29",
+          observacao: "B",
+          status: "pendente",
+        },
       ],
     });
 

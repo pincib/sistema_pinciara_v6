@@ -4,20 +4,20 @@ ERP imobiliário para uma imobiliária de Niterói/RJ (uma empresa só, de 5 a 2
 
 ## O que o sistema faz
 
-| Módulo | Para que serve |
-|---|---|
-| **Cadastros** | Imóveis, pessoas (com vários papéis, como proprietário e inquilino), edifícios, importação por CSV e fila de pendências. |
-| **Comercial** | Funil de leads (kanban), rodízio entre corretores, SLA de primeiro contato de 1 hora, follow-ups, imóveis semelhantes sugeridos por IA, modelos de mensagem e link `wa.me` (sem envio automático). |
-| **Contratos** | Contratos de locação com PDF gerado a partir de modelo editável, garantias, eventos e reajustes. |
-| **Financeiro** | Grade mensal de cobranças, baixas, multa de 2% e juros de 1% ao mês, repasse ao proprietário, despesas, IRRF, régua de cobrança, fechamento de mês e razão auditável. |
-| **Conciliação** | Conferência dos lançamentos com o extrato bancário. |
-| **Operações** | Vistorias, manutenções, seguros, tributos e trocas. |
-| **Placas** | Controle das placas de imóveis. |
-| **Negócios** | Acompanhamento de negócios e atualização bimestral. |
-| **Produtividade** | Kanban de tarefas, agenda, notas em blocos e tabelas livres. |
-| **Dashboards** | Indicadores administrativos, comerciais e financeiros. |
-| **Integrações** | Status dos adapters (boleto, Pix, NFS-e, assinatura, portais). Sem credencial, respondem `Desligado`, e nenhuma tela afirma envio ou emissão. |
-| **Núcleo** | Login com sessão, perfis e permissões, auditoria, busca global (`Ctrl+K`), lixeira, exportações, anexos (Google Drive), avisos e ajuda. |
+| Módulo            | Para que serve                                                                                                                                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cadastros**     | Imóveis, pessoas (com vários papéis, como proprietário e inquilino), edifícios, importação por CSV e fila de pendências.                                                                           |
+| **Comercial**     | Funil de leads (kanban), rodízio entre corretores, SLA de primeiro contato de 1 hora, follow-ups, imóveis semelhantes sugeridos por IA, modelos de mensagem e link `wa.me` (sem envio automático). |
+| **Contratos**     | Contratos de locação com PDF gerado a partir de modelo editável, garantias, eventos e reajustes.                                                                                                   |
+| **Financeiro**    | Grade mensal de cobranças, baixas, multa de 2% e juros de 1% ao mês, repasse ao proprietário, despesas, IRRF, régua de cobrança, fechamento de mês e razão auditável.                              |
+| **Conciliação**   | Conferência dos lançamentos com o extrato bancário.                                                                                                                                                |
+| **Operações**     | Vistorias, manutenções, seguros, tributos e trocas.                                                                                                                                                |
+| **Placas**        | Controle das placas de imóveis.                                                                                                                                                                    |
+| **Negócios**      | Acompanhamento de negócios e atualização bimestral.                                                                                                                                                |
+| **Produtividade** | Kanban de tarefas, agenda, notas em blocos e tabelas livres.                                                                                                                                       |
+| **Dashboards**    | Indicadores administrativos, comerciais e financeiros.                                                                                                                                             |
+| **Integrações**   | Status dos adapters (boleto, Pix, NFS-e, assinatura, portais). Sem credencial, respondem `Desligado`, e nenhuma tela afirma envio ou emissão.                                                      |
+| **Núcleo**        | Login com sessão, perfis e permissões, auditoria, busca global (`Ctrl+K`), lixeira, exportações, anexos (Google Drive), avisos e ajuda.                                                            |
 
 ### Princípios que não se quebram
 

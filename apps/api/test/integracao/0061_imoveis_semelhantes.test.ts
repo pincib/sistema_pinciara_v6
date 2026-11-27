@@ -87,7 +87,10 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
       })
       .returning("id")
       .executeTakeFirstOrThrow();
-    await db.insertInto("pessoa_papeis").values({ pessoa_id: p.id, papel: "proprietario" }).execute();
+    await db
+      .insertInto("pessoa_papeis")
+      .values({ pessoa_id: p.id, papel: "proprietario" })
+      .execute();
     return p.id;
   }
 
@@ -194,12 +197,20 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
     const propId = await inserirProprietario();
     const imA = await inserirImovel(propId, { codigo: "IM-A" });
     const imB = await inserirImovel(propId, { codigo: "IM-B" });
-    const imC = await inserirImovel(propId, { codigo: "IM-C", bairro: "Ipanema", pretensao: "ambos" });
+    const imC = await inserirImovel(propId, {
+      codigo: "IM-C",
+      bairro: "Ipanema",
+      pretensao: "ambos",
+    });
     const imD = await inserirImovel(propId, { codigo: "IM-D", locado: true });
     await inserirImovel(propId, { codigo: "IM-E", deletado: true });
     await inserirImovel(propId, { codigo: "IM-F", ativo: false });
     const imG = await inserirImovel(propId, { codigo: "IM-G", tipo_imovel: "casa" });
-    const imH = await inserirImovel(propId, { codigo: "IM-H", cidade: "Niterói", bairro: "Icaraí" });
+    const imH = await inserirImovel(propId, {
+      codigo: "IM-H",
+      cidade: "Niterói",
+      bairro: "Icaraí",
+    });
     await inserirImovel(propId, { codigo: "IM-I", pretensao: "locacao" });
     const imJ = await inserirImovel(propId, { codigo: "IM-J", bairro: null });
 
@@ -224,9 +235,19 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
     const portal = { id: listas.body.dados[0].id as number };
 
     const l1 = await inserirLead(corretor.id, portal.id, { codigo: "LE00001", imoveis: [imA] });
-    const l3 = await inserirLead(corretor.id, portal.id, { codigo: "LE00003", imoveis: [imA, imB] });
-    const l4 = await inserirLead(corretor.id, portal.id, { codigo: "LE00004", tipo_registro: "contato" });
-    const l5 = await inserirLead(corretor.id, portal.id, { codigo: "LE00005", deletado: true, imoveis: [imA] });
+    const l3 = await inserirLead(corretor.id, portal.id, {
+      codigo: "LE00003",
+      imoveis: [imA, imB],
+    });
+    const l4 = await inserirLead(corretor.id, portal.id, {
+      codigo: "LE00004",
+      tipo_registro: "contato",
+    });
+    const l5 = await inserirLead(corretor.id, portal.id, {
+      codigo: "LE00005",
+      deletado: true,
+      imoveis: [imA],
+    });
 
     // T1 + T2 + T22: sem chave -> fallback SQL, filtros, Cache-Control: no-store
     delete process.env.NVIDIA_API_KEY;
@@ -297,7 +318,9 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
     fetchMock.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
-          choices: [{ message: { content: `Claro!\n\`\`\`json\n[{"id":${imB},"motivo":"Top"}]\n\`\`\`` } }],
+          choices: [
+            { message: { content: `Claro!\n\`\`\`json\n[{"id":${imB},"motivo":"Top"}]\n\`\`\`` } },
+          ],
         }),
         { status: 200 },
       ),
@@ -331,8 +354,13 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
 
     // T11 + T12 + T13: só ids inválidos, lixo e HTTP 401/429/500 -> fallback SQL
     for (const resp of [
-      new Response(JSON.stringify({ choices: [{ message: { content: `[{"id":${imD},"motivo":"x"}]` } }] }), { status: 200 }),
-      new Response(JSON.stringify({ choices: [{ message: { content: "não sei" } }] }), { status: 200 }),
+      new Response(
+        JSON.stringify({ choices: [{ message: { content: `[{"id":${imD},"motivo":"x"}]` } }] }),
+        { status: 200 },
+      ),
+      new Response(JSON.stringify({ choices: [{ message: { content: "não sei" } }] }), {
+        status: 200,
+      }),
       new Response("err", { status: 401 }),
       new Response("err", { status: 429 }),
       new Response("err", { status: 500 }),
@@ -347,7 +375,11 @@ describe("6.8 — Imóveis semelhantes (T1–T22)", () => {
     await request(app.getHttpServer()).get(`/api/v1/leads/${l1}/imoveis-semelhantes`).expect(401);
 
     // T7: sem candidatos -> NVIDIA não é chamada
-    await db.updateTable("imoveis").set({ deletado_em: new Date() }).where("id", "in", [imB, imC, imJ, imG, imH]).execute();
+    await db
+      .updateTable("imoveis")
+      .set({ deletado_em: new Date() })
+      .where("id", "in", [imB, imC, imJ, imG, imH])
+      .execute();
     fetchMock.mockClear();
     const t7 = await ag.get(`/api/v1/leads/${l1}/imoveis-semelhantes`).expect(200);
     expect(t7.body).toEqual({ sugestoes: [], via_ia: false });
