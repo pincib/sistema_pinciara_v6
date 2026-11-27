@@ -453,6 +453,7 @@ export class ContratosRepository {
       { tabela: "manutencoes", descricao: "Manutenção vinculada" },
       { tabela: "seguros", descricao: "Seguro vinculado" },
       { tabela: "trocas_titularidade", descricao: "Troca de titularidade vinculada" },
+      { tabela: "reajustes", descricao: "Reajuste vinculado" },
     ];
     for (const item of tabelas) {
       const exists = await sql<{ reg: string | null }>`

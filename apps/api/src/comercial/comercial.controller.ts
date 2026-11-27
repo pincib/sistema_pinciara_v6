@@ -50,8 +50,7 @@ export class ComercialController {
   @Get("rodizio")
   @Permite("comercial", "ler")
   @Header("Cache-Control", "no-store")
-  async obterRodizio(@Req() req: RequisicaoAutenticada) {
-    await this.sla.processarVencidos(atorDe(req));
+  async obterRodizio() {
     return this.rodizio.obterEstadoRodizio();
   }
 

@@ -182,14 +182,8 @@ export function podeEditarLead(
   if (leadCorretorId === null) {
     return true;
   }
-  const emailLower = sessao.usuario.email.toLowerCase();
   const meuCorretorIds = corretores
-    .filter(
-      (c) =>
-        c.dados_corretor?.usuario_id === sessao.usuario.id ||
-        ((c.dados_corretor?.usuario_id ?? null) === null &&
-          (c.email ?? "").toLowerCase() === emailLower),
-    )
+    .filter((c) => c.dados_corretor?.usuario_id === sessao.usuario.id)
     .map((c) => c.id);
   return meuCorretorIds.includes(leadCorretorId);
 }

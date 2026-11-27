@@ -608,6 +608,7 @@ export class ImoveisRepository {
           extra: "AND estado = 'utilizada'",
         },
         { tabela: "despesas", coluna: "imovel_id", descricao: "Despesa vinculada" },
+        { tabela: "tributos_imovel", coluna: "imovel_id", descricao: "Tributo vinculado" },
       ];
     for (const c of checagens) {
       const exists = await sql<{ reg: string | null }>`
