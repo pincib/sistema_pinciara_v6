@@ -264,9 +264,11 @@ export function ImportacaoPage({ sessao }: { sessao: RespostaSessao }) {
                 {validacao.erros.length}
               </p>
             </div>
-            {validacao.erros.length === 0 && !gravado ? (
+            {validacao.validas > 0 && !gravado ? (
               <Botao variante="primario" onClick={() => void gravar()}>
-                Gravar lote
+                {validacao.erros.length > 0
+                  ? `Gravar apenas válidas (${validacao.validas})`
+                  : "Gravar lote"}
               </Botao>
             ) : null}
           </div>

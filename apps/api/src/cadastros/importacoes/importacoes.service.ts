@@ -273,23 +273,18 @@ export class ImportacoesService {
       if (!lote) {
         throw new DominioErro("NAO_ENCONTRADO", "Lote de importação não encontrado");
       }
-      if (lote.status !== "validado" || lote.erros.length > 0) {
+      if (lote.status !== "validado" && lote.status !== "validado_com_erros") {
         throw new DominioErro(
           "REGRA_NEGOCIO",
-          "Execute a validação sem erros antes de gravar o lote",
+          "Execute a validação antes de gravar o lote",
         );
       }
 
       const validacao = await this.validarLinhasLote(lote, tx);
-      if (validacao.erros.length > 0) {
-        await db
-          .transaction()
-          .execute((txErro) =>
-            this.repo.salvarResultadoValidacao(uuid, "validado_com_erros", validacao.erros, txErro),
-          );
+      if (validacao.entradasValidas.length === 0) {
         throw new DominioErro(
           "REGRA_NEGOCIO",
-          "O lote possui linhas inválidas ou conflitantes e não pode ser gravado",
+          "Nenhuma linha válida encontrada para gravar",
           { detalhes: { erros: validacao.erros } },
         );
       }
