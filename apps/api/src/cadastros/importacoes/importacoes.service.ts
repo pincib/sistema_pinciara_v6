@@ -125,15 +125,6 @@ export class ImportacoesService {
     const sha256 = createHash("sha256").update(dados.conteudo_csv, "utf8").digest("hex");
     const db = this.repo.exigirBanco();
 
-    const duplicado = await this.repo.buscarAtivoPorSha256(dados.entidade, sha256, db);
-    if (duplicado) {
-      throw new DominioErro(
-        "REGRA_NEGOCIO",
-        "Este arquivo já foi enviado em um lote ativo para esta entidade",
-        { detalhes: { lote_existente_uuid: duplicado } },
-      );
-    }
-
     const parseado = parsearCsvImportacao(dados.conteudo_csv, dados.separador);
     if (parseado.colunas.length === 0 || parseado.linhas.length === 0) {
       throw new DominioErro(
