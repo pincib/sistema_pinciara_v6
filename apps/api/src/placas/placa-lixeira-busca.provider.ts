@@ -108,7 +108,7 @@ export class PlacaLixeiraBuscaProvider implements OnModuleInit {
           titulo: `${r.codigo} — ${r.altura_cm}x${r.comprimento_cm}cm (${r.material})`,
           subtitulo: `Estado: ${r.estado}`,
           documentoMascarado: null,
-          rota: `/placas/${r.id}`,
+          rota: `/cadastros/placas?placaId=${r.id}`,
         }));
       },
       buscarPorCodigo: async (codigoUpper) => {
@@ -128,7 +128,7 @@ export class PlacaLixeiraBuscaProvider implements OnModuleInit {
                 titulo: `${row.codigo} — ${row.altura_cm}x${row.comprimento_cm}cm (${row.material})`,
                 subtitulo: `Estado: ${row.estado}`,
                 documentoMascarado: null,
-                rota: `/placas/${row.id}`,
+                rota: `/cadastros/placas?placaId=${row.id}`,
               },
             ]
           : [];

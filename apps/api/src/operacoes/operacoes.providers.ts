@@ -128,7 +128,7 @@ export class OperacoesProviders implements OnModuleInit {
           titulo: r.descricao,
           subtitulo: `${r.codigo} • ${r.categoria} • ${r.estado}`,
           documentoMascarado: null,
-          rota: `/operacoes/manutencoes/${r.id}`,
+          rota: `/operacoes?aba=manutencoes&id=${r.id}`,
         }));
       },
       buscarPorCodigo: async (codigoUpper) => {
@@ -150,7 +150,7 @@ export class OperacoesProviders implements OnModuleInit {
                 titulo: row.descricao,
                 subtitulo: `${row.codigo} • ${row.categoria} • ${row.estado}`,
                 documentoMascarado: null,
-                rota: `/operacoes/manutencoes/${row.id}`,
+                rota: `/operacoes?aba=manutencoes&id=${row.id}`,
               },
             ]
           : [];

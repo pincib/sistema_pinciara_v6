@@ -294,7 +294,10 @@ export function criarIptuParceladoApi(dados: {
   competencia_inicial: string;
   dia_vencimento: number;
 }) {
-  return requisitarApi<TributoDto[]>("/tributos/iptu-parcelado", { metodo: "POST", corpo: dados });
+  return requisitarApi<{ cotas: TributoDto[] }>("/tributos/iptu-parcelado", {
+    metodo: "POST",
+    corpo: dados,
+  });
 }
 
 export async function baixarCsvTributosApi(): Promise<void> {

@@ -75,7 +75,7 @@ export function TributosTab({ podeEscrever }: { podeEscrever: boolean }) {
           competencia_inicial: vencimento.slice(0, 7),
           dia_vencimento: Number.parseInt(vencimento.slice(8, 10), 10) || 10,
         });
-        notificar("sucesso", `IPTU parcelado em ${res.length} cotas.`);
+        notificar("sucesso", `IPTU parcelado em ${res.cotas.length} cotas.`);
       } else {
         await criarTributoApi({
           imovel_id: imvNum,

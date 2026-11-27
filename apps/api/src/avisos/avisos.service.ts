@@ -347,7 +347,7 @@ export class AvisosService {
           destFin,
           "vencimento",
           `Cobrança #${c.id} (${c.competencia}) com vencimento em ${c.vencimento_efetivo}`,
-          "/financeiro/cobrancas",
+          "/financeiro",
           `venc_cobranca:${c.id}:${c.vencimento_efetivo}`,
         );
       }
@@ -367,7 +367,7 @@ export class AvisosService {
           destAdm,
           "vencimento",
           `Seguro ${s.codigo} vence em ${s.vigencia_fim}`,
-          "/operacoes/seguros",
+          "/operacoes",
           `venc_seguro:${s.id}:${s.vigencia_fim}`,
         );
       }
@@ -377,7 +377,7 @@ export class AvisosService {
           destFin,
           "vencimento",
           `Tributo ${t.tipo.toUpperCase()} (${t.exercicio} cota ${t.numero_cota}) vence em ${t.vencimento}`,
-          "/operacoes/tributos",
+          "/operacoes",
           `venc_tributo:${t.id}:${t.vencimento}`,
         );
       }
@@ -397,7 +397,7 @@ export class AvisosService {
           destAdm,
           "ciclo_bimestral",
           `Ciclo bimestral #${cicloAberto.id} aberto para atualização de proprietários`,
-          "/negocios/atualizacao",
+          "/negocios",
           `ciclo_bimestral:${cicloAberto.id}`,
         );
       }
