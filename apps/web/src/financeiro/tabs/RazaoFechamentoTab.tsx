@@ -44,6 +44,7 @@ export function RazaoFechamentoTab({
   const [simulacao, setSimulacao] = useState<SimulacaoFechamentoDto | null>(null);
   const [reabrirComp, setReabrirComp] = useState<string | null>(null);
   const [motivoReabertura, setMotivoReabertura] = useState("");
+  const [justificativaFechamento, setJustificativaFechamento] = useState("");
 
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
@@ -105,10 +106,18 @@ export function RazaoFechamentoTab({
   }
 
   async function fecharMes() {
+    if (simulacao && simulacao.avisos.length > 0 && justificativaFechamento.trim().length < 5) {
+      notificar("erro", "Informe uma justificativa (mínimo 5 caracteres) para fechar com avisos.");
+      return;
+    }
     try {
-      await fecharCompetenciaApi(compFechar.trim());
+      await fecharCompetenciaApi(
+        compFechar.trim(),
+        justificativaFechamento.trim() || undefined,
+      );
       notificar("sucesso", `Competência ${compFechar} fechada.`);
       setSimulacao(null);
+      setJustificativaFechamento("");
       await carregar();
     } catch (causa) {
       notificar(
@@ -190,6 +199,22 @@ export function RazaoFechamentoTab({
 
         {simulacao ? (
           <div style={{ display: "grid", gap: 10 }}>
+            {simulacao.avisos.length > 0 ? (
+              <CampoForm
+                rotulo="Justificativa para fechar com avisos"
+                obrigatorio
+                renderControle={({ id, required }) => (
+                  <input
+                    id={id}
+                    type="text"
+                    value={justificativaFechamento}
+                    onChange={(e) => setJustificativaFechamento(e.target.value)}
+                    placeholder="Explique o motivo para fechar mesmo com avisos..."
+                    required={required}
+                  />
+                )}
+              />
+            ) : null}
             {simulacao.bloqueios.length > 0 ? (
               <FaixaPendencia
                 mensagem={`Bloqueios (${simulacao.competencia}): ${simulacao.bloqueios.map((b) => b.mensagem).join(" | ")}`}

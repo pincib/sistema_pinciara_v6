@@ -617,7 +617,7 @@ export function CobrancasTab({
                         Pago em {formatarDataPtBr(b.data_pagamento)} ({b.forma}):{" "}
                         <strong>{formatarReais(BigInt(b.valor_pago_centavos))}</strong>
                       </div>
-                      {b.estornado ? (
+                      {b.status === "estornada" ? (
                         <div style={{ color: "var(--danger)", marginTop: 4 }}>
                           Estornada: {b.motivo_estorno}
                         </div>

@@ -39,7 +39,7 @@ export interface BaixaDto {
   excedente_centavos: string;
   forma: FormaPagamentoBaixa;
   observacoes: string | null;
-  estornado: boolean;
+  status: "ativa" | "estornada";
   motivo_estorno: string | null;
   estornado_em: string | null;
   criado_em: string;

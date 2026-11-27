@@ -56,6 +56,7 @@ export function DespesasTab({
   const [vencimento, setVencimento] = useState(hoje);
   const [favorecido, setFavorecido] = useState("");
   const [recobrar, setRecobrar] = useState(false);
+  const [contratoId, setContratoId] = useState("");
 
   const [cancelarAlvo, setCancelarAlvo] = useState<DespesaDto | null>(null);
   const [motivoCancel, setMotivoCancel] = useState("");
@@ -99,6 +100,11 @@ export function DespesasTab({
       notificar("erro", "Preencha descrição, favorecido e valor positivo.");
       return;
     }
+    const contratoIdNum = recobrar ? Number.parseInt(contratoId, 10) : null;
+    if (recobrar && (!contratoIdNum || Number.isNaN(contratoIdNum) || contratoIdNum <= 0)) {
+      notificar("erro", "Informe o ID do contrato ativo para recobrar do inquilino.");
+      return;
+    }
 
     try {
       if (recorrente) {
@@ -106,6 +112,7 @@ export function DespesasTab({
         const meses = Number.parseInt(qtdMeses, 10) || 6;
         const res = await gerarDespesasRecorrentesApi({
           imovel_id: imvNum,
+          contrato_id: contratoIdNum,
           categoria,
           descricao: descricao.trim(),
           valor_centavos: valorCentavos.toString(),
@@ -125,6 +132,7 @@ export function DespesasTab({
       } else {
         const criada = await criarDespesaApi({
           imovel_id: imvNum,
+          contrato_id: contratoIdNum,
           categoria,
           descricao: descricao.trim(),
           valor_centavos: valorCentavos.toString(),
@@ -381,6 +389,22 @@ export function DespesasTab({
             />
             <span>Recobrar do inquilino na cobrança do mês</span>
           </label>
+          {recobrar ? (
+            <CampoForm
+              rotulo="Contrato ativo (ID)"
+              obrigatorio
+              renderControle={({ id, required }) => (
+                <input
+                  id={id}
+                  type="number"
+                  min={1}
+                  value={contratoId}
+                  onChange={(e) => setContratoId(e.target.value)}
+                  required={required}
+                />
+              )}
+            />
+          ) : null}
           <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
             <input
               type="checkbox"
