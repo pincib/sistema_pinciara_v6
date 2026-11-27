@@ -31,6 +31,8 @@ describe("0007_campos_personalizados — definição, validação, permissões e
     await sql`DROP SCHEMA IF EXISTS public CASCADE`.execute(db);
     await sql`CREATE SCHEMA public`.execute(db);
     await migrarAteUltima(db);
+    // isola o teste dos campos semeados pela 0056
+    await sql`DELETE FROM public.campos_personalizados`.execute(db);
   });
 
   afterAll(async () => {

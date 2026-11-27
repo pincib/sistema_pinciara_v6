@@ -617,6 +617,9 @@ export class ImportacoesService {
           const num = parseNumeroValor(camposLimpos[chave]);
           if (num === undefined || num <= 0) {
             delete camposLimpos[chave];
+          } else {
+            // campo tipo "dinheiro" é string de centavos
+            camposLimpos[chave] = String(Math.round(num * 100));
           }
         }
       }

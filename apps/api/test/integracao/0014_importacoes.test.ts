@@ -90,7 +90,7 @@ describe("0014_importacoes — CSV em etapas, dry-run, hash duplicado, pendentes
       expect(resLoteErro.status).toBe(201);
       const loteErroUuid = resLoteErro.body.uuid as string;
 
-      // Upload repetido (mesmo SHA-256) é recusado
+      // Reenvio do mesmo CSV é permitido (gera novo lote)
       const resRepetido = await agGestor
         .post("/api/v1/importacoes")
         .set("X-CSRF-Token", csrf)
@@ -99,7 +99,7 @@ describe("0014_importacoes — CSV em etapas, dry-run, hash duplicado, pendentes
           nome_arquivo: "pessoas_erro_copia.csv",
           conteudo_csv: csvComErro,
         });
-      expect(resRepetido.status).toBe(422);
+      expect(resRepetido.status).toBe(201);
 
       // Mapeia colunas -> campos
       const resMapErro = await agGestor
@@ -129,11 +129,16 @@ describe("0014_importacoes — CSV em etapas, dry-run, hash duplicado, pendentes
       `.execute(db);
       expect(contagemAposDryRun.rows[0]?.total).toBe(1);
 
-      // Tentar gravar lote com erro recusa
+      // Lote com erro grava apenas as linhas válidas (e é desfeito para não afetar o restante)
       const resGravarComErro = await agGestor
         .post(`/api/v1/importacoes/${loteErroUuid}/gravar`)
         .set("X-CSRF-Token", csrf);
-      expect(resGravarComErro.status).toBe(422);
+      expect(resGravarComErro.status).toBe(200);
+      expect(resGravarComErro.body.criados).toBe(1);
+      const resDesfazerParcial = await agGestor
+        .post(`/api/v1/importacoes/${loteErroUuid}/desfazer`)
+        .set("X-CSRF-Token", csrf);
+      expect(resDesfazerParcial.status).toBe(200);
 
       // 2. Lote válido cria apenas registros pendentes e permite desfazer se não alterados
       const csvValido = [
@@ -234,6 +239,44 @@ describe("0014_importacoes — CSV em etapas, dry-run, hash duplicado, pendentes
       expect(resDesfazerAlterado.status).toBe(409);
       expect(resDesfazerAlterado.body.erro.codigo).toBe("DEPENDENCIA");
       expect(resDesfazerAlterado.body.erro.detalhes.itensAlterados).toHaveLength(1);
+
+      // 4. Imóvel pendente sem proprietário (caso comum de CSV) é gravado
+      const resLoteImovel = await agGestor
+        .post("/api/v1/importacoes")
+        .set("X-CSRF-Token", csrf)
+        .send({
+          entidade: "imovel",
+          nome_arquivo: "imoveis.csv",
+          conteudo_csv: [
+            "Referência;Tipo;Finalidade;Endereço;Bairro;Cidade;R$ Venda",
+            "AP0394;Apartamento;Residencial;Rua Geraldo Martins;Icaraí;Niterói;790000",
+          ].join("\n"),
+        });
+      expect(resLoteImovel.status).toBe(201);
+      const loteImovelUuid = resLoteImovel.body.uuid as string;
+      await agGestor
+        .put(`/api/v1/importacoes/${loteImovelUuid}/mapeamento`)
+        .set("X-CSRF-Token", csrf)
+        .send({
+          mapeamento: {
+            Referência: "codigo",
+            Tipo: "tipo_imovel",
+            Finalidade: "finalidade",
+            Endereço: "logradouro",
+            Bairro: "bairro",
+            Cidade: "cidade",
+            "R$ Venda": "campos.valor_venda",
+          },
+        });
+      const resValImovel = await agGestor
+        .post(`/api/v1/importacoes/${loteImovelUuid}/validar`)
+        .set("X-CSRF-Token", csrf);
+      expect(resValImovel.body.erros).toEqual([]);
+      const resGravarImovel = await agGestor
+        .post(`/api/v1/importacoes/${loteImovelUuid}/gravar`)
+        .set("X-CSRF-Token", csrf);
+      expect(resGravarImovel.body).toMatchObject({ criados: 1 });
+      expect(resGravarImovel.status).toBe(200);
     } finally {
       await app.close();
     }

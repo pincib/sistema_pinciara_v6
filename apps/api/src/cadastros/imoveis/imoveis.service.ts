@@ -55,7 +55,9 @@ export class ImoveisService {
     ator: AtorAuditoria = {},
   ): Promise<ImovelDto> {
     const cotas = dados.proprietarios.map((p) => p.cota_pb);
-    if (!cotasSomamCemPorCento(cotas)) {
+    // pendente sem proprietário é aceito pelo schema (ex.: importação CSV)
+    const semProprietarioPermitido = dados.pendente && cotas.length === 0;
+    if (!semProprietarioPermitido && !cotasSomamCemPorCento(cotas)) {
       throw new DominioErro("REGRA_NEGOCIO", "COTAS_NAO_SOMAM_100");
     }
 
