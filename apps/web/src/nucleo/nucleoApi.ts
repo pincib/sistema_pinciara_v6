@@ -177,7 +177,7 @@ export async function listarAuditoriaApi(filtros: Partial<FiltroAuditoriaInput>)
 export async function listarCamposPersonalizadosApi(
   tipoRegistro?: TipoRegistroCampo,
 ): Promise<CampoPersonalizadoDto[]> {
-  const sufixo = tipoRegistro ? `?tipo_registro=${encodeURIComponent(tipoRegistro)}` : "";
+  const sufixo = tipoRegistro ? `?tipo=${encodeURIComponent(tipoRegistro)}` : "";
   const r = await requisitarApi<{ dados: CampoPersonalizadoDto[] }>(
     `/campos-personalizados${sufixo}`,
   );

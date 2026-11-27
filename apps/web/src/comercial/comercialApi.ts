@@ -281,7 +281,7 @@ export function registrarInteracaoLeadApi(
   id: number,
   dados: { canal: CanalInteracaoLead; direcao: DirecaoInteracaoLead; resultado: string },
 ) {
-  return requisitarApi<LeadInteracaoDto>(`/leads/${id}/interacoes`, {
+  return requisitarApi<{ interacao: LeadInteracaoDto; lead: LeadDto }>(`/leads/${id}/interacoes`, {
     metodo: "POST",
     corpo: dados,
   });
@@ -291,7 +291,7 @@ export function criarFollowUpLeadApi(
   id: number,
   dados: { tipo: TipoFollowUpLead; data_agendada: string; observacao?: string },
 ) {
-  return requisitarApi<{ follow_up: LeadFollowUpDto; duplicado?: boolean }>(
+  return requisitarApi<{ followup: LeadFollowUpDto; duplicado?: boolean }>(
     `/leads/${id}/follow-ups`,
     { metodo: "POST", corpo: dados },
   );

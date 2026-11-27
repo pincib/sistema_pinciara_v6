@@ -385,7 +385,7 @@ export function ContratosListPage({ sessao }: { sessao: RespostaSessao }) {
               linhas={modelos}
               obterId={(m) => m.id}
               colunas={[
-                { chave: "codigo", titulo: "Código", renderizar: (m) => m.codigo },
+                { chave: "chave", titulo: "Chave", renderizar: (m) => m.chave },
                 { chave: "titulo", titulo: "Título", renderizar: (m) => m.titulo },
                 {
                   chave: "versao",
@@ -482,7 +482,7 @@ export function ContratosListPage({ sessao }: { sessao: RespostaSessao }) {
 
       <Drawer
         aberto={Boolean(modeloEditando)}
-        titulo={`Editar modelo ${modeloEditando?.codigo ?? ""}`}
+        titulo={`Editar modelo ${modeloEditando?.chave ?? ""}`}
         onFechar={() => setModeloEditando(null)}
       >
         <FormSecao titulo="Conteúdo do modelo" colunas={1}>

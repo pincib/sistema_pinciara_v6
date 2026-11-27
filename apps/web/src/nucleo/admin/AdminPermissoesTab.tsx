@@ -64,7 +64,7 @@ export function AdminPermissoesTab() {
     }
     setSalvando(true);
     try {
-      await salvarMatrizPermissoesApi(matriz.itens);
+      await salvarMatrizPermissoesApi(matriz.itens.filter((i) => i.perfil !== "gestor"));
       notificar("sucesso", "Matriz de permissões salva.");
     } catch (causa) {
       notificar("erro", causa instanceof ErroApiCliente ? causa.message : "Erro ao salvar matriz.");

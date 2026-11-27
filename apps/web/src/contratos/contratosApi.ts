@@ -129,7 +129,7 @@ export interface SimulacaoRescisaoDto {
 
 export interface ModeloContratoDto {
   id: number;
-  codigo: string;
+  chave: string;
   titulo: string;
   texto: string;
   versao_atual: number;
