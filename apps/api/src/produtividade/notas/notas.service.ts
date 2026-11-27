@@ -372,6 +372,15 @@ export class NotasService {
         .set({ favorita: novoValor, atualizado_em: agora })
         .where("id", "=", id)
         .execute();
+      await this.auditoria.registrar(tx, {
+        usuarioId: usuario.id,
+        ip: usuario.ip ?? null,
+        acao: "alterar",
+        entidade: "nota",
+        entidadeId: id,
+        antes: { favorita: atual.favorita },
+        depois: { favorita: novoValor },
+      });
       const dto = await this.repo.buscarPorId(id, tx);
       if (!dto) {
         throw new DominioErro("ERRO_INTERNO", "Falha ao recarregar nota");

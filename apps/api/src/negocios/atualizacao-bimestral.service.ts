@@ -77,6 +77,8 @@ export class AtualizacaoBimestralService {
     ator: AtorAuditoria,
     agora: Date,
   ): Promise<{ cicloId: number; duracaoDias: number; cartoesCriados: number }> {
+    await sql`SELECT pg_advisory_xact_lock(hashtext('negocios_ciclos'))`.execute(tx);
+
     const ultimoCiclo = await tx
       .selectFrom("negocios_ciclos")
       .select(["id", "duracao_dias", "estado"])
@@ -520,6 +522,17 @@ export class AtualizacaoBimestralService {
               .set({ ativo: false, inativado_em: agora, atualizado_em: agora })
               .where("id", "in", idsParaInativar)
               .execute();
+            for (const imovelId of idsParaInativar) {
+              await this.auditoria.registrar(tx, {
+                usuarioId: ator.usuarioId ?? null,
+                ip: ator.ip ?? null,
+                acao: "alterar",
+                entidade: "imoveis",
+                entidadeId: imovelId,
+                antes: { ativo: true },
+                depois: { ativo: false, motivo: "retirado_atualizacao_bimestral" },
+              });
+            }
             imoveisInativados = idsParaInativar.length;
           }
         }
@@ -675,6 +688,7 @@ export class AtualizacaoBimestralService {
         .select(["nc.id", "nc.coluna", "nc.versao", "nc.ciclo_id"])
         .where("c.estado", "=", "aberto")
         .where("nc.proprietario_pessoa_id", "=", proprietarioPessoaId)
+        .forUpdate("nc")
         .executeTakeFirst();
 
       if (!cartao) {

@@ -307,6 +307,11 @@ export class AgendaService {
           ? new Date(alvoRow.inicio.getTime() + deltaInicio)
           : undefined;
         const novoFim = dados.fim ? new Date(alvoRow.fim.getTime() + deltaFim) : undefined;
+        const inicioEfetivo = novoInicio ?? alvoRow.inicio;
+        const fimEfetivo = novoFim ?? alvoRow.fim;
+        if (fimEfetivo.getTime() <= inicioEfetivo.getTime()) {
+          throw new DominioErro("VALIDACAO", "A data de fim deve ser posterior à data de início");
+        }
 
         await tx
           .updateTable("agenda_eventos")
