@@ -66,8 +66,7 @@ export class AnexosVoterService {
     }
 
     if (entrada.verificarExistenciaEntidade) {
-      const colunas =
-        entrada.entidadeTipo === "lead" ? sql.raw("id, corretor_id") : sql.raw("id");
+      const colunas = entrada.entidadeTipo === "lead" ? sql.raw("id, corretor_id") : sql.raw("id");
       const filtroTipoTributo =
         entrada.entidadeTipo === "iptu" || entrada.entidadeTipo === "funesbom"
           ? sql` AND tipo = ${entrada.entidadeTipo}`

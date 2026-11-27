@@ -165,7 +165,7 @@ export class AnexosService {
         tx,
       );
       if (!confirmado) {
-        throw new DominioErro("CONFLITO", "Anexo já foi confirmado ou não está mais pendente");
+        throw new DominioErro("REGRA_NEGOCIO", "Anexo já foi confirmado ou não está mais pendente");
       }
 
       await this.auditoria.registrar(tx, {

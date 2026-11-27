@@ -289,7 +289,11 @@ export class ImportacoesService {
 
       const validacao = await this.validarLinhasLote(lote, tx);
       if (validacao.erros.length > 0) {
-        await this.repo.salvarResultadoValidacao(uuid, "validado_com_erros", validacao.erros, db);
+        await db
+          .transaction()
+          .execute((txErro) =>
+            this.repo.salvarResultadoValidacao(uuid, "validado_com_erros", validacao.erros, txErro),
+          );
         throw new DominioErro(
           "REGRA_NEGOCIO",
           "O lote possui linhas inválidas ou conflitantes e não pode ser gravado",

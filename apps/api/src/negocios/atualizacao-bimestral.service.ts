@@ -11,7 +11,7 @@ import {
   type QueryWhatsappLeadInput,
   somarDias,
 } from "@pinciara/shared";
-import type { Kysely, Transaction } from "kysely";
+import { type Kysely, sql, type Transaction } from "kysely";
 import type { BancoDados } from "../../db/types.js";
 import { ModelosMensagemService } from "../comercial/modelos-mensagem.service.js";
 import { montarLinkWaMe, renderizarModeloMensagem } from "../comercial/whatsapp.js";
