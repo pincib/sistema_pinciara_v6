@@ -36,6 +36,7 @@ export interface CartaoBimestralDto {
   ultimo_atualizado_em: string | null;
   versao: number;
   total_imoveis_ativos: number;
+  imoveis_ativos?: ImovelInativoResumoDto[];
   imoveis_inativos: ImovelInativoResumoDto[];
 }
 

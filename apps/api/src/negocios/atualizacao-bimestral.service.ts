@@ -241,7 +241,7 @@ export class AtualizacaoBimestralService {
     const mapaImoveis = new Map<
       number,
       {
-        ativos: number;
+        ativos: { id: number; codigo: string; logradouro: string; numero: string }[];
         inativos: { id: number; codigo: string; logradouro: string; numero: string }[];
       }
     >();
@@ -258,17 +258,13 @@ export class AtualizacaoBimestralService {
         .execute();
 
       for (const row of imoveisProp) {
-        const atual = mapaImoveis.get(row.pessoa_id) ?? { ativos: 0, inativos: [] };
-        if (row.ativo) {
-          atual.ativos += 1;
-        } else {
-          atual.inativos.push({
-            id: row.id,
-            codigo: row.codigo,
-            logradouro: row.logradouro,
-            numero: row.numero,
-          });
-        }
+        const atual = mapaImoveis.get(row.pessoa_id) ?? { ativos: [], inativos: [] };
+        (row.ativo ? atual.ativos : atual.inativos).push({
+          id: row.id,
+          codigo: row.codigo,
+          logradouro: row.logradouro,
+          numero: row.numero,
+        });
         mapaImoveis.set(row.pessoa_id, atual);
       }
     }
@@ -287,7 +283,7 @@ export class AtualizacaoBimestralService {
     };
 
     for (const c of cartoes) {
-      const infoIm = mapaImoveis.get(c.proprietario_pessoa_id) ?? { ativos: 0, inativos: [] };
+      const infoIm = mapaImoveis.get(c.proprietario_pessoa_id) ?? { ativos: [], inativos: [] };
       const item = {
         id: c.id,
         ciclo_id: c.ciclo_id,
@@ -299,7 +295,8 @@ export class AtualizacaoBimestralService {
         ultimo_contato_em: c.ultimo_contato_em ? c.ultimo_contato_em.toISOString() : null,
         ultimo_atualizado_em: c.ultimo_atualizado_em ? c.ultimo_atualizado_em.toISOString() : null,
         versao: c.versao,
-        total_imoveis_ativos: infoIm.ativos,
+        total_imoveis_ativos: infoIm.ativos.length,
+        imoveis_ativos: infoIm.ativos,
         imoveis_inativos: infoIm.inativos,
       };
       colunas[c.coluna].push(item);

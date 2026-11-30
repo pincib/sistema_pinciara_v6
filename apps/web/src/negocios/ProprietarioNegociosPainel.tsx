@@ -39,8 +39,6 @@ export function ProprietarioNegociosPainel({
   const [mensagemTexto, setMensagemTexto] = useState(() =>
     modeloInicial ? renderizarMensagemLocal(modeloInicial.texto, cartao.proprietario_nome) : "",
   );
-  const [ddi, setDdi] = useState("55");
-  const [ddd, setDdd] = useState("");
   const [linkWa, setLinkWa] = useState<LinkWhatsappProprietarioDto | null>(null);
   const [sugestaoMover, setSugestaoMover] = useState<{
     cartao_id: number;
@@ -94,8 +92,6 @@ export function ProprietarioNegociosPainel({
     setOcupado(true);
     try {
       const res = await gerarWhatsappProprietarioApi(cartao.proprietario_pessoa_id, {
-        ...(ddi.trim() ? { ddi: ddi.trim() } : {}),
-        ...(ddd.trim() ? { ddd: ddd.trim() } : {}),
         ...(mensagemTexto.trim() ? { texto: mensagemTexto.trim() } : {}),
       });
       setLinkWa(res);
@@ -193,6 +189,25 @@ export function ProprietarioNegociosPainel({
         </div>
       </div>
 
+      <section className="cartao" aria-label="Imóveis vinculados ao proprietário">
+        <h2 style={{ margin: "0 0 8px", fontSize: 14 }}>
+          Imóveis vinculados ({cartao.imoveis_ativos?.length ?? 0})
+        </h2>
+        {cartao.imoveis_ativos?.length ? (
+          <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 6, fontSize: 13 }}>
+            {cartao.imoveis_ativos.map((im) => (
+              <li key={im.id}>
+                <Link to={`/cadastros/imoveis/${im.id}`} className="link-inline">
+                  <strong>{im.codigo}</strong> · {im.logradouro}, {im.numero}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Nenhum imóvel ativo vinculado.</p>
+        )}
+      </section>
+
       <section className="cartao" aria-label="Imóveis inativos para reativação">
         <h2 style={{ margin: "0 0 8px", fontSize: 14 }}>
           Imóveis inativos do proprietário ({cartao.imoveis_inativos.length})
@@ -243,32 +258,8 @@ export function ProprietarioNegociosPainel({
         style={{ display: "grid", gap: 10 }}
       >
         <h2 style={{ margin: 0, fontSize: 14 }}>Mensagem pronta e link WhatsApp</h2>
-        <div className="form-grade form-grade-2">
-          <CampoForm
-            rotulo="DDI"
-            renderControle={({ id }) => (
-              <input
-                id={id}
-                type="text"
-                className="campo-input"
-                value={ddi}
-                onChange={(e) => setDdi(e.target.value)}
-              />
-            )}
-          />
-          <CampoForm
-            rotulo="DDD alternativo"
-            renderControle={({ id }) => (
-              <input
-                id={id}
-                type="text"
-                className="campo-input"
-                placeholder="Ex.: 21"
-                value={ddd}
-                onChange={(e) => setDdd(e.target.value)}
-              />
-            )}
-          />
+        <div style={{ fontSize: 13 }}>
+          <strong>Enviar para:</strong> {cartao.proprietario_telefone ?? "Telefone não cadastrado"}
         </div>
         <CampoForm
           rotulo="Mensagem personalizada para este envio"
@@ -277,7 +268,7 @@ export function ProprietarioNegociosPainel({
             <textarea
               id={id}
               className="campo-textarea"
-              rows={3}
+              rows={6}
               value={mensagemTexto}
               onChange={(e) => setMensagemTexto(e.target.value)}
             />
