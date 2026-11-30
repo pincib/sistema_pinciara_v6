@@ -1,10 +1,58 @@
 import { execFileSync, spawnSync } from "node:child_process";
+import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { Client } from "pg";
 import { carregarEnvLocal, exigirEnv } from "./db-env.ts";
 
 const NOME_CONTAINER_PADRAO = "pinciara_v6_postgres";
+const CABECALHO_BACKUP_CRIPTO = Buffer.from("PINC_ENC_V1", "ascii");
+const TAMANHO_SALT = 16;
+const TAMANHO_IV = 12;
+const TAMANHO_TAG = 16;
+
+function derivarChaveAes256(segredo: string, salt: Buffer): Buffer {
+  if (segredo.trim().length < 16) {
+    throw new Error("BACKUP_CHAVE_CRIPTOGRAFIA deve ter ao menos 16 caracteres.");
+  }
+  return scryptSync(segredo, salt, 32);
+}
+
+export function criptografarBackup(dados: Buffer, segredo: string): Buffer {
+  const salt = randomBytes(TAMANHO_SALT);
+  const iv = randomBytes(TAMANHO_IV);
+  const chave = derivarChaveAes256(segredo, salt);
+  const cipher = createCipheriv("aes-256-gcm", chave, iv);
+  const cifrado = Buffer.concat([cipher.update(dados), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return Buffer.concat([CABECALHO_BACKUP_CRIPTO, salt, iv, tag, cifrado]);
+}
+
+export function ehBackupCriptografado(dados: Buffer): boolean {
+  return (
+    dados.length >= CABECALHO_BACKUP_CRIPTO.length + TAMANHO_SALT + TAMANHO_IV + TAMANHO_TAG &&
+    dados.subarray(0, CABECALHO_BACKUP_CRIPTO.length).equals(CABECALHO_BACKUP_CRIPTO)
+  );
+}
+
+export function descriptografarBackup(dados: Buffer, segredo: string): Buffer {
+  if (!ehBackupCriptografado(dados)) {
+    throw new Error("Arquivo não possui cabeçalho de backup criptografado válido.");
+  }
+  let offset = CABECALHO_BACKUP_CRIPTO.length;
+  const salt = dados.subarray(offset, offset + TAMANHO_SALT);
+  offset += TAMANHO_SALT;
+  const iv = dados.subarray(offset, offset + TAMANHO_IV);
+  offset += TAMANHO_IV;
+  const tag = dados.subarray(offset, offset + TAMANHO_TAG);
+  offset += TAMANHO_TAG;
+  const cifrado = dados.subarray(offset);
+
+  const chave = derivarChaveAes256(segredo, salt);
+  const decipher = createDecipheriv("aes-256-gcm", chave, iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(cifrado), decipher.final()]);
+}
 
 function resolverUrlBanco(urlExplicita?: string): string {
   if (urlExplicita?.trim()) {
@@ -99,26 +147,38 @@ function executarFerramentaPg(
 export async function executarBackupLocal(opcoes?: {
   databaseUrl?: string;
   caminhoArquivo?: string;
-}): Promise<{ caminhoArquivo: string; tamanhoBytes: number }> {
+  chaveCriptografia?: string;
+}): Promise<{ caminhoArquivo: string; tamanhoBytes: number; criptografado: boolean }> {
   const url = resolverUrlBanco(opcoes?.databaseUrl);
+  const chave =
+    opcoes?.chaveCriptografia?.trim() || process.env.BACKUP_CHAVE_CRIPTOGRAFIA?.trim() || "";
+  if (process.env.NODE_ENV === "production" && !chave) {
+    throw new Error(
+      "BACKUP_CHAVE_CRIPTOGRAFIA é obrigatória em produção para criptografar backups contendo dados pessoais.",
+    );
+  }
+  const criptografado = chave.length > 0;
   const diretorioPadrao = resolve(process.cwd(), "var/backups");
-  const nomePadrao = `pinciara-${formatarCarimboArquivo(new Date())}.dump`;
+  const extensao = criptografado ? ".dump.enc" : ".dump";
+  const nomePadrao = `pinciara-${formatarCarimboArquivo(new Date())}${extensao}`;
   const caminhoArquivo = opcoes?.caminhoArquivo
     ? resolve(process.cwd(), opcoes.caminhoArquivo)
     : resolve(diretorioPadrao, nomePadrao);
 
-  mkdirSync(dirname(caminhoArquivo), { recursive: true });
+  mkdirSync(dirname(caminhoArquivo), { recursive: true, mode: 0o700 });
 
   const dumpBinario = executarFerramentaPg("pg_dump", url, [
     "-Fc",
     "--no-owner",
     "--no-privileges",
   ]);
-  writeFileSync(caminhoArquivo, dumpBinario);
+  const saida = criptografado ? criptografarBackup(dumpBinario, chave) : dumpBinario;
+  writeFileSync(caminhoArquivo, saida, { mode: 0o600 });
 
   return {
     caminhoArquivo,
     tamanhoBytes: statSync(caminhoArquivo).size,
+    criptografado,
   };
 }
 
@@ -154,10 +214,24 @@ export async function executarRestauracaoLocal(opcoes: {
   caminhoArquivo: string;
   databaseUrl?: string;
   forcar?: boolean;
+  chaveCriptografia?: string;
 }): Promise<void> {
   const caminhoResolvido = resolve(process.cwd(), opcoes.caminhoArquivo);
   if (!existsSync(caminhoResolvido)) {
     throw new Error(`Arquivo de backup não encontrado: ${opcoes.caminhoArquivo}`);
+  }
+
+  const conteudoBruto = readFileSync(caminhoResolvido);
+  let conteudo: Buffer = conteudoBruto;
+  if (ehBackupCriptografado(conteudoBruto)) {
+    const chave =
+      opcoes.chaveCriptografia?.trim() || process.env.BACKUP_CHAVE_CRIPTOGRAFIA?.trim() || "";
+    if (!chave) {
+      throw new Error(
+        "Este backup está criptografado. Defina BACKUP_CHAVE_CRIPTOGRAFIA para restaurá-lo.",
+      );
+    }
+    conteudo = descriptografarBackup(conteudoBruto, chave);
   }
 
   const url = resolverUrlBanco(opcoes.databaseUrl);
@@ -182,7 +256,6 @@ export async function executarRestauracaoLocal(opcoes: {
     await client.end();
   }
 
-  const conteudo = readFileSync(caminhoResolvido);
   executarFerramentaPg(
     "pg_restore",
     url,

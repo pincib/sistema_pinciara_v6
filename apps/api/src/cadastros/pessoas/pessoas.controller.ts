@@ -31,7 +31,7 @@ import {
 } from "@pinciara/shared";
 import { z } from "zod";
 import type { RequisicaoAutenticada } from "../../nucleo/auth/sessao.guard.js";
-import { Modulo, Permite } from "../../nucleo/modulos.registry.js";
+import { Modulo, Permite, RestritoAGestor } from "../../nucleo/modulos.registry.js";
 import { ZodValidationPipe } from "../../shared-kernel/zod-validacao.pipe.js";
 import type { AvaliacaoPrestadorDto, PessoaDto } from "./pessoas.repository.js";
 import { PessoasService } from "./pessoas.service.js";
@@ -67,8 +67,11 @@ export class PessoasController {
   @Get(":id")
   @Permite("cadastros", "ler")
   @Header("Cache-Control", "no-store")
-  async buscarPorId(@Param("id", ParseIntPipe) id: number): Promise<PessoaDto> {
-    return this.pessoas.buscarPorId(id);
+  async buscarPorId(
+    @Param("id", ParseIntPipe) id: number,
+    @Req() req: RequisicaoAutenticada,
+  ): Promise<PessoaDto> {
+    return this.pessoas.buscarPorId(id, req.usuario?.perfil);
   }
 
   @Patch(":id")
@@ -140,5 +143,17 @@ export class PessoasController {
     @Req() req: RequisicaoAutenticada,
   ): Promise<PessoaDto> {
     return this.pessoas.concluir(id, corpo, atorDe(req));
+  }
+
+  @Post(":id/anonimizar")
+  @HttpCode(200)
+  @RestritoAGestor()
+  @Permite("cadastros", "gerenciar")
+  @Header("Cache-Control", "no-store")
+  async anonimizar(
+    @Param("id", ParseIntPipe) id: number,
+    @Req() req: RequisicaoAutenticada,
+  ): Promise<PessoaDto> {
+    return this.pessoas.anonimizar(id, atorDe(req));
   }
 }

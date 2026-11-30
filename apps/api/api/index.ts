@@ -27,9 +27,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     console.error("Erro na funcao serverless:", erro);
     res.statusCode = 500;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
     res.end(
       JSON.stringify({
-        erro: erro instanceof Error ? erro.message : String(erro),
+        erro: {
+          codigo: "ERRO_INTERNO",
+          mensagem: "Erro interno do servidor",
+        },
       }),
     );
   }

@@ -469,8 +469,8 @@ export class TabelasLivresService {
     return {
       total_linhas: analise.totalLinhas,
       validas: analise.linhasValidas.length,
-      rejeicoes: analise.rejeicoes,
-      previa_linhas: analise.linhasValidas,
+      rejeicoes: analise.rejeicoes.slice(0, 200),
+      previa_linhas: analise.linhasValidas.slice(0, 200),
     };
   }
 
@@ -487,14 +487,18 @@ export class TabelasLivresService {
       }
 
       const analise = this.analisarImportacaoCsv(tabela, input.conteudo_csv, input.separador);
-      for (const dadosLinha of analise.linhasValidas) {
+      const TAMANHO_LOTE = 500;
+      for (let i = 0; i < analise.linhasValidas.length; i += TAMANHO_LOTE) {
+        const fatia = analise.linhasValidas.slice(i, i + TAMANHO_LOTE);
         await tx
           .insertInto("tabela_livre_linhas")
-          .values({
-            tabela_id: tabelaId,
-            dados: sql`${JSON.stringify(dadosLinha)}::jsonb`,
-            criado_por: ator.usuarioId ?? null,
-          })
+          .values(
+            fatia.map((dadosLinha) => ({
+              tabela_id: tabelaId,
+              dados: sql`${JSON.stringify(dadosLinha)}::jsonb`,
+              criado_por: ator.usuarioId ?? null,
+            })),
+          )
           .execute();
       }
 

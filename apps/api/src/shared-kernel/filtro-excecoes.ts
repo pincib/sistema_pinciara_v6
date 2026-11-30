@@ -66,6 +66,23 @@ export class FiltroExcecoesGlobal implements ExceptionFilter {
     }
 
     if (
+      typeof erroResolvido === "object" &&
+      erroResolvido !== null &&
+      ((erroResolvido as { status?: unknown }).status === 413 ||
+        (erroResolvido as { statusCode?: unknown }).statusCode === 413 ||
+        (erroResolvido as { type?: unknown }).type === "entity.too.large")
+    ) {
+      res.status(413).json({
+        erro: {
+          codigo: "VALIDACAO",
+          mensagem: "Payload excede o limite permitido",
+          correlacao,
+        },
+      });
+      return;
+    }
+
+    if (
       erroResolvido instanceof SyntaxError &&
       "status" in erroResolvido &&
       (erroResolvido as { status?: unknown }).status === 400

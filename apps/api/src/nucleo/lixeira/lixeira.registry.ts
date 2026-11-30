@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import {
   DominioErro,
   type ItemLixeiraDto,
+  MODULOS_FIN_ADM,
   type PerfilUsuario,
   perfilTemAcessoTotal,
 } from "@pinciara/shared";
@@ -29,8 +30,16 @@ export interface ProvedorLixeiraEntidade {
   somenteGestor?: boolean;
   listarDeletados(ctx: ContextoLixeiraUsuario): Promise<ItemLixeiraDto[]>;
   contarDeletados(): Promise<number>;
-  restaurar(id: string, tx: Transaction<BancoDados>): Promise<ItemLixeiraDto | null>;
-  apagarDefinitivo(id: string, tx: Transaction<BancoDados>): Promise<ResultadoApagarLixeira>;
+  restaurar(
+    id: string,
+    tx: Transaction<BancoDados>,
+    ctx?: ContextoLixeiraUsuario,
+  ): Promise<ItemLixeiraDto | null>;
+  apagarDefinitivo(
+    id: string,
+    tx: Transaction<BancoDados>,
+    ctx?: ContextoLixeiraUsuario,
+  ): Promise<ResultadoApagarLixeira>;
 }
 
 @Injectable()
@@ -91,6 +100,9 @@ export class LixeiraService {
       if (provedor.somenteGestor && !perfilTemAcessoTotal(usuario.perfil, provedor.modulo)) {
         continue;
       }
+      if (usuario.perfil === "comercial" && MODULOS_FIN_ADM.has(provedor.modulo)) {
+        continue;
+      }
       const podeGerenciarModulo = await this.podeGerenciar(usuario.perfil, provedor);
       const itens = await provedor.listarDeletados({
         usuarioId: usuario.id,
@@ -117,9 +129,15 @@ export class LixeiraService {
       throw new DominioErro("SEM_PERMISSAO", "Sem permissão para restaurar este item");
     }
 
+    const ctx: ContextoLixeiraUsuario = {
+      usuarioId: ator.usuarioId ?? 0,
+      perfil: ator.perfil,
+      podeGerenciarModulo: true,
+    };
+
     const db = this.exigirBanco();
     return db.transaction().execute(async (tx) => {
-      const restaurado = await provedor.restaurar(id, tx);
+      const restaurado = await provedor.restaurar(id, tx, ctx);
       if (!restaurado) {
         throw new DominioErro("NAO_ENCONTRADO", "Item não encontrado na lixeira");
       }
@@ -152,9 +170,15 @@ export class LixeiraService {
       throw new DominioErro("SEM_PERMISSAO", "Sem permissão para apagar este item definitivamente");
     }
 
+    const ctx: ContextoLixeiraUsuario = {
+      usuarioId: ator.usuarioId ?? 0,
+      perfil: ator.perfil,
+      podeGerenciarModulo: true,
+    };
+
     const db = this.exigirBanco();
     await db.transaction().execute(async (tx) => {
-      const res = await provedor.apagarDefinitivo(id, tx);
+      const res = await provedor.apagarDefinitivo(id, tx, ctx);
       if (!res.encontrado) {
         throw new DominioErro("NAO_ENCONTRADO", "Item não encontrado na lixeira");
       }
@@ -215,13 +239,14 @@ export class LixeiraService {
       }> = [];
 
       for (const provedor of ativos) {
-        const itens = await provedor.listarDeletados({
+        const ctx: ContextoLixeiraUsuario = {
           usuarioId: ator.usuarioId,
           perfil: ator.perfil,
           podeGerenciarModulo: true,
-        });
+        };
+        const itens = await provedor.listarDeletados(ctx);
         for (const item of itens) {
-          const res = await provedor.apagarDefinitivo(item.id, tx);
+          const res = await provedor.apagarDefinitivo(item.id, tx, ctx);
           if (res.dependencias && res.dependencias.length > 0) {
             mantidosPorDependencia.push({
               entidade: provedor.entidade,

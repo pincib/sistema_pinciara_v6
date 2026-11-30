@@ -21,7 +21,7 @@ import {
 } from "@pinciara/shared";
 import { ZodValidationPipe } from "../../shared-kernel/zod-validacao.pipe.js";
 import type { RequisicaoAutenticada } from "../auth/sessao.guard.js";
-import { Modulo, Permite, SomenteSessao } from "../modulos.registry.js";
+import { Modulo, Permite, RestritoAGestor, SomenteSessao } from "../modulos.registry.js";
 import { LixeiraService } from "./lixeira.registry.js";
 
 @Modulo("nucleo")
@@ -48,6 +48,7 @@ export class LixeiraController {
 
   @Post("esvaziar")
   @HttpCode(200)
+  @RestritoAGestor()
   @Permite("nucleo", "gerenciar")
   async esvaziar(
     @Body(new ZodValidationPipe(EsvaziarLixeiraSchema)) corpo: EsvaziarLixeiraInput,

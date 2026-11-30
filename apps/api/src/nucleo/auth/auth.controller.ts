@@ -1,13 +1,17 @@
 import {
   Body,
+  type CanActivate,
   Controller,
+  type ExecutionContext,
   Get,
   HttpCode,
   HttpException,
   Inject,
+  Injectable,
   Post,
   Req,
   Res,
+  UseGuards,
 } from "@nestjs/common";
 import { DominioErro, LoginSchema, TrocarSenhaSchema } from "@pinciara/shared";
 import type { Response } from "express";
@@ -38,10 +42,27 @@ function opcoesCookieSessao(): {
   };
 }
 
-// shortcut: rate limit em memória por instância, migrar para Postgres/Redis se escalar Cloud Run
+// Rate limit deslizante em memória com poda por janela e eviction FIFO (sem clear global).
 const JANELA_RATE_LIMIT_MS = 15 * 60 * 1000;
 const MAX_TENTATIVAS_AUTH = 10;
+const MAX_CHAVES_RATE_LIMIT = 5000;
 const tentativasAuth = new Map<string, number[]>();
+
+function podarEntradasRateLimit(inicioJanela: number): void {
+  for (const [k, lista] of tentativasAuth) {
+    const ativas = lista.filter((t) => t > inicioJanela);
+    if (ativas.length === 0) {
+      tentativasAuth.delete(k);
+    } else if (ativas.length !== lista.length) {
+      tentativasAuth.set(k, ativas);
+    }
+  }
+  while (tentativasAuth.size >= MAX_CHAVES_RATE_LIMIT) {
+    const maisAntiga = tentativasAuth.keys().next().value;
+    if (maisAntiga === undefined) break;
+    tentativasAuth.delete(maisAntiga);
+  }
+}
 
 export function verificarRateLimitAuth(chave: string, agora?: number): void {
   if (process.env.NODE_ENV === "test" && agora === undefined) {
@@ -55,14 +76,45 @@ export function verificarRateLimitAuth(chave: string, agora?: number): void {
     throw new HttpException("Muitas tentativas. Tente novamente mais tarde.", 429);
   }
   recentes.push(instante);
-  if (tentativasAuth.size > 5000) {
-    tentativasAuth.clear();
+  if (!tentativasAuth.has(chave) && tentativasAuth.size >= MAX_CHAVES_RATE_LIMIT) {
+    podarEntradasRateLimit(inicioJanela);
   }
+  // Reinsere para manter ordem de uso recente (LRU/FIFO eviction).
+  tentativasAuth.delete(chave);
   tentativasAuth.set(chave, recentes);
 }
 
 export function limparRateLimitAuth(): void {
   tentativasAuth.clear();
+}
+
+/**
+ * Guard executado antes dos pipes de validação para aplicar rate limit por IP e por e-mail
+ * antes de qualquer parse/sanitização do corpo em /auth/login e /auth/trocar-senha.
+ */
+@Injectable()
+export class AuthRateLimitGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const req = context.switchToHttp().getRequest<RequisicaoAutenticada & { body?: unknown }>();
+    const ip = req.ip ?? "desconhecido";
+    const caminho = req.path ?? req.originalUrl ?? "";
+    if (caminho.endsWith("/trocar-senha")) {
+      const uid = req.usuario?.id ?? "anon";
+      verificarRateLimitAuth(`trocar-senha:${ip}:${uid}`);
+      return true;
+    }
+    verificarRateLimitAuth(`login:ip:${ip}`);
+    if (req.body && typeof req.body === "object" && "email" in req.body) {
+      const rawEmail = (req.body as { email?: unknown }).email;
+      if (typeof rawEmail === "string" && rawEmail.length <= 254) {
+        const emailNorm = rawEmail.trim().toLowerCase();
+        if (emailNorm.length > 0) {
+          verificarRateLimitAuth(`login:email:${emailNorm}`);
+        }
+      }
+    }
+    return true;
+  }
 }
 
 @Controller("auth")
@@ -71,6 +123,7 @@ export class AuthController {
 
   @Post("login")
   @RotaPublica()
+  @UseGuards(AuthRateLimitGuard)
   @HttpCode(200)
   async login(
     @Body(new ZodValidationPipe(LoginSchema)) corpo: LoginInput,
@@ -83,7 +136,6 @@ export class AuthController {
     permissoes: Record<string, ("ler" | "escrever" | "gerenciar")[]>;
   }> {
     const ip = req.ip ?? null;
-    verificarRateLimitAuth(`login:${ip ?? "desconhecido"}`);
     const userAgent = req.header("user-agent") ?? null;
     const resultado = await this.authService.login({
       email: corpo.email,
@@ -150,22 +202,26 @@ export class AuthController {
   @Post("trocar-senha")
   @SomenteSessao()
   @PermiteComSenhaTemporaria()
+  @UseGuards(AuthRateLimitGuard)
   @HttpCode(200)
   async trocarSenha(
     @Body(new ZodValidationPipe(TrocarSenhaSchema)) corpo: TrocarSenhaInput,
     @Req() req: RequisicaoAutenticada,
-  ): Promise<{ ok: boolean }> {
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ ok: boolean; csrf: string }> {
     if (!req.sessao || !req.usuario) {
       throw new DominioErro("NAO_AUTENTICADO", "Sessão não autenticada");
     }
-    verificarRateLimitAuth(`trocar-senha:${req.ip ?? "desconhecido"}:${req.usuario.id}`);
-    await this.authService.trocarSenha({
+    const rotacionada = await this.authService.trocarSenha({
       usuarioId: req.usuario.id,
       sessaoHashAtual: req.sessao.idHash,
       senhaAtual: corpo.senhaAtual,
       senhaNova: corpo.senhaNova,
       ip: req.ip ?? null,
+      userAgent: req.header("user-agent") ?? null,
     });
-    return { ok: true };
+    res.setHeader("Cache-Control", "no-store");
+    res.cookie(NOME_COOKIE_SESSAO, rotacionada.token, opcoesCookieSessao());
+    return { ok: true, csrf: rotacionada.csrf };
   }
 }

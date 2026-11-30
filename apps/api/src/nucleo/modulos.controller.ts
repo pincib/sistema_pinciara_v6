@@ -1,6 +1,12 @@
 import { Controller, Get, HttpCode, Inject, Param, Post, Req } from "@nestjs/common";
 import type { RequisicaoAutenticada } from "./auth/sessao.guard.js";
-import { type EstadoModulo, Modulo, ModulosRegistryService, Permite } from "./modulos.registry.js";
+import {
+  type EstadoModulo,
+  Modulo,
+  ModulosRegistryService,
+  Permite,
+  RestritoAGestor,
+} from "./modulos.registry.js";
 
 @Modulo("nucleo")
 @Controller("modulos")
@@ -16,6 +22,7 @@ export class ModulosController {
 
   @Post(":nome/ativar")
   @HttpCode(200)
+  @RestritoAGestor()
   @Permite("nucleo", "gerenciar")
   async ativar(
     @Param("nome") nome: string,
@@ -30,6 +37,7 @@ export class ModulosController {
 
   @Post(":nome/desativar")
   @HttpCode(200)
+  @RestritoAGestor()
   @Permite("nucleo", "gerenciar")
   async desativar(
     @Param("nome") nome: string,

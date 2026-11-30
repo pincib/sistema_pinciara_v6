@@ -1,10 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type {
-  AtualizarPessoaInput,
-  CriarPessoaInput,
-  FiltroPessoasInput,
-  PapelPessoa,
-  TipoPessoa,
+import {
+  type AtualizarPessoaInput,
+  type CriarPessoaInput,
+  type FiltroPessoasInput,
+  type PapelPessoa,
+  sanitizarParaAuditoria,
+  type TipoPessoa,
 } from "@pinciara/shared";
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { BancoDados } from "../../../db/types.js";
@@ -706,7 +707,7 @@ export class PessoasRepository {
         id: a.id.toString(),
         data: a.criado_em.toISOString(),
         titulo: `Ação: ${a.acao}`,
-        detalhe: a.depois,
+        detalhe: sanitizarParaAuditoria(a.depois),
       })),
       ...avaliacoes.map((av) => ({
         tipo: "avaliacao_prestador" as const,
@@ -856,6 +857,70 @@ export class PessoasRepository {
     if (!res) {
       return null;
     }
+    return this.carregarFichaCompleta(tx, id);
+  }
+
+  /**
+   * Anonimiza todos os dados pessoais e bancários do titular (LGPD Art. 18, IV/VI),
+   * preservando a linha e o código para integridade fiscal e contratual.
+   */
+  async anonimizarPessoa(
+    id: number,
+    codigo: string,
+    versaoAtual: number,
+    tx: Transaction<BancoDados>,
+  ): Promise<PessoaDto | null> {
+    const agora = new Date();
+    const res = await tx
+      .updateTable("pessoas")
+      .set({
+        nome: `Titular Anonimizado (${codigo})`,
+        cpf_cnpj: null,
+        telefone: null,
+        email: null,
+        emails_extras: sql`'[]'::jsonb`,
+        nascimento: null,
+        rg: null,
+        profissao: null,
+        endereco: null,
+        observacoes: null,
+        campos: sql`'{}'::jsonb`,
+        versao: versaoAtual + 1,
+        atualizado_em: agora,
+      })
+      .where("id", "=", id)
+      .where("versao", "=", versaoAtual)
+      .where("deletado_em", "is", null)
+      .returning("id")
+      .executeTakeFirst();
+
+    if (!res) {
+      return null;
+    }
+
+    await Promise.all([
+      tx
+        .updateTable("pessoa_proprietario")
+        .set({ pix_chave: null, banco: null, agencia: null, conta: null })
+        .where("pessoa_id", "=", id)
+        .execute(),
+      tx
+        .updateTable("pessoa_inquilino")
+        .set({ renda_centavos: null, garantia_observacao: null })
+        .where("pessoa_id", "=", id)
+        .execute(),
+      tx
+        .updateTable("pessoa_fiador")
+        .set({ renda_centavos: null, patrimonio_centavos: null })
+        .where("pessoa_id", "=", id)
+        .execute(),
+      tx
+        .updateTable("pessoa_prestador")
+        .set({ observacoes_internas: null })
+        .where("pessoa_id", "=", id)
+        .execute(),
+    ]);
+
     return this.carregarFichaCompleta(tx, id);
   }
 }

@@ -109,13 +109,14 @@ export class TabelasLivresRepository {
     return row ? mapearTabela(row) : null;
   }
 
-  async listarLinhas(tabelaId: number): Promise<TabelaLivreLinhaDto[]> {
+  async listarLinhas(tabelaId: number, limite = 5_000): Promise<TabelaLivreLinhaDto[]> {
     const db = this.exigirBanco();
     const rows = await db
       .selectFrom("tabela_livre_linhas")
       .selectAll()
       .where("tabela_id", "=", tabelaId)
       .orderBy("id", "asc")
+      .limit(limite)
       .execute();
 
     return rows.map((r) => ({

@@ -1,4 +1,22 @@
 const CHAVES_DOCUMENTO = new Set(["cpf", "cnpj", "cpf_cnpj", "cpfcnpj", "documento"]);
+const CHAVES_EMAIL = new Set(["email", "e_mail"]);
+const CHAVES_PII_SENSIVEL = new Set([
+  "rg",
+  "pix_chave",
+  "pixchave",
+  "banco",
+  "agencia",
+  "conta",
+  "nascimento",
+  "endereco",
+  "telefone",
+  "emails_extras",
+  "emailsextras",
+  "renda_centavos",
+  "rendacentavos",
+  "patrimonio_centavos",
+  "patrimoniocentavos",
+]);
 const CHAVES_SEGREDOS = new Set([
   "senha",
   "senhahash",
@@ -35,6 +53,18 @@ export function mascararCpfCnpj(valor: string): string {
 }
 
 /**
+ * Mascara e-mail preservando apenas o primeiro caractere local e o domínio.
+ */
+export function mascararEmail(valor: string): string {
+  const limpo = valor.trim();
+  const idx = limpo.indexOf("@");
+  if (idx <= 0 || idx === limpo.length - 1) {
+    return "***";
+  }
+  return `${limpo[0]}***@${limpo.slice(idx + 1)}`;
+}
+
+/**
  * Oculta eventuais padrões de CPF (11 dígitos) ou CNPJ (14 dígitos) em textos livres.
  */
 export function mascararCpfsCnpjsEmTexto(texto: string): string {
@@ -60,9 +90,20 @@ function ehChaveDocumento(chave: string): boolean {
   return CHAVES_DOCUMENTO.has(normalizarChave(chave));
 }
 
+function ehChaveEmail(chave: string): boolean {
+  return CHAVES_EMAIL.has(normalizarChave(chave));
+}
+
+function ehChavePiiSensivel(chave: string): boolean {
+  return CHAVES_PII_SENSIVEL.has(normalizarChave(chave));
+}
+
 export function sanitizarParaAuditoria(valor: unknown): unknown {
   if (valor === null || valor === undefined) {
     return valor;
+  }
+  if (typeof valor === "string") {
+    return mascararCpfsCnpjsEmTexto(valor);
   }
   if (Array.isArray(valor)) {
     return valor.map((item) => sanitizarParaAuditoria(item));
@@ -78,6 +119,10 @@ export function sanitizarParaAuditoria(valor: unknown): unknown {
       saida[chave] = "[OMITIDO]";
     } else if (ehChaveDocumento(chave) && typeof item === "string") {
       saida[chave] = mascararCpfCnpj(item);
+    } else if (ehChaveEmail(chave) && typeof item === "string") {
+      saida[chave] = mascararEmail(item);
+    } else if (ehChavePiiSensivel(chave) && item !== null && item !== undefined) {
+      saida[chave] = "[PROTEGIDO]";
     } else {
       saida[chave] = sanitizarParaAuditoria(item);
     }

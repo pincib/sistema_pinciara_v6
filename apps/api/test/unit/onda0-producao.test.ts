@@ -57,18 +57,24 @@ describe("Onda 0 — Bloqueadores de produção", () => {
 
     const executarJobCron = vi.fn().mockResolvedValue({ processados: 2 });
     const gerarAlertasVencimentoCron = vi.fn().mockResolvedValue({ gerados: 1 });
+    const retencaoCron = vi
+      .fn()
+      .mockResolvedValue({ sessoesRemovidas: 3, lotesImportacaoLimpos: 1 });
     const controller = new JobsController(
       { executarJobCron } as never,
       { gerarAlertasVencimentoCron } as never,
+      { executarJobCron: retencaoCron } as never,
     );
 
     const res = await controller.executarDiario();
     expect(executarJobCron).toHaveBeenCalledTimes(1);
     expect(gerarAlertasVencimentoCron).toHaveBeenCalledTimes(1);
+    expect(retencaoCron).toHaveBeenCalledTimes(1);
     expect(res).toEqual({
       ok: true,
       cicloBimestral: { processados: 2 },
       alertasVencimento: { gerados: 1 },
+      retencaoLgpd: { sessoesRemovidas: 3, lotesImportacaoLimpos: 1 },
     });
   });
 

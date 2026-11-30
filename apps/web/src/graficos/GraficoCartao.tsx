@@ -25,7 +25,8 @@ export interface GraficoCartaoProps<T extends Record<string, string | number>> {
 }
 
 function escaparCelulaCsv(valor: string): string {
-  const limpo = valor.replace(/"/g, '""');
+  const seguro = /^[=+\-@\t\r]/.test(valor) ? `'${valor}` : valor;
+  const limpo = seguro.replace(/"/g, '""');
   return `"${limpo}"`;
 }
 

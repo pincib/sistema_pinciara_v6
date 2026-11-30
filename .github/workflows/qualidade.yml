@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   qualidade:
     runs-on: ubuntu-latest
@@ -47,6 +50,9 @@ jobs:
 
       - name: Instalar dependências
         run: pnpm install --frozen-lockfile
+
+      - name: Auditar dependências (high/critical)
+        run: pnpm audit --audit-level=high
 
       - name: Preparar banco de testes
         run: pnpm db:criar-teste && pnpm db:migrar

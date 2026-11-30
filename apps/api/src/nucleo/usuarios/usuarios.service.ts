@@ -1,11 +1,18 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { type AtualizarUsuarioInput, type CriarUsuarioInput, DominioErro } from "@pinciara/shared";
+import {
+  type AtualizarUsuarioInput,
+  type CriarUsuarioInput,
+  DominioErro,
+  type PerfilUsuario,
+} from "@pinciara/shared";
 import { RELOGIO_TOKEN, type Relogio } from "../../shared-kernel/relogio.js";
 import { gerarSenhaTemporaria, hashSenha } from "../../shared-kernel/senha.js";
 import { type AtorAuditoria, AuditoriaService } from "../auditoria/auditoria.service.js";
 import { invalidarCacheSessaoPorUsuario } from "../auth/sessao-cache.js";
 import { SessoesRepository } from "../auth/sessoes.repository.js";
 import { type UsuarioPublico, UsuariosRepository } from "./usuarios.repository.js";
+
+export type AtorUsuario = AtorAuditoria & { perfil?: PerfilUsuario };
 
 @Injectable()
 export class UsuariosService {
@@ -16,14 +23,21 @@ export class UsuariosService {
     @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
   ) {}
 
+  private exigirAtorGestorSeInformado(ator: AtorUsuario): void {
+    if (ator.perfil !== undefined && ator.perfil !== "gestor") {
+      throw new DominioErro("SEM_PERMISSAO", "Apenas gestores podem gerenciar usuários");
+    }
+  }
+
   async listar(): Promise<UsuarioPublico[]> {
     return this.repo.listar();
   }
 
   async criar(
     dados: CriarUsuarioInput,
-    ator: AtorAuditoria = {},
+    ator: AtorUsuario = {},
   ): Promise<{ usuario: UsuarioPublico; senhaTemporaria: string }> {
+    this.exigirAtorGestorSeInformado(ator);
     const db = this.repo.exigirBanco();
     const emailLower = dados.email.trim().toLowerCase();
     const senhaTemporaria = gerarSenhaTemporaria();
@@ -66,14 +80,18 @@ export class UsuariosService {
   async atualizar(
     id: number,
     dados: AtualizarUsuarioInput,
-    ator: AtorAuditoria = {},
+    ator: AtorUsuario = {},
   ): Promise<UsuarioPublico> {
+    this.exigirAtorGestorSeInformado(ator);
     const db = this.repo.exigirBanco();
-    return db.transaction().execute(async (tx) => {
+    let perfilAlterado = false;
+    const resultado = await db.transaction().execute(async (tx) => {
       const atual = await this.repo.buscarPorId(id, tx);
       if (!atual) {
         throw new DominioErro("NAO_ENCONTRADO", "Usuário não encontrado");
       }
+
+      perfilAlterado = dados.perfil !== undefined && dados.perfil !== atual.perfil;
 
       if (
         atual.perfil === "gestor" &&
@@ -104,6 +122,10 @@ export class UsuariosService {
         throw new DominioErro("NAO_ENCONTRADO", "Usuário não encontrado");
       }
 
+      if (perfilAlterado) {
+        await this.sessoesRepo.revogarTodasDoUsuario(id, this.relogio.agora(), tx);
+      }
+
       await this.auditoria.registrar(tx, {
         usuarioId: ator.usuarioId ?? null,
         ip: ator.ip ?? null,
@@ -116,9 +138,15 @@ export class UsuariosService {
 
       return alterado;
     });
+
+    if (perfilAlterado) {
+      invalidarCacheSessaoPorUsuario(id);
+    }
+    return resultado;
   }
 
-  async ativar(id: number, ator: AtorAuditoria = {}): Promise<UsuarioPublico> {
+  async ativar(id: number, ator: AtorUsuario = {}): Promise<UsuarioPublico> {
+    this.exigirAtorGestorSeInformado(ator);
     const db = this.repo.exigirBanco();
     return db.transaction().execute(async (tx) => {
       const atual = await this.repo.buscarPorId(id, tx);
@@ -142,7 +170,8 @@ export class UsuariosService {
     });
   }
 
-  async desativar(id: number, ator: AtorAuditoria = {}): Promise<UsuarioPublico> {
+  async desativar(id: number, ator: AtorUsuario = {}): Promise<UsuarioPublico> {
+    this.exigirAtorGestorSeInformado(ator);
     const db = this.repo.exigirBanco();
     const resultado = await db.transaction().execute(async (tx) => {
       const atual = await this.repo.buscarPorId(id, tx);
@@ -177,8 +206,9 @@ export class UsuariosService {
 
   async gerarNovaSenhaTemporaria(
     id: number,
-    ator: AtorAuditoria = {},
+    ator: AtorUsuario = {},
   ): Promise<{ senhaTemporaria: string }> {
+    this.exigirAtorGestorSeInformado(ator);
     const db = this.repo.exigirBanco();
     const senhaTemporaria = gerarSenhaTemporaria();
     const senhaHash = await hashSenha(senhaTemporaria);

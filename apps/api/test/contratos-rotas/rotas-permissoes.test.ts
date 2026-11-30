@@ -145,13 +145,27 @@ describe("Contrato de rotas: nenhuma rota sobe sem permissão declarada", () => 
           expect(r.status, `gestor GET ${rotaDesligada} desligado`).toBe(404);
         }
 
-        // Comercial = gestor fora de Fin/Adm: 200 nas mesmas rotas, 403 no dashboard financeiro
-        for (const rota of rotasGestor) {
+        // Comercial = gestor fora de Fin/Adm e módulos exclusivos do gestor (nucleo/usuarios/auditoria)
+        for (const rota of [
+          "/api/v1/imoveis",
+          "/api/v1/pessoas",
+          "/api/v1/leads",
+          "/api/v1/placas",
+          "/api/v1/kanban/quadros",
+          "/api/v1/indicadores/comercial",
+        ]) {
           const r = await agComercial.get(rota);
           expect(r.status, `comercial GET ${rota}`).toBe(200);
         }
-        const rf = await agComercial.get("/api/v1/indicadores/financeiro");
-        expect(rf.status, "comercial GET indicadores/financeiro").toBe(403);
+        for (const rotaGestorExclusiva of [
+          "/api/v1/usuarios",
+          "/api/v1/auditoria",
+          "/api/v1/perfis/matriz",
+          "/api/v1/indicadores/financeiro",
+        ]) {
+          const rf = await agComercial.get(rotaGestorExclusiva);
+          expect(rf.status, `comercial GET ${rotaGestorExclusiva}`).toBe(403);
+        }
       } finally {
         await app.close();
       }

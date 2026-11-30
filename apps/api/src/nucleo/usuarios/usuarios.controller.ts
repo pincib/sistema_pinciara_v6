@@ -17,16 +17,16 @@ import {
   CriarUsuarioSchema,
 } from "@pinciara/shared";
 import { ZodValidationPipe } from "../../shared-kernel/zod-validacao.pipe.js";
-import type { AtorAuditoria } from "../auditoria/auditoria.service.js";
 import type { RequisicaoAutenticada } from "../auth/sessao.guard.js";
 import { Modulo, Permite, RestritoAGestor } from "../modulos.registry.js";
 import type { UsuarioPublico } from "./usuarios.repository.js";
-import { UsuariosService } from "./usuarios.service.js";
+import { type AtorUsuario, UsuariosService } from "./usuarios.service.js";
 
-function extrairAtor(req: RequisicaoAutenticada): AtorAuditoria {
+function extrairAtor(req: RequisicaoAutenticada): AtorUsuario {
   return {
     usuarioId: req.usuario?.id ?? null,
     ip: req.ip ?? null,
+    ...(req.usuario?.perfil ? { perfil: req.usuario.perfil } : {}),
   };
 }
 

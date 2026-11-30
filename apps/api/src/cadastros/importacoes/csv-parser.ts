@@ -1,5 +1,7 @@
 import { DominioErro } from "@pinciara/shared";
 
+export const MAX_LINHAS_CSV = 5_000;
+
 export interface CsvParseado {
   separador: ";" | ",";
   colunas: string[];
@@ -11,6 +13,18 @@ function splitLinhasCsv(texto: string, separador: string): string[][] {
   let atualLinha: string[] = [];
   let atualCampo = "";
   let emAspas = false;
+
+  const empurrarLinha = () => {
+    linhas.push(atualLinha);
+    if (linhas.length > MAX_LINHAS_CSV + 1) {
+      throw new DominioErro(
+        "VALIDACAO",
+        `CSV excede o limite máximo de ${MAX_LINHAS_CSV} linhas por importação`,
+      );
+    }
+    atualLinha = [];
+    atualCampo = "";
+  };
 
   for (let i = 0; i < texto.length; i += 1) {
     const ch = texto[i] ?? "";
@@ -35,15 +49,11 @@ function splitLinhasCsv(texto: string, separador: string): string[][] {
       atualCampo = "";
     } else if (ch === "\r" && prox === "\n") {
       atualLinha.push(atualCampo.trim());
-      linhas.push(atualLinha);
-      atualLinha = [];
-      atualCampo = "";
+      empurrarLinha();
       i += 1;
     } else if (ch === "\n" || ch === "\r") {
       atualLinha.push(atualCampo.trim());
-      linhas.push(atualLinha);
-      atualLinha = [];
-      atualCampo = "";
+      empurrarLinha();
     } else {
       atualCampo += ch;
     }
@@ -51,7 +61,7 @@ function splitLinhasCsv(texto: string, separador: string): string[][] {
 
   if (atualCampo.length > 0 || atualLinha.length > 0) {
     atualLinha.push(atualCampo.trim());
-    linhas.push(atualLinha);
+    empurrarLinha();
   }
 
   return linhas.filter((l) => l.some((cel) => cel.length > 0));

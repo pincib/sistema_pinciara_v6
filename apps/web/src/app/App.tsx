@@ -17,6 +17,7 @@ import { LoginPage } from "../nucleo/LoginPage.js";
 import { TrocarSenhaPage } from "../nucleo/TrocarSenhaPage.js";
 import { calcularMigalhas } from "../shell/migalhasRota.js";
 import { ShellApp } from "../shell/ShellApp.js";
+import { ErrorBoundary } from "./ErrorBoundary.js";
 
 const AdminPage = lazy(() =>
   import("../nucleo/AdminPage.js").then((m) => ({ default: m.AdminPage })),
@@ -538,8 +539,10 @@ export function RotasApp({ sessaoInicial }: { sessaoInicial?: RespostaSessao | u
 
 export function App() {
   return (
-    <BrowserRouter>
-      <RotasApp />
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <RotasApp />
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }

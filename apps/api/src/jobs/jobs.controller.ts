@@ -2,6 +2,7 @@ import { Controller, Get, Inject, Post } from "@nestjs/common";
 import { AvisosService } from "../avisos/avisos.service.js";
 import { AtualizacaoBimestralService } from "../negocios/atualizacao-bimestral.service.js";
 import { Modulo, SomenteCron } from "../nucleo/modulos.registry.js";
+import { RetencaoLgpdService } from "./retencao-lgpd.service.js";
 
 @Modulo("jobs")
 @Controller("jobs")
@@ -11,14 +12,17 @@ export class JobsController {
     private readonly atualizacaoBimestral: AtualizacaoBimestralService,
     @Inject(AvisosService)
     private readonly avisos: AvisosService,
+    @Inject(RetencaoLgpdService)
+    private readonly retencaoLgpd: RetencaoLgpdService,
   ) {}
 
   @Get("executar-diario")
   @SomenteCron()
   async executarDiario() {
-    const [resCiclo, resAlertas] = await Promise.allSettled([
+    const [resCiclo, resAlertas, resRetencao] = await Promise.allSettled([
       this.atualizacaoBimestral.executarJobCron(),
       this.avisos.gerarAlertasVencimentoCron(),
+      this.retencaoLgpd.executarJobCron(),
     ]);
     const cicloBimestral =
       resCiclo.status === "fulfilled"
@@ -36,10 +40,23 @@ export class JobsController {
                 ? resAlertas.reason.message
                 : "Erro ao executar job",
           };
+    const retencaoLgpd =
+      resRetencao.status === "fulfilled"
+        ? resRetencao.value
+        : {
+            erro:
+              resRetencao.reason instanceof Error
+                ? resRetencao.reason.message
+                : "Erro ao executar job",
+          };
     return {
-      ok: resCiclo.status === "fulfilled" && resAlertas.status === "fulfilled",
+      ok:
+        resCiclo.status === "fulfilled" &&
+        resAlertas.status === "fulfilled" &&
+        resRetencao.status === "fulfilled",
       cicloBimestral,
       alertasVencimento,
+      retencaoLgpd,
     };
   }
 

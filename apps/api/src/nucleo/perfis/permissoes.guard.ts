@@ -44,11 +44,7 @@ export class PermissoesGuard implements CanActivate {
         classe,
       ]) === true;
 
-    if (permissao.tipo === "gestor" && usuario.perfil !== "gestor") {
-      throw new DominioErro("SEM_PERMISSAO", "Acesso restrito ao gestor");
-    }
-    // Comercial passa aqui e é barrado em Fin/Adm pela checagem de módulo abaixo.
-    if (restritoAGestor && usuario.perfil !== "gestor" && usuario.perfil !== "comercial") {
+    if ((permissao.tipo === "gestor" || restritoAGestor) && usuario.perfil !== "gestor") {
       throw new DominioErro("SEM_PERMISSAO", "Acesso restrito ao gestor");
     }
 

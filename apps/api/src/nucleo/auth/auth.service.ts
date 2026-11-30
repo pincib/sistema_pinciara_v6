@@ -171,7 +171,8 @@ export class AuthService {
     senhaAtual: string;
     senhaNova: string;
     ip?: string | null;
-  }): Promise<void> {
+    userAgent?: string | null;
+  }): Promise<{ token: string; csrf: string }> {
     const db = this.usuariosRepo.exigirBanco();
     const agora = this.relogio.agora();
 
@@ -192,13 +193,25 @@ export class AuthService {
     }
 
     const novoHash = await hashSenha(entrada.senhaNova);
+    const novoToken = randomBytes(32).toString("base64url");
+    const novoCsrf = randomBytes(24).toString("base64url");
+    const novoIdHash = hashTokenSessao(novoToken);
+    const expiraEm = new Date(agora.getTime() + HORAS_EXPIRACAO_SESSAO * 3600 * 1000);
 
     await db.transaction().execute(async (tx) => {
       await this.usuariosRepo.atualizarSenha(entrada.usuarioId, novoHash, false, tx);
-      await this.sessoesRepo.revogarOutrasDoUsuario(
-        entrada.usuarioId,
-        entrada.sessaoHashAtual,
-        agora,
+      // Revoga todas as sessões anteriores (inclusive a atual) e cria nova sessão rotacionada.
+      await this.sessoesRepo.revogarTodasDoUsuario(entrada.usuarioId, agora, tx);
+      await this.sessoesRepo.criar(
+        {
+          idHash: novoIdHash,
+          usuarioId: entrada.usuarioId,
+          csrf: novoCsrf,
+          criadaEm: agora,
+          expiraEm,
+          ip: entrada.ip ?? null,
+          userAgent: entrada.userAgent ?? null,
+        },
         tx,
       );
       await this.auditoria.registrar(tx, {
@@ -212,5 +225,6 @@ export class AuthService {
       });
     });
     invalidarCacheSessaoPorUsuario(entrada.usuarioId);
+    return { token: novoToken, csrf: novoCsrf };
   }
 }

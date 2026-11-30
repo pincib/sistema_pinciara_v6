@@ -101,10 +101,13 @@ export async function fazerLoginApi(email: string, senha: string): Promise<Respo
 }
 
 export async function trocarSenhaApi(senhaAtual: string, senhaNova: string): Promise<void> {
-  await requisitarApi<{ ok: boolean }>("/auth/trocar-senha", {
+  const resposta = await requisitarApi<{ ok: boolean; csrf?: string }>("/auth/trocar-senha", {
     metodo: "POST",
     corpo: { senhaAtual, senhaNova },
   });
+  if (resposta.csrf) {
+    definirTokenCsrf(resposta.csrf);
+  }
 }
 
 export async function listarUsuariosApi(): Promise<UsuarioAdminDto[]> {

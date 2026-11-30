@@ -97,7 +97,7 @@ export async function gerarXlsxExportacao(
   const sheetName = titulo.replace(/[\\/*?:[\]]/g, " ").slice(0, 31) || "Exportacao";
   const ws = workbook.addWorksheet(sheetName);
 
-  const cabecalhoRow = ws.addRow(colunas.map((c) => c.titulo));
+  const cabecalhoRow = ws.addRow(colunas.map((c) => neutralizarFormulaPlanilha(c.titulo)));
   cabecalhoRow.font = { bold: true };
 
   for (const linha of linhas) {

@@ -1,3 +1,5 @@
+import { DominioErro } from "@pinciara/shared";
+import { MAX_TRANSACOES_EXTRATO } from "./ofx.js";
 import {
   OCORRENCIAS_LIQUIDACAO_CNAB,
   parsearCentavosInteiros,
@@ -14,6 +16,12 @@ export function parsearCnab400(conteudo: string): RegistroExtratoParseado[] {
     .split(/\r?\n/)
     .map((l) => l.replace(/\r$/, ""))
     .filter((l) => l.length > 0);
+  if (linhas.length > MAX_TRANSACOES_EXTRATO + 20) {
+    throw new DominioErro(
+      "VALIDACAO",
+      `Arquivo CNAB 400 excede o limite máximo de ${MAX_TRANSACOES_EXTRATO} transações`,
+    );
+  }
 
   const registros: RegistroExtratoParseado[] = [];
 

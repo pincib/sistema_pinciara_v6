@@ -25,26 +25,21 @@ function sessao(perfil: string, modulos: string[]): RespostaSessao {
 const ids = (s: RespostaSessao) => filtrarItensMenu(s).map((i) => i.id);
 
 describe("menu por perfil", () => {
-  it("gestor e comercial veem a mesma lista com Fin/Adm desligados", () => {
-    expect(ids(sessao("comercial", MODULOS_SEM_FIN_ADM))).toEqual(
-      ids(sessao("gestor", MODULOS_SEM_FIN_ADM)),
-    );
-    expect(ids(sessao("comercial", MODULOS_SEM_FIN_ADM))).toEqual(
-      expect.arrayContaining([
-        "cadastros",
-        "comercial",
-        "produtividade",
-        "negocios",
-        "dashboards",
-        "admin",
-      ]),
+  it("comercial vê os mesmos módulos operacionais que o gestor fora de Fin/Adm, mas nunca vê Administração", () => {
+    const itensGestor = ids(sessao("gestor", MODULOS_SEM_FIN_ADM));
+    const itensComercial = ids(sessao("comercial", MODULOS_SEM_FIN_ADM));
+    expect(itensGestor).toContain("admin");
+    expect(itensComercial).not.toContain("admin");
+    expect(itensComercial).toEqual(itensGestor.filter((id) => id !== "admin"));
+    expect(itensComercial).toEqual(
+      expect.arrayContaining(["cadastros", "comercial", "produtividade", "negocios", "dashboards"]),
     );
   });
 
-  it("comercial nunca vê Fin/Adm, mesmo religados", () => {
+  it("comercial nunca vê Fin/Adm nem Administração, mesmo religados", () => {
     const todos = [...MODULOS_SEM_FIN_ADM, "financeiro", "contratos", "operacoes"];
     const itens = ids(sessao("comercial", todos));
-    for (const id of ["financeiro", "contratos", "operacoes"]) {
+    for (const id of ["financeiro", "contratos", "operacoes", "admin"]) {
       expect(itens).not.toContain(id);
       expect(ids(sessao("gestor", todos))).toContain(id);
     }

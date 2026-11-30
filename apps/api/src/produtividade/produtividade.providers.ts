@@ -93,16 +93,18 @@ export class ProdutividadeProviders implements OnModuleInit {
     this.lixeira.registrarProvedor({
       entidade: "kanban_quadro",
       modulo: "produtividade",
-      listarDeletados: async () => {
+      listarDeletados: async (ctx) => {
         if (!this.db) {
           return [];
         }
-        const rows = await this.db
+        let q = this.db
           .selectFrom("kanban_quadros")
-          .select(["id", "nome", "deletado_em"])
-          .where("deletado_em", "is not", null)
-          .orderBy("deletado_em", "desc")
-          .execute();
+          .select(["id", "nome", "deletado_em", "criado_por"])
+          .where("deletado_em", "is not", null);
+        if (!ctx.podeGerenciarModulo) {
+          q = q.where("criado_por", "=", ctx.usuarioId);
+        }
+        const rows = await q.orderBy("deletado_em", "desc").execute();
         return rows.map((r) => ({
           entidade: "kanban_quadro",
           id: String(r.id),

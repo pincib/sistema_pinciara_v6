@@ -109,6 +109,13 @@ export const MANIFESTO_CADASTROS: ModuleManifest = {
     },
     {
       metodo: "POST",
+      caminho: "/api/v1/pessoas/:id/anonimizar",
+      modulo: "cadastros",
+      acao: "gerenciar",
+      somenteGestor: true,
+    },
+    {
+      metodo: "POST",
       caminho: "/api/v1/imoveis/:id/concluir",
       modulo: "cadastros",
       acao: "escrever",

@@ -7,8 +7,10 @@ import {
   CriarPessoaSchema,
   DominioErro,
   type FiltroPessoasInput,
+  mascararCpfCnpj,
   normalizarTelefoneBr,
   type PapelPessoa,
+  type PerfilUsuario,
   PREFIXO_POR_PAPEL,
   validarCpfCnpjPorTipo,
 } from "@pinciara/shared";
@@ -24,6 +26,79 @@ import {
   PessoasRepository,
 } from "./pessoas.repository.js";
 
+function resumirPessoaParaListagem(p: PessoaDto): PessoaDto {
+  const resumo: PessoaDto = {
+    id: p.id,
+    codigo: p.codigo,
+    tipo_pessoa: p.tipo_pessoa,
+    nome: p.nome,
+    cpf_cnpj: p.cpf_cnpj ? mascararCpfCnpj(p.cpf_cnpj) : null,
+    telefone: null,
+    email: null,
+    emails_extras: [],
+    nascimento: null,
+    rg: null,
+    profissao: null,
+    endereco: null,
+    observacoes: null,
+    papel_principal: p.papel_principal,
+    papeis: p.papeis,
+    pendente: p.pendente,
+    campos: {},
+    versao: p.versao,
+    criado_em: p.criado_em,
+    atualizado_em: p.atualizado_em,
+    deletado_em: p.deletado_em,
+  };
+  if (p.dados_corretor) {
+    resumo.dados_corretor = p.dados_corretor;
+  }
+  if (p.dados_fornecedor) {
+    resumo.dados_fornecedor = p.dados_fornecedor;
+  }
+  if (p.dados_prestador) {
+    resumo.dados_prestador = {
+      servico_prestado: p.dados_prestador.servico_prestado,
+      observacoes_internas: null,
+    };
+  }
+  return resumo;
+}
+
+function filtrarPessoaPorPerfil(p: PessoaDto, perfil?: PerfilUsuario): PessoaDto {
+  // Perfil comercial não tem acesso a dados bancários/financeiros de proprietários, inquilinos e fiadores.
+  if (perfil !== "comercial") {
+    return p;
+  }
+  const { dados_proprietario: _prop, dados_fiador: _fiador, dados_inquilino: inq, ...resto } = p;
+  return {
+    ...resto,
+    ...(inq
+      ? {
+          dados_inquilino: {
+            ...inq,
+            renda_centavos: null,
+          },
+        }
+      : {}),
+  };
+}
+
+function resumoAuditoriaPessoa(
+  p: PessoaDto,
+  camposAlterados?: readonly string[],
+): Record<string, unknown> {
+  return {
+    codigo: p.codigo,
+    tipo_pessoa: p.tipo_pessoa,
+    papel_principal: p.papel_principal,
+    papeis: p.papeis,
+    pendente: p.pendente,
+    versao: p.versao,
+    ...(camposAlterados ? { campos_alterados: [...camposAlterados] } : {}),
+  };
+}
+
 @Injectable()
 export class PessoasService {
   constructor(
@@ -34,15 +109,19 @@ export class PessoasService {
   ) {}
 
   async listar(filtros: FiltroPessoasInput) {
-    return this.repo.listar(filtros);
+    const res = await this.repo.listar(filtros);
+    return {
+      ...res,
+      dados: res.dados.map(resumirPessoaParaListagem),
+    };
   }
 
-  async buscarPorId(id: number): Promise<PessoaDto> {
+  async buscarPorId(id: number, perfil?: PerfilUsuario): Promise<PessoaDto> {
     const pessoa = await this.repo.buscarPorId(id);
     if (!pessoa) {
       throw new DominioErro("NAO_ENCONTRADO", "Pessoa não encontrada");
     }
-    return pessoa;
+    return filtrarPessoaPorPerfil(pessoa, perfil);
   }
 
   async criar(dados: CriarPessoaInput, ator: AtorAuditoria = {}): Promise<PessoaDto> {
@@ -100,7 +179,7 @@ export class PessoasService {
       entidade: "pessoa",
       entidadeId: criada.id,
       antes: null,
-      depois: criada,
+      depois: resumoAuditoriaPessoa(criada),
     });
 
     return criada;
@@ -196,14 +275,17 @@ export class PessoasService {
         );
       }
 
+      const camposAlterados = Object.keys(dados).filter(
+        (k) => k !== "versao" && (dados as Record<string, unknown>)[k] !== undefined,
+      );
       await this.auditoria.registrar(tx, {
         usuarioId: ator.usuarioId ?? null,
         ip: ator.ip ?? null,
         acao: "alterar",
         entidade: "pessoa",
         entidadeId: id,
-        antes: atual,
-        depois: atualizada,
+        antes: resumoAuditoriaPessoa(atual),
+        depois: resumoAuditoriaPessoa(atualizada, camposAlterados),
       });
 
       return atualizada;
@@ -428,9 +510,36 @@ export class PessoasService {
         acao: "apagar",
         entidade: "pessoa",
         entidadeId: id,
-        antes: atual,
+        antes: resumoAuditoriaPessoa(atual),
         depois: null,
       });
+    });
+  }
+
+  async anonimizar(id: number, ator: AtorAuditoria = {}): Promise<PessoaDto> {
+    const db = this.repo.exigirBanco();
+    return db.transaction().execute(async (tx) => {
+      const atual = await this.repo.buscarPorId(id, tx);
+      if (!atual) {
+        throw new DominioErro("NAO_ENCONTRADO", "Pessoa não encontrada");
+      }
+      const anonimizada = await this.repo.anonimizarPessoa(id, atual.codigo, atual.versao, tx);
+      if (!anonimizada) {
+        throw new DominioErro(
+          "CONFLITO_VERSAO",
+          "Registro alterado por outro usuário; recarregue antes de anonimizar",
+        );
+      }
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "alterar",
+        entidade: "pessoa",
+        entidadeId: id,
+        antes: resumoAuditoriaPessoa(atual),
+        depois: { ...resumoAuditoriaPessoa(anonimizada), lgpd_anonimizado: true },
+      });
+      return anonimizada;
     });
   }
 }

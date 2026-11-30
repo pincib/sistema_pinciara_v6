@@ -11,7 +11,7 @@ function formatarUtcIcs(data: Date): string {
 function escaparTextoIcs(texto: string): string {
   return texto
     .replace(/\\/g, "\\\\")
-    .replace(/\r?\n/g, "\\n")
+    .replace(/\r\n|\r|\n/g, "\\n")
     .replace(/;/g, "\\;")
     .replace(/,/g, "\\,");
 }

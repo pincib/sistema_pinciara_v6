@@ -12,9 +12,19 @@ export const MODULOS_FIN_ADM: ReadonlySet<string> = new Set([
   "indicador_financeiro",
 ]);
 
-/** Gestor e comercial têm o mesmo acesso fora de Financeiro/Administrativo. */
+/** Módulos de governança e administração exclusivos do gestor. */
+export const MODULOS_SOMENTE_GESTOR: ReadonlySet<string> = new Set([
+  "nucleo",
+  "integracoes",
+  "indicador_administrativo",
+]);
+
+/** Gestor tem acesso total; comercial tem acesso total apenas fora de Fin/Adm e módulos exclusivos do gestor. */
 export function perfilTemAcessoTotal(perfil: string, modulo: string): boolean {
-  return perfil === "gestor" || (perfil === "comercial" && !MODULOS_FIN_ADM.has(modulo));
+  return (
+    perfil === "gestor" ||
+    (perfil === "comercial" && !MODULOS_FIN_ADM.has(modulo) && !MODULOS_SOMENTE_GESTOR.has(modulo))
+  );
 }
 
 export const ACOES_PERMISSAO = ["ler", "escrever", "gerenciar"] as const;

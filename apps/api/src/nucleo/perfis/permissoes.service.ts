@@ -47,14 +47,19 @@ export class PermissoesService {
     modulo: string,
     acaoExigida: AcaoPermissaoSistema,
   ): Promise<boolean> {
-    if (perfilTemAcessoTotal(perfil, modulo)) {
+    if (perfil === "gestor") {
       return true;
     }
     if (
-      MODULOS_INDICADORES_GESTOR.has(modulo) ||
+      modulo === "indicador_financeiro" ||
+      modulo === "indicador_administrativo" ||
+      (modulo === "indicador_comercial" && perfil !== "comercial") ||
       (perfil === "comercial" && MODULOS_FIN_ADM.has(modulo))
     ) {
       return false;
+    }
+    if (perfilTemAcessoTotal(perfil, modulo)) {
+      return true;
     }
 
     const usarCache = process.env.NODE_ENV !== "test";

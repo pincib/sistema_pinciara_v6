@@ -1,4 +1,7 @@
+import { DominioErro } from "@pinciara/shared";
 import type { RegistroExtratoParseado } from "./tipos.js";
+
+export const MAX_TRANSACOES_EXTRATO = 10_000;
 
 function extrairTagOfx(bloco: string, tag: string): string | null {
   const regex = new RegExp(`<${tag}>([^<\\r\\n]+)`, "i");
@@ -34,6 +37,12 @@ function parsearCentavosOfx(valorTexto: string | null): {
  */
 export function parsearOfx(conteudo: string): RegistroExtratoParseado[] {
   const blocos = conteudo.split(/<STMTTRN>/i).slice(1);
+  if (blocos.length > MAX_TRANSACOES_EXTRATO) {
+    throw new DominioErro(
+      "VALIDACAO",
+      `Arquivo OFX excede o limite máximo de ${MAX_TRANSACOES_EXTRATO} transações`,
+    );
+  }
   const registros: RegistroExtratoParseado[] = [];
 
   for (let i = 0; i < blocos.length; i++) {

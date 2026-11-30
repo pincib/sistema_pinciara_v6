@@ -49,4 +49,34 @@ describe("mascaramento", () => {
       },
     });
   });
+
+  it("protege PII, dados bancários e CPFs em textos livres na auditoria", () => {
+    const resultado = sanitizarParaAuditoria({
+      email: "mariana@exemplo.local",
+      rg: "12345678-9",
+      telefone: "5521999887766",
+      pix_chave: "mariana@pix.local",
+      banco: "001",
+      agencia: "1234",
+      conta: "99999-0",
+      renda_centavos: "800000",
+      patrimonio_centavos: "50000000",
+      endereco: { logradouro: "Rua A" },
+      observacoes: "Cliente CPF 529.982.247-25 ligou hoje",
+    });
+
+    expect(resultado).toEqual({
+      email: "m***@exemplo.local",
+      rg: "[PROTEGIDO]",
+      telefone: "[PROTEGIDO]",
+      pix_chave: "[PROTEGIDO]",
+      banco: "[PROTEGIDO]",
+      agencia: "[PROTEGIDO]",
+      conta: "[PROTEGIDO]",
+      renda_centavos: "[PROTEGIDO]",
+      patrimonio_centavos: "[PROTEGIDO]",
+      endereco: "[PROTEGIDO]",
+      observacoes: "Cliente CPF ***.***.247-** ligou hoje",
+    });
+  });
 });
