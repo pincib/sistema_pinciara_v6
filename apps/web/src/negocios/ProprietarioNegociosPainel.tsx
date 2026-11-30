@@ -1,11 +1,10 @@
-import { ArrowLeft, ExternalLink, MessageSquare, RotateCcw } from "lucide-react";
+import { ArrowLeft, Copy, ExternalLink, MessageSquare } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ErroApiCliente, type RespostaSessao, temPermissaoSessao } from "../api/cliente.js";
 import { formatarDataHoraPtBr } from "../design/formatadores.js";
 import { Botao, CampoForm, EstadoTela, FaixaPendencia, useToast } from "../design/index.js";
 import {
-  atualizarModeloAtualizacaoApi,
   type CartaoBimestralDto,
   gerarWhatsappProprietarioApi,
   type LinkWhatsappProprietarioDto,
@@ -21,21 +20,28 @@ function renderizarMensagemLocal(template: string, nome: string): string {
   return template.replace(/\{\{\s*nome\s*\}\}/g, nome);
 }
 
+// Links vão numa 2ª mensagem: abrir conversa no WhatsApp já com link aumenta risco de banimento.
+function montarMensagemLinks(imoveis: { codigo: string }[]): string {
+  return [
+    "Seguem os seus imóveis anunciados no nosso site:",
+    ...imoveis.map(
+      (im) => `${im.codigo}: https://www.pinciara.com.br/imovel/${encodeURIComponent(im.codigo)}`,
+    ),
+  ].join("\n");
+}
+
 export function ProprietarioNegociosPainel({
   cartao,
   modeloInicial,
   podeEscrever,
-  podeGerenciar,
   aoAtualizar,
 }: {
   cartao: CartaoBimestralDto;
   modeloInicial?: ModeloMensagemDto | null;
   podeEscrever: boolean;
-  podeGerenciar: boolean;
   aoAtualizar: () => Promise<void> | void;
 }) {
   const { notificar } = useToast();
-  const [modelo, setModelo] = useState<ModeloMensagemDto | null>(modeloInicial ?? null);
   const [mensagemTexto, setMensagemTexto] = useState(() =>
     modeloInicial ? renderizarMensagemLocal(modeloInicial.texto, cartao.proprietario_nome) : "",
   );
@@ -44,14 +50,14 @@ export function ProprietarioNegociosPainel({
     cartao_id: number;
     versao_atual: number;
   } | null>(null);
-  const [modeloEdicao, setModeloEdicao] = useState(modeloInicial?.texto ?? "");
+  const [mensagemLinks, setMensagemLinks] = useState(() =>
+    montarMensagemLinks(cartao.imoveis_ativos ?? []),
+  );
   const [ocupado, setOcupado] = useState(false);
 
   useEffect(() => {
     let ativo = true;
     if (modeloInicial) {
-      setModelo(modeloInicial);
-      setModeloEdicao(modeloInicial.texto);
       setMensagemTexto(renderizarMensagemLocal(modeloInicial.texto, cartao.proprietario_nome));
       return;
     }
@@ -60,8 +66,6 @@ export function ProprietarioNegociosPainel({
         if (!ativo) {
           return;
         }
-        setModelo(m);
-        setModeloEdicao(m.texto);
         setMensagemTexto(renderizarMensagemLocal(m.texto, cartao.proprietario_nome));
       })
       .catch(() => {
@@ -71,6 +75,19 @@ export function ProprietarioNegociosPainel({
       ativo = false;
     };
   }, [cartao.proprietario_nome, modeloInicial]);
+
+  useEffect(() => {
+    setMensagemLinks(montarMensagemLinks(cartao.imoveis_ativos ?? []));
+  }, [cartao.imoveis_ativos]);
+
+  async function copiarMensagemLinks() {
+    try {
+      await navigator.clipboard.writeText(mensagemLinks);
+      notificar("sucesso", "Mensagem com os links copiada.");
+    } catch {
+      notificar("erro", "Não foi possível copiar a mensagem.");
+    }
+  }
 
   async function reativarImovel(imovelId: number, codigo: string) {
     setOcupado(true);
@@ -150,28 +167,6 @@ export function ProprietarioNegociosPainel({
     }
   }
 
-  async function salvarModelo(restaurarOriginal = false) {
-    setOcupado(true);
-    try {
-      const atualizado = await atualizarModeloAtualizacaoApi(
-        restaurarOriginal ? { restaurar_original: true } : { texto: modeloEdicao },
-      );
-      setModelo(atualizado);
-      setModeloEdicao(atualizado.texto);
-      setMensagemTexto(renderizarMensagemLocal(atualizado.texto, cartao.proprietario_nome));
-      notificar(
-        "sucesso",
-        restaurarOriginal
-          ? "Modelo restaurado para o texto padrão."
-          : `Modelo atualizado (versão ${atualizado.versao}).`,
-      );
-    } catch (causa) {
-      notificar("erro", causa instanceof ErroApiCliente ? causa.message : "Erro ao salvar modelo.");
-    } finally {
-      setOcupado(false);
-    }
-  }
-
   return (
     <div style={{ display: "grid", gap: 14 }}>
       <div className="cartao" style={{ display: "grid", gap: 6, fontSize: 13 }}>
@@ -194,7 +189,16 @@ export function ProprietarioNegociosPainel({
           Imóveis vinculados ({cartao.imoveis_ativos?.length ?? 0})
         </h2>
         {cartao.imoveis_ativos?.length ? (
-          <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 6, fontSize: 13 }}>
+          <ul
+            style={{
+              margin: 0,
+              padding: 0,
+              listStyle: "none",
+              display: "grid",
+              gap: 6,
+              fontSize: 13,
+            }}
+          >
             {cartao.imoveis_ativos.map((im) => (
               <li key={im.id}>
                 <Link to={`/cadastros/imoveis/${im.id}`} className="link-inline">
@@ -204,7 +208,9 @@ export function ProprietarioNegociosPainel({
             ))}
           </ul>
         ) : (
-          <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Nenhum imóvel ativo vinculado.</p>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>
+            Nenhum imóvel ativo vinculado.
+          </p>
         )}
       </section>
 
@@ -262,7 +268,7 @@ export function ProprietarioNegociosPainel({
           <strong>Enviar para:</strong> {cartao.proprietario_telefone ?? "Telefone não cadastrado"}
         </div>
         <CampoForm
-          rotulo="Mensagem personalizada para este envio"
+          rotulo="1ª mensagem (sem link) — enviada pelo botão abaixo"
           linhaCheia
           renderControle={({ id }) => (
             <textarea
@@ -274,7 +280,29 @@ export function ProprietarioNegociosPainel({
             />
           )}
         />
+        <CampoForm
+          rotulo="2ª mensagem (links dos imóveis) — cole após a primeira"
+          linhaCheia
+          renderControle={({ id }) => (
+            <textarea
+              id={id}
+              className="campo-textarea"
+              rows={6}
+              value={mensagemLinks}
+              onChange={(e) => setMensagemLinks(e.target.value)}
+            />
+          )}
+        />
         <div className="lista-acoes">
+          <Botao
+            tamanho="sm"
+            variante="secundario"
+            icone={<Copy size={14} aria-hidden="true" />}
+            disabled={!mensagemLinks.trim()}
+            onClick={() => void copiarMensagemLinks()}
+          >
+            Copiar 2ª mensagem
+          </Botao>
           <Botao
             tamanho="sm"
             variante="primario"
@@ -337,45 +365,6 @@ export function ProprietarioNegociosPainel({
           />
         ) : null}
       </section>
-
-      {podeGerenciar && modelo ? (
-        <section
-          className="cartao"
-          aria-label="Modelo padrão da equipe"
-          style={{ display: "grid", gap: 10 }}
-        >
-          <h2 style={{ margin: 0, fontSize: 14 }}>
-            Modelo padrão da atualização bimestral (v{modelo.versao})
-          </h2>
-          <CampoForm
-            rotulo="Texto padrão (suporta {{nome}})"
-            linhaCheia
-            renderControle={({ id }) => (
-              <textarea
-                id={id}
-                className="campo-textarea"
-                rows={3}
-                value={modeloEdicao}
-                onChange={(e) => setModeloEdicao(e.target.value)}
-              />
-            )}
-          />
-          <div className="lista-acoes">
-            <Botao tamanho="sm" disabled={ocupado} onClick={() => void salvarModelo(false)}>
-              Salvar modelo padrão
-            </Botao>
-            <Botao
-              tamanho="sm"
-              variante="secundario"
-              icone={<RotateCcw size={14} aria-hidden="true" />}
-              disabled={ocupado}
-              onClick={() => void salvarModelo(true)}
-            >
-              Restaurar padrão
-            </Botao>
-          </div>
-        </section>
-      ) : null}
     </div>
   );
 }
@@ -384,7 +373,6 @@ export function ProprietarioNegociosPage({ sessao }: { sessao: RespostaSessao })
   const { id } = useParams();
   const propId = Number.parseInt(id ?? "", 10);
   const podeEscrever = temPermissaoSessao(sessao, "negocios", "escrever");
-  const podeGerenciar = temPermissaoSessao(sessao, "negocios", "gerenciar");
 
   const [cartao, setCartao] = useState<CartaoBimestralDto | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -452,7 +440,6 @@ export function ProprietarioNegociosPage({ sessao }: { sessao: RespostaSessao })
       <ProprietarioNegociosPainel
         cartao={cartao}
         podeEscrever={podeEscrever}
-        podeGerenciar={podeGerenciar}
         aoAtualizar={carregar}
       />
     </section>

@@ -478,7 +478,6 @@ export function NegociosPage({ sessao }: { sessao: RespostaSessao }) {
             cartao={proprietarioDrawer}
             modeloInicial={modelo}
             podeEscrever={podeEscrever}
-            podeGerenciar={podeGerenciar}
             aoAtualizar={carregar}
           />
         ) : null}
