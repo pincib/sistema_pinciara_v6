@@ -5,6 +5,7 @@
 
 # Dependências e builds
 node_modules/
+.pnpm-store/
 dist/
 build/
 coverage/
@@ -22,7 +23,13 @@ test-results/
 # Sistema operacional e editores
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
 
+# Configuração local do Claude Code
+.claude/settings.local.json
 
-# documentacao local
+# Documentação local
 docs/
