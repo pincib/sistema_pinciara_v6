@@ -88,7 +88,7 @@ export function ImovelFormPage() {
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
-    Promise.all([listarEdificiosApi(), listarPessoasApi({ limite: 100 })])
+    Promise.all([listarEdificiosApi(), listarPessoasApi({ papel: "proprietario", limite: 100 })])
       .then(([eds, pes]) => {
         setEdificios(eds);
         setPessoas(pes.dados ?? []);
