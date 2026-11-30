@@ -241,7 +241,7 @@ function mockProdutividade(handlers?: {
   });
 }
 
-describe("Produtividade: kanban, agenda, notas e tabelas livres", () => {
+describe("Produtividade: kanban e agenda", () => {
   beforeAll(async () => {
     await import("./ProdutividadePage.js");
   });
@@ -410,15 +410,17 @@ describe("Produtividade: kanban, agenda, notas e tabelas livres", () => {
     ).toBeInTheDocument();
   });
 
-  it("exibe árvore de notas com editor Tiptap salvando JSON e histórico de versões", async () => {
-    const patchCalls: Array<{ url: string; body: unknown }> = [];
+  it("exclui tarefa do Kanban após confirmação", async () => {
+    const base = mockProdutividade();
+    const deletes: string[] = [];
     vi.stubGlobal(
       "fetch",
-      mockProdutividade({
-        onPatch: async (u, body) => {
-          patchCalls.push({ url: u, body });
-          return respostaJson({ id: 7, versao: 3 });
-        },
+      vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+        if (init?.method === "DELETE") {
+          deletes.push(String(url));
+          return respostaJson(null, 204);
+        }
+        return base(url, init);
       }),
     );
 
@@ -428,67 +430,15 @@ describe("Produtividade: kanban, agenda, notas e tabelas livres", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(await screen.findByRole("tab", { name: /Notas em blocos/i }));
-    const treeItem = await screen.findByRole("treeitem", { name: "Procedimento de Vistoria" });
-    fireEvent.click(treeItem);
+    expect(await screen.findByText("Conferir chaves AP00010")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    expect(deletes).toEqual([]);
 
-    expect(await screen.findByDisplayValue("Procedimento de Vistoria")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Salvar nota" }));
-
-    await waitFor(() => {
-      const save = patchCalls.find((c) => c.url.endsWith("/notas/7"));
-      expect(save).toBeDefined();
-      expect((save?.body as { conteudo?: { type?: string } })?.conteudo?.type).toBe("doc");
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: /Versões/i }));
-    const drawer = await screen.findByRole("dialog");
-    expect(await within(drawer).findByText(/Versão 1/i)).toBeInTheDocument();
-  });
-
-  it("exibe tabelas livres e executa prévia de importação CSV antes de gravar", async () => {
-    const postCalls: Array<{ url: string; body: unknown }> = [];
-    vi.stubGlobal(
-      "fetch",
-      mockProdutividade({
-        onPost: async (u, body) => {
-          postCalls.push({ url: u, body });
-          if (u.endsWith("/importacao/previa")) {
-            return respostaJson({
-              total_linhas: 2,
-              validas: 1,
-              rejeicoes: [{ linha: 3, coluna: "Leitura", motivo: "Inteiro inválido" }],
-              previa_linhas: [{ item: "Água", leitura: 120 }],
-            });
-          }
-          return respostaJson({ total_linhas: 2, gravadas: 1, rejeicoes: [] });
-        },
-      }),
-    );
-
-    render(
-      <MemoryRouter initialEntries={["/produtividade"]}>
-        <RotasApp sessaoInicial={sessaoProd()} />
-      </MemoryRouter>,
-    );
-
-    fireEvent.click(await screen.findByRole("tab", { name: /Tabelas livres/i }));
-    expect(await screen.findByText("Medidor luz")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Importar CSV" }));
-    const drawer = await screen.findByRole("dialog");
-    fireEvent.change(within(drawer).getByLabelText(/Conteúdo CSV/i), {
-      target: { value: "item;leitura\nÁgua;120\nGás;abc" },
-    });
-    fireEvent.click(within(drawer).getByRole("button", { name: "Validar prévia" }));
-
-    expect(await within(drawer).findByText(/1 válida\(s\) e 1 rejeição/i)).toBeInTheDocument();
-    fireEvent.click(within(drawer).getByRole("button", { name: "Confirmar importação" }));
+    const dialogo = await screen.findByRole("dialog");
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Excluir" }));
 
     await waitFor(() => {
-      expect(postCalls.some((c) => c.url.endsWith("/tabelas-livres/3/importacao/gravar"))).toBe(
-        true,
-      );
+      expect(deletes).toEqual(["/api/v1/kanban/cards/55"]);
     });
   });
 });

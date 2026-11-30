@@ -435,6 +435,32 @@ export class KanbanService {
     });
   }
 
+  // shortcut: exclusão física (cards não têm deletado_em); checklist e observações caem em cascata. Auditado.
+  async removerCard(id: number, ator: AtorComercial = {}): Promise<void> {
+    const db = this.repo.exigirBanco();
+    await db.transaction().execute(async (tx) => {
+      const atual = await tx
+        .selectFrom("kanban_cards")
+        .select(["id", "quadro_id", "coluna_id", "titulo"])
+        .where("id", "=", id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (!atual) {
+        throw new DominioErro("NAO_ENCONTRADO", "Card não encontrado");
+      }
+      await tx.deleteFrom("kanban_cards").where("id", "=", id).execute();
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "apagar",
+        entidade: "kanban_card",
+        entidadeId: String(id),
+        antes: { quadro_id: atual.quadro_id, coluna_id: atual.coluna_id, titulo: atual.titulo },
+        depois: null,
+      });
+    });
+  }
+
   private async renumerarColuna(
     tx: Transaction<BancoDados>,
     colunaId: number,

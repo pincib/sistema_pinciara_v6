@@ -142,6 +142,14 @@ export class KanbanController {
     return this.kanban.atualizarCard(id, corpo, atorComercialDe(req));
   }
 
+  @Delete("cards/:id")
+  @HttpCode(204)
+  @Permite("produtividade", "escrever")
+  @Header("Cache-Control", "no-store")
+  async removerCard(@Param("id", ParseIntPipe) id: number, @Req() req: RequisicaoAutenticada) {
+    await this.kanban.removerCard(id, atorComercialDe(req));
+  }
+
   @Post("cards/:id/mover")
   @HttpCode(200)
   @Permite("produtividade", "escrever")

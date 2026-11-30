@@ -149,6 +149,10 @@ export function removerQuadroApi(id: number) {
   return requisitarApi<void>(`/kanban/quadros/${id}`, { metodo: "DELETE" });
 }
 
+export function removerCardKanbanApi(cardId: number) {
+  return requisitarApi<void>(`/kanban/cards/${cardId}`, { metodo: "DELETE" });
+}
+
 export function criarColunaKanbanApi(
   quadroId: number,
   dados: { nome: string; regra?: RegraColunaKanban | null },

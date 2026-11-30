@@ -30,6 +30,7 @@ import {
   type KanbanQuadroDto,
   listarQuadrosApi,
   moverCardKanbanApi,
+  removerCardKanbanApi,
   removerQuadroApi,
 } from "../produtividadeApi.js";
 
@@ -93,6 +94,7 @@ export function KanbanTarefasTab({
   const [nomeQuadroForm, setNomeQuadroForm] = useState("");
   const [tipoQuadroForm, setTipoQuadroForm] = useState<TipoQuadroKanban>("tarefas");
   const [confirmarArquivar, setConfirmarArquivar] = useState(false);
+  const [cardParaExcluir, setCardParaExcluir] = useState<KanbanCardDto | null>(null);
 
   const selecionarQuadro = useCallback((id: number | null) => {
     setQuadroId(id);
@@ -239,6 +241,24 @@ export function KanbanTarefasTab({
     }
   }
 
+  async function excluirCard() {
+    const card = cardParaExcluir;
+    if (!card) {
+      return;
+    }
+    setCardParaExcluir(null);
+    try {
+      await removerCardKanbanApi(card.id);
+      notificar("sucesso", "Tarefa excluída.");
+    } catch (causa) {
+      notificar(
+        "erro",
+        causa instanceof ErroApiCliente ? causa.message : "Erro ao excluir tarefa.",
+      );
+    }
+    await carregar();
+  }
+
   async function incluirChecklist(e: FormEvent) {
     e.preventDefault();
     if (!drawerCard || !novoChecklist.trim()) {
@@ -378,9 +398,16 @@ export function KanbanTarefasTab({
                 x.id === (typeof card.id === "number" ? card.id : Number.parseInt(card.id, 10)),
             );
           return full ? (
-            <Botao tamanho="sm" variante="secundario" onClick={() => setDrawerCard(full)}>
-              Checklist ({full.checklist.filter((i) => i.feito).length}/{full.checklist.length})
-            </Botao>
+            <>
+              <Botao tamanho="sm" variante="secundario" onClick={() => setDrawerCard(full)}>
+                Checklist ({full.checklist.filter((i) => i.feito).length}/{full.checklist.length})
+              </Botao>
+              {podeEscrever ? (
+                <Botao tamanho="sm" variante="perigo" onClick={() => setCardParaExcluir(full)}>
+                  Excluir
+                </Botao>
+              ) : null}
+            </>
           ) : null;
         }}
       />
@@ -546,6 +573,16 @@ export function KanbanTarefasTab({
           </div>
         </form>
       </Drawer>
+
+      <ConfirmacaoDialog
+        aberto={cardParaExcluir !== null}
+        titulo="Excluir tarefa"
+        mensagem={`Deseja excluir a tarefa "${cardParaExcluir?.titulo ?? ""}"? Checklist e observações também serão apagados.`}
+        textoConfirmar="Excluir"
+        destrutiva
+        onCancelar={() => setCardParaExcluir(null)}
+        onConfirmar={() => void excluirCard()}
+      />
 
       <ConfirmacaoDialog
         aberto={confirmarArquivar}
