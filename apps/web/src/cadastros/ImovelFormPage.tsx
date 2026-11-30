@@ -687,7 +687,7 @@ export function ImovelFormPage() {
                       variante={linha.modo === "existente" ? "primario" : "secundario"}
                       onClick={() => atualizarLinha(linha.key, { modo: "existente" })}
                     >
-                      Pessoa existente
+                      Proprietário existente
                     </Botao>
                     <Botao
                       tamanho="sm"
@@ -721,7 +721,7 @@ export function ImovelFormPage() {
                         value={linha.pessoaId}
                         onChange={(e) => atualizarLinha(linha.key, { pessoaId: e.target.value })}
                       >
-                        <option value="">Escolha uma pessoa...</option>
+                        <option value="">Escolha um proprietário...</option>
                         {pessoas.map((p) => (
                           <option key={p.id} value={String(p.id)}>
                             {p.codigo} - {p.nome}
@@ -748,7 +748,7 @@ export function ImovelFormPage() {
                       )}
                     />
                     <CampoForm
-                      rotulo="Tipo pessoa"
+                      rotulo="Tipo de proprietário"
                       renderControle={({ id: cid }) => (
                         <select
                           id={cid}
