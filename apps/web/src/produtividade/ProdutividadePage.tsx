@@ -3,14 +3,10 @@ import { type RespostaSessao, temPermissaoSessao } from "../api/cliente.js";
 import { BarraAbas } from "../design/index.js";
 import { AgendaTab } from "./tabs/AgendaTab.js";
 import { KanbanTarefasTab } from "./tabs/KanbanTarefasTab.js";
-import { NotasTab } from "./tabs/NotasTab.js";
-import { TabelasLivresTab } from "./tabs/TabelasLivresTab.js";
 
 const ABAS_PRODUTIVIDADE = [
   { id: "kanban", rotulo: "Kanban de tarefas" },
   { id: "agenda", rotulo: "Agenda" },
-  { id: "notas", rotulo: "Notas em blocos" },
-  { id: "tabelas", rotulo: "Tabelas livres" },
 ] as const;
 
 type AbaProdutividade = (typeof ABAS_PRODUTIVIDADE)[number]["id"];
@@ -38,7 +34,7 @@ export function ProdutividadePage({ sessao }: { sessao: RespostaSessao }) {
       <div role="tabpanel" aria-labelledby={`tab-prod-${aba}`}>
         {aba === "kanban" ? (
           <KanbanTarefasTab podeEscrever={podeEscrever} usuarioId={sessao.usuario.id} />
-        ) : aba === "agenda" ? (
+        ) : (
           <AgendaTab
             podeEscrever={podeEscrever}
             usuarioId={sessao.usuario.id}
@@ -51,10 +47,6 @@ export function ProdutividadePage({ sessao }: { sessao: RespostaSessao }) {
               setAba("kanban");
             }}
           />
-        ) : aba === "notas" ? (
-          <NotasTab podeEscrever={podeEscrever} />
-        ) : (
-          <TabelasLivresTab podeEscrever={podeEscrever} />
         )}
       </div>
     </div>
