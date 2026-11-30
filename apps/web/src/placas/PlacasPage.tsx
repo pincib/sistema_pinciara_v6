@@ -388,22 +388,6 @@ export function PlacasPage({
       })),
     },
     {
-      chave: "estoque",
-      titulo: "Estoque",
-      acaoCabecalho: podeEscrever ? (
-        <Botao
-          tamanho="sm"
-          variante="secundario"
-          icone={<Plus size={13} aria-hidden="true" />}
-          aria-label="Adicionar placa em Estoque"
-          onClick={() => abrirNova("estoque")}
-        >
-          Adicionar
-        </Botao>
-      ) : undefined,
-      cards: quadro.colunas.estoque.map(mapearPlacaCard),
-    },
-    {
       chave: "a_fazer",
       titulo: "A fazer",
       acaoCabecalho: podeEscrever ? (
@@ -418,6 +402,22 @@ export function PlacasPage({
         </Botao>
       ) : undefined,
       cards: quadro.colunas.a_fazer.map(mapearPlacaCard),
+    },
+    {
+      chave: "estoque",
+      titulo: "Estoque",
+      acaoCabecalho: podeEscrever ? (
+        <Botao
+          tamanho="sm"
+          variante="secundario"
+          icone={<Plus size={13} aria-hidden="true" />}
+          aria-label="Adicionar placa em Estoque"
+          onClick={() => abrirNova("estoque")}
+        >
+          Adicionar
+        </Botao>
+      ) : undefined,
+      cards: quadro.colunas.estoque.map(mapearPlacaCard),
     },
     {
       chave: "utilizadas",
