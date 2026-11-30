@@ -82,7 +82,8 @@ export function PlacasPage({
   const [comprimentoCm, setComprimentoCm] = useState("200");
   const [material, setMaterial] = useState<MaterialPlaca>("lona");
   const [pretensao, setPretensao] = useState<PretensaoPlaca>("compre");
-  const [estadoInicial, setEstadoInicial] = useState<"estoque" | "a_fazer">("estoque");
+  const [estadoInicial, setEstadoInicial] = useState<EstadoPlaca>("estoque");
+  const [imovelInicialId, setImovelInicialId] = useState("");
   const [observacoes, setObservacoes] = useState("");
 
   const [moverParaUtilizada, setMoverParaUtilizada] = useState<PlacaDto | null>(null);
@@ -125,13 +126,14 @@ export function PlacasPage({
     void carregar();
   }, [carregar]);
 
-  function abrirNova(): void {
+  function abrirNova(estadoPadrao: EstadoPlaca = "estoque"): void {
     setEditando(null);
     setAlturaCm("100");
     setComprimentoCm("200");
     setMaterial("lona");
     setPretensao("compre");
-    setEstadoInicial("estoque");
+    setEstadoInicial(estadoPadrao);
+    setImovelInicialId(estadoPadrao === "utilizada" && imoveis[0] ? String(imoveis[0].id) : "");
     setObservacoes("");
     setDrawerForm(true);
   }
@@ -162,12 +164,19 @@ export function PlacasPage({
         });
         notificar("sucesso", `Placa ${editando.codigo} atualizada.`);
       } else {
+        const imId = Number.parseInt(imovelInicialId, 10);
         const parsed = CriarPlacaSchema.safeParse({
           altura_cm: alt,
           comprimento_cm: comp,
           material,
           pretensao,
           estado_inicial: estadoInicial,
+          imovel_id:
+            estadoInicial === "utilizada"
+              ? Number.isInteger(imId) && imId > 0
+                ? imId
+                : null
+              : null,
           observacoes: observacoes.trim() || null,
         });
         if (!parsed.success) {
@@ -381,21 +390,65 @@ export function PlacasPage({
     {
       chave: "estoque",
       titulo: "Estoque",
+      acaoCabecalho: podeEscrever ? (
+        <Botao
+          tamanho="sm"
+          variante="secundario"
+          icone={<Plus size={13} aria-hidden="true" />}
+          aria-label="Adicionar placa em Estoque"
+          onClick={() => abrirNova("estoque")}
+        >
+          Adicionar
+        </Botao>
+      ) : undefined,
       cards: quadro.colunas.estoque.map(mapearPlacaCard),
     },
     {
       chave: "a_fazer",
       titulo: "A fazer",
+      acaoCabecalho: podeEscrever ? (
+        <Botao
+          tamanho="sm"
+          variante="secundario"
+          icone={<Plus size={13} aria-hidden="true" />}
+          aria-label="Adicionar placa em A fazer"
+          onClick={() => abrirNova("a_fazer")}
+        >
+          Adicionar
+        </Botao>
+      ) : undefined,
       cards: quadro.colunas.a_fazer.map(mapearPlacaCard),
     },
     {
       chave: "utilizadas",
       titulo: "Utilizadas",
+      acaoCabecalho: podeEscrever ? (
+        <Botao
+          tamanho="sm"
+          variante="secundario"
+          icone={<Plus size={13} aria-hidden="true" />}
+          aria-label="Adicionar placa em Utilizadas"
+          onClick={() => abrirNova("utilizada")}
+        >
+          Adicionar
+        </Botao>
+      ) : undefined,
       cards: quadro.colunas.utilizadas.map(mapearPlacaCard),
     },
     {
       chave: "manutencao",
       titulo: "Manutenção",
+      acaoCabecalho: podeEscrever ? (
+        <Botao
+          tamanho="sm"
+          variante="secundario"
+          icone={<Plus size={13} aria-hidden="true" />}
+          aria-label="Adicionar placa em Manutenção"
+          onClick={() => abrirNova("manutencao")}
+        >
+          Adicionar
+        </Botao>
+      ) : undefined,
       cards: quadro.colunas.manutencao.map(mapearPlacaCard),
     },
   ];
@@ -416,7 +469,7 @@ export function PlacasPage({
         <Botao
           variante="primario"
           icone={<Plus size={15} aria-hidden="true" />}
-          onClick={abrirNova}
+          onClick={() => abrirNova()}
         >
           Nova placa
         </Botao>
@@ -479,6 +532,16 @@ export function PlacasPage({
                     Editar
                   </Botao>
                 ) : null}
+                {podeGerenciar ? (
+                  <Botao
+                    tamanho="sm"
+                    variante="perigo"
+                    aria-label={`Excluir ${card.placa.codigo}`}
+                    onClick={() => card.placa && setExcluirPlaca(card.placa)}
+                  >
+                    Excluir
+                  </Botao>
+                ) : null}
               </>
             ) : null
           }
@@ -515,7 +578,7 @@ export function PlacasPage({
                       Editar
                     </Botao>
                   ) : null}
-                  {podeGerenciar && p.estado !== "utilizada" ? (
+                  {podeGerenciar ? (
                     <Botao tamanho="sm" variante="perigo" onClick={() => setExcluirPlaca(p)}>
                       Excluir
                     </Botao>
@@ -731,20 +794,52 @@ export function PlacasPage({
               )}
             />
             {!editando ? (
-              <CampoForm
-                rotulo="Estado inicial"
-                renderControle={({ id }) => (
-                  <select
-                    id={id}
-                    className="campo-input"
-                    value={estadoInicial}
-                    onChange={(e) => setEstadoInicial(e.target.value as "estoque" | "a_fazer")}
-                  >
-                    <option value="estoque">Estoque</option>
-                    <option value="a_fazer">A fazer</option>
-                  </select>
-                )}
-              />
+              <>
+                <CampoForm
+                  rotulo="Estado inicial"
+                  renderControle={({ id }) => (
+                    <select
+                      id={id}
+                      className="campo-input"
+                      value={estadoInicial}
+                      onChange={(e) => {
+                        const novoEstado = e.target.value as EstadoPlaca;
+                        setEstadoInicial(novoEstado);
+                        if (novoEstado === "utilizada" && !imovelInicialId && imoveis[0]) {
+                          setImovelInicialId(String(imoveis[0].id));
+                        }
+                      }}
+                    >
+                      <option value="estoque">Estoque</option>
+                      <option value="a_fazer">A fazer</option>
+                      <option value="utilizada">Utilizada</option>
+                      <option value="manutencao">Manutenção</option>
+                    </select>
+                  )}
+                />
+                {estadoInicial === "utilizada" ? (
+                  <CampoForm
+                    rotulo="Imóvel vinculado"
+                    obrigatorio
+                    renderControle={({ id, required }) => (
+                      <select
+                        id={id}
+                        className="campo-input"
+                        value={imovelInicialId}
+                        onChange={(e) => setImovelInicialId(e.target.value)}
+                        required={required}
+                      >
+                        <option value="">Selecione um imóvel...</option>
+                        {imoveis.map((im) => (
+                          <option key={im.id} value={String(im.id)}>
+                            {im.codigo} - {im.logradouro}, {im.numero}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  />
+                ) : null}
+              </>
             ) : null}
             <CampoForm
               rotulo="Observações"
@@ -889,7 +984,11 @@ export function PlacasPage({
       <ConfirmacaoDialog
         aberto={Boolean(excluirPlaca)}
         titulo="Mover placa para lixeira"
-        mensagem={`Enviar ${excluirPlaca?.codigo ?? ""} para a lixeira?`}
+        mensagem={
+          excluirPlaca?.estado === "utilizada"
+            ? `Enviar ${excluirPlaca.codigo} para a lixeira? Ela será desvinculada do imóvel #${excluirPlaca.imovel_id}.`
+            : `Enviar ${excluirPlaca?.codigo ?? ""} para a lixeira?`
+        }
         destrutiva
         onConfirmar={() => {
           if (!excluirPlaca) {

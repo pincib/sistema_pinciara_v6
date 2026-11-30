@@ -16,14 +16,32 @@ const DataIsoOpcionalSchema = z
   .nullable()
   .optional();
 
-export const CriarPlacaSchema = z.object({
-  altura_cm: z.number().int().positive("Altura deve ser inteiro positivo").max(2000),
-  comprimento_cm: z.number().int().positive("Comprimento deve ser inteiro positivo").max(2000),
-  material: z.enum(MATERIAIS_PLACA, { error: "Material inválido" }),
-  pretensao: z.enum(PRETENSOES_PLACA, { error: "Pretensão inválida" }),
-  estado_inicial: z.enum(["estoque", "a_fazer"]).default("estoque"),
-  observacoes: z.string().trim().max(2000).nullable().optional(),
-});
+export const CriarPlacaSchema = z
+  .object({
+    altura_cm: z.number().int().positive("Altura deve ser inteiro positivo").max(2000),
+    comprimento_cm: z.number().int().positive("Comprimento deve ser inteiro positivo").max(2000),
+    material: z.enum(MATERIAIS_PLACA, { error: "Material inválido" }),
+    pretensao: z.enum(PRETENSOES_PLACA, { error: "Pretensão inválida" }),
+    estado_inicial: z.enum(ESTADOS_PLACA).default("estoque"),
+    imovel_id: z.number().int().positive("Imóvel inválido").nullable().optional(),
+    observacoes: z.string().trim().max(2000).nullable().optional(),
+  })
+  .superRefine((dados, ctx) => {
+    if (dados.estado_inicial === "utilizada" && !dados.imovel_id) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["imovel_id"],
+        message: "Criar placa utilizada exige informar o imóvel",
+      });
+    }
+    if (dados.estado_inicial !== "utilizada" && dados.imovel_id) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["imovel_id"],
+        message: "Somente placa utilizada pode ter imóvel vinculado",
+      });
+    }
+  });
 
 export type CriarPlacaInput = z.infer<typeof CriarPlacaSchema>;
 

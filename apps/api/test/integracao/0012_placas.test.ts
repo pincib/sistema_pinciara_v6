@@ -164,12 +164,42 @@ describe("0012_placas — ciclo de vida, CHECK banco, versão 409, movimentos e 
       expect(resVersaoAntiga.status).toBe(409);
       expect(resVersaoAntiga.body.erro.codigo).toBe("CONFLITO_VERSAO");
 
-      // Não pode mandar placa utilizada para lixeira
+      // Pode criar placa diretamente como utilizada (exigindo imóvel) ou manutenção
+      const resCriarUtilSemImovel = await agGestor
+        .post("/api/v1/placas")
+        .set("X-CSRF-Token", csrf)
+        .send({
+          altura_cm: 60,
+          comprimento_cm: 90,
+          material: "lona",
+          pretensao: "alugue",
+          estado_inicial: "utilizada",
+        });
+      expect(resCriarUtilSemImovel.status).toBe(400);
+
+      const resCriarUtil = await agGestor.post("/api/v1/placas").set("X-CSRF-Token", csrf).send({
+        altura_cm: 60,
+        comprimento_cm: 90,
+        material: "adesivo",
+        pretensao: "compre",
+        estado_inicial: "utilizada",
+        imovel_id: imovelId,
+      });
+      expect(resCriarUtil.status).toBe(201);
+      expect(resCriarUtil.body.estado).toBe("utilizada");
+      expect(resCriarUtil.body.imovel_id).toBe(imovelId);
+      const placaUtilizadaId = resCriarUtil.body.id as number;
+
+      // Pode mandar placa utilizada para lixeira (desvinculando do imóvel)
       const resDelUtilizada = await agGestor
-        .delete(`/api/v1/placas/${placaId}`)
+        .delete(`/api/v1/placas/${placaUtilizadaId}`)
         .set("X-CSRF-Token", csrf);
-      expect(resDelUtilizada.status).toBe(409);
-      expect(resDelUtilizada.body.erro.codigo).toBe("DEPENDENCIA");
+      expect(resDelUtilizada.status).toBe(204);
+
+      const resImovelPlacasAposDel = await agGestor.get(`/api/v1/imoveis/${imovelId}/placas`);
+      expect(resImovelPlacasAposDel.status).toBe(200);
+      expect(resImovelPlacasAposDel.body.dados).toHaveLength(1);
+      expect(resImovelPlacasAposDel.body.dados[0].id).toBe(placaId);
 
       // Move de volta para estoque (limpa imovel_id)
       const resMoverEstoque = await agGestor

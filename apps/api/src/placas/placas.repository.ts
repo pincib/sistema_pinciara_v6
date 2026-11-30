@@ -225,6 +225,7 @@ export class PlacasRepository {
     dados: CriarPlacaInput & { codigo: string; criadoPor: number | null },
     tx: Transaction<BancoDados>,
   ): Promise<PlacaDto> {
+    const imovelId = dados.estado_inicial === "utilizada" ? (dados.imovel_id ?? null) : null;
     const row = await tx
       .insertInto("placas")
       .values({
@@ -234,7 +235,7 @@ export class PlacasRepository {
         material: dados.material,
         pretensao: dados.pretensao,
         estado: dados.estado_inicial,
-        imovel_id: null,
+        imovel_id: imovelId,
         observacoes: dados.observacoes ?? null,
         criado_por: dados.criadoPor,
       })
@@ -248,7 +249,7 @@ export class PlacasRepository {
         deEstado: null,
         paraEstado: dados.estado_inicial,
         deImovelId: null,
-        paraImovelId: null,
+        paraImovelId: imovelId,
         observacao: "Cadastro inicial da placa",
       },
       tx,
@@ -457,6 +458,35 @@ export class PlacasRepository {
       .where("deletado_em", "is", null)
       .executeTakeFirst();
     return res?.total ?? 0;
+  }
+
+  async desvincularParaLixeira(
+    atual: PlacaDto,
+    usuarioId: number | null,
+    tx: Transaction<BancoDados>,
+  ): Promise<void> {
+    await tx
+      .updateTable("placas")
+      .set({
+        estado: "estoque",
+        imovel_id: null,
+      })
+      .where("id", "=", atual.id)
+      .where("deletado_em", "is", null)
+      .execute();
+
+    await this.registrarMovimento(
+      {
+        placaId: atual.id,
+        usuarioId,
+        deEstado: atual.estado,
+        paraEstado: "estoque",
+        deImovelId: atual.imovel_id,
+        paraImovelId: null,
+        observacao: "Desvinculada ao mover placa para a lixeira",
+      },
+      tx,
+    );
   }
 
   async moverParaLixeira(id: number, tx: Transaction<BancoDados>): Promise<boolean> {

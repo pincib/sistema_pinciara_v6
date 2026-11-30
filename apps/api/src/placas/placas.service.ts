@@ -56,6 +56,18 @@ export class PlacasService {
   async criar(dados: CriarPlacaInput, ator: AtorAuditoria = {}): Promise<PlacaDto> {
     const db = this.repo.exigirBanco();
     return db.transaction().execute(async (tx) => {
+      if (dados.estado_inicial === "utilizada") {
+        if (!dados.imovel_id) {
+          throw new DominioErro("VALIDACAO", "Imóvel é obrigatório para placa utilizada", {
+            campos: { imovel_id: "Informe o imóvel" },
+          });
+        }
+        const imovelOk = await this.repo.imovelExiste(dados.imovel_id, tx);
+        if (!imovelOk) {
+          throw new DominioErro("NAO_ENCONTRADO", "Imóvel não encontrado");
+        }
+      }
+
       const codigo = await gerarProximoCodigo(tx, "PC");
       const criada = await this.repo.inserir(
         {
@@ -337,11 +349,7 @@ export class PlacasService {
         throw new DominioErro("NAO_ENCONTRADO", "Placa não encontrada");
       }
       if (atual.estado === "utilizada") {
-        throw new DominioErro(
-          "DEPENDENCIA",
-          "Placa em estado 'utilizada' vinculada a um imóvel não pode ir para a lixeira",
-          { detalhes: { dependencias: [`Imóvel #${String(atual.imovel_id)}`] } },
-        );
+        await this.repo.desvincularParaLixeira(atual, ator.usuarioId ?? null, tx);
       }
 
       await this.repo.moverParaLixeira(id, tx);

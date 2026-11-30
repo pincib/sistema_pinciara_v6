@@ -70,12 +70,6 @@ export class PlacaLixeiraBuscaProvider implements OnModuleInit {
         if (!Number.isFinite(numId)) return { encontrado: false };
         const placa = await this.placasRepo.buscarPorId(numId, tx, true);
         if (!placa?.deletado_em) return { encontrado: false };
-        if (placa.estado === "utilizada") {
-          return {
-            encontrado: true,
-            dependencias: [`Placa utilizada no imóvel #${String(placa.imovel_id)}`],
-          };
-        }
         await purgarRegistroDefinitivo(tx, "placas", numId);
         return { encontrado: true };
       },
