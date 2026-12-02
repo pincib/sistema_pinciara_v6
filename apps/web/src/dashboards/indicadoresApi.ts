@@ -159,3 +159,28 @@ export function obterIndicadoresAdministrativoApi(filtro: FiltroPeriodoIndicador
     `/indicadores/administrativo?${montarQuery(filtro)}`,
   );
 }
+
+export interface IndicadorProprietariosResposta {
+  total: {
+    proprietarios_total: number;
+    com_imovel: number;
+    sem_imovel: number;
+    pendentes: number;
+    sem_telefone: number;
+    sem_email: number;
+    sem_dados_bancarios: number;
+  };
+  distribuicao: Array<{ faixa: string; quantidade: number }>;
+  top: Array<{ id: number; codigo: string; nome: string; imoveis: number }>;
+  bimestral: {
+    atualizar: number;
+    contatado: number;
+    atualizado: number;
+    retirado: number;
+    invalido: number;
+  } | null;
+}
+
+export function obterIndicadoresProprietariosApi() {
+  return requisitarApi<IndicadorProprietariosResposta>("/indicadores/proprietarios");
+}

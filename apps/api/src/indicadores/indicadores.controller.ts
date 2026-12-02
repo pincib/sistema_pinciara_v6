@@ -14,6 +14,7 @@ import { IndicadorAdministrativoService } from "./indicador-administrativo.servi
 import { IndicadorComercialService } from "./indicador-comercial.service.js";
 import { IndicadorFinanceiroService } from "./indicador-financeiro.service.js";
 import { IndicadorInicioService } from "./indicador-inicio.service.js";
+import { IndicadorProprietariosService } from "./indicador-proprietarios.service.js";
 import { resolverPeriodoIndicador } from "./periodo.helper.js";
 
 @Modulo("indicadores")
@@ -26,6 +27,8 @@ export class IndicadoresController {
     @Inject(IndicadorComercialService) private readonly comercialService: IndicadorComercialService,
     @Inject(IndicadorAdministrativoService)
     private readonly administrativoService: IndicadorAdministrativoService,
+    @Inject(IndicadorProprietariosService)
+    private readonly proprietariosService: IndicadorProprietariosService,
     @Inject(ModulosRegistryService) private readonly modulos: ModulosRegistryService,
     @Inject(RELOGIO_TOKEN) private readonly relogio: Relogio,
   ) {}
@@ -86,5 +89,12 @@ export class IndicadoresController {
     }
     const periodo = resolverPeriodoIndicador(query, this.relogio.agora());
     return this.administrativoService.calcular(periodo);
+  }
+
+  @Get("proprietarios")
+  @Permite("indicador_comercial", "ler")
+  @Header("Cache-Control", "no-store")
+  async proprietarios() {
+    return this.proprietariosService.calcular();
   }
 }

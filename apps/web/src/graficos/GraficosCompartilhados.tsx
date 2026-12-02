@@ -14,6 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import type {
+  IndicadorProprietariosResposta,
   TotaisAdministrativoDto,
   TotaisComercialDto,
   TotaisFinanceiroDto,
@@ -582,5 +583,143 @@ export function GraficoCadastrosPendentes({
         </Bar>
       </BarChart>
     </GraficoCartao>
+  );
+}
+
+function GraficoBarrasSimples({
+  titulo,
+  subtitulo,
+  csv,
+  rotulo,
+  linhas,
+  carregando = false,
+}: {
+  titulo: string;
+  subtitulo: string;
+  csv: string;
+  rotulo: string;
+  linhas: Array<{ item: string; quantidade: number; cor: string }>;
+  carregando?: boolean;
+}) {
+  return (
+    <GraficoCartao
+      titulo={titulo}
+      subtitulo={subtitulo}
+      carregando={carregando}
+      dados={linhas}
+      csvNomeArquivo={csv}
+      colunasTabela={[
+        { chave: "item", titulo: rotulo },
+        { chave: "quantidade", titulo: "Quantidade", numerica: true },
+      ]}
+    >
+      <BarChart data={linhas}>
+        <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+        <XAxis dataKey="item" stroke="var(--border)" tick={ESTILO_EIXO} />
+        <YAxis allowDecimals={false} stroke="var(--border)" tick={ESTILO_EIXO} />
+        <Tooltip contentStyle={ESTILO_TOOLTIP} />
+        <Bar dataKey="quantidade" name="Proprietários" radius={[4, 4, 0, 0]}>
+          {linhas.map((entry) => (
+            <Cell key={entry.item} fill={entry.cor} />
+          ))}
+        </Bar>
+      </BarChart>
+    </GraficoCartao>
+  );
+}
+
+export function GraficoImoveisPorProprietario({
+  dados,
+  carregando,
+}: {
+  dados: IndicadorProprietariosResposta;
+  carregando?: boolean;
+}) {
+  const cores = ["var(--s1)", "var(--s2)", "var(--s3)"];
+  return (
+    <GraficoBarrasSimples
+      titulo="Imóveis por Proprietário"
+      subtitulo={`${dados.total.sem_imovel} proprietário(s) sem imóvel ativo vinculado`}
+      csv="imoveis-por-proprietario"
+      rotulo="Faixa"
+      linhas={dados.distribuicao.map((d, i) => ({
+        item: d.faixa,
+        quantidade: d.quantidade,
+        cor: cores[i] ?? "var(--s1)",
+      }))}
+      {...(carregando !== undefined ? { carregando } : {})}
+    />
+  );
+}
+
+export function GraficoAtualizacaoBimestral({
+  bimestral,
+  carregando,
+}: {
+  bimestral: NonNullable<IndicadorProprietariosResposta["bimestral"]>;
+  carregando?: boolean;
+}) {
+  return (
+    <GraficoBarrasSimples
+      titulo="Atualização Bimestral"
+      subtitulo="Proprietários por coluna no ciclo aberto de Negócios"
+      csv="atualizacao-bimestral"
+      rotulo="Coluna"
+      linhas={[
+        { item: "Atualizar", quantidade: bimestral.atualizar, cor: "var(--warn)" },
+        { item: "Contatado", quantidade: bimestral.contatado, cor: "var(--s1)" },
+        { item: "Atualizado", quantidade: bimestral.atualizado, cor: "var(--ok)" },
+        { item: "Retirado", quantidade: bimestral.retirado, cor: "var(--muted)" },
+        { item: "Inválido", quantidade: bimestral.invalido, cor: "var(--danger)" },
+      ]}
+      {...(carregando !== undefined ? { carregando } : {})}
+    />
+  );
+}
+
+export function GraficoQualidadeContato({
+  dados,
+  carregando,
+}: {
+  dados: IndicadorProprietariosResposta;
+  carregando?: boolean;
+}) {
+  return (
+    <GraficoBarrasSimples
+      titulo="Qualidade do Cadastro"
+      subtitulo={`Lacunas de contato entre ${dados.total.proprietarios_total} proprietários`}
+      csv="qualidade-cadastro-proprietarios"
+      rotulo="Lacuna"
+      linhas={[
+        { item: "Sem telefone", quantidade: dados.total.sem_telefone, cor: "var(--danger)" },
+        { item: "Sem e-mail", quantidade: dados.total.sem_email, cor: "var(--warn)" },
+        { item: "Sem PIX/conta", quantidade: dados.total.sem_dados_bancarios, cor: "var(--s5)" },
+        { item: "Pendentes", quantidade: dados.total.pendentes, cor: "var(--s3)" },
+      ]}
+      {...(carregando !== undefined ? { carregando } : {})}
+    />
+  );
+}
+
+export function GraficoTopProprietarios({
+  dados,
+  carregando,
+}: {
+  dados: IndicadorProprietariosResposta;
+  carregando?: boolean;
+}) {
+  return (
+    <GraficoBarrasSimples
+      titulo="Top 10 Proprietários"
+      subtitulo="Proprietários com mais imóveis ativos vinculados"
+      csv="top-proprietarios"
+      rotulo="Proprietário"
+      linhas={dados.top.map((p) => ({
+        item: `${p.codigo} · ${p.nome}`,
+        quantidade: p.imoveis,
+        cor: "var(--s1)",
+      }))}
+      {...(carregando !== undefined ? { carregando } : {})}
+    />
   );
 }

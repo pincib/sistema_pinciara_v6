@@ -4,6 +4,7 @@ import { IndicadorAdministrativoService } from "./indicador-administrativo.servi
 import { IndicadorComercialService } from "./indicador-comercial.service.js";
 import { IndicadorFinanceiroService } from "./indicador-financeiro.service.js";
 import { IndicadorInicioService } from "./indicador-inicio.service.js";
+import { IndicadorProprietariosService } from "./indicador-proprietarios.service.js";
 import { IndicadoresController } from "./indicadores.controller.js";
 
 @Module({
@@ -14,6 +15,7 @@ import { IndicadoresController } from "./indicadores.controller.js";
     IndicadorComercialService,
     IndicadorAdministrativoService,
     IndicadorInicioService,
+    IndicadorProprietariosService,
   ],
   exports: [
     IndicadorFinanceiroService,

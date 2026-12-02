@@ -146,6 +146,26 @@ function mockIndicadores(onCall?: (url: string) => void) {
     if (url.includes("/indicadores/comercial")) {
       return respostaJson(comMock);
     }
+    if (url.includes("/indicadores/proprietarios")) {
+      return respostaJson({
+        total: {
+          proprietarios_total: 12,
+          com_imovel: 10,
+          sem_imovel: 2,
+          pendentes: 1,
+          sem_telefone: 3,
+          sem_email: 4,
+          sem_dados_bancarios: 5,
+        },
+        distribuicao: [
+          { faixa: "1 imóvel", quantidade: 7 },
+          { faixa: "2–3 imóveis", quantidade: 2 },
+          { faixa: "4+ imóveis", quantidade: 1 },
+        ],
+        top: [{ id: 1, codigo: "PO0001", nome: "Ana Dona", imoveis: 5 }],
+        bimestral: { atualizar: 4, contatado: 3, atualizado: 2, retirado: 0, invalido: 1 },
+      });
+    }
     if (url.includes("/indicadores/administrativo")) {
       return respostaJson(admMock);
     }
@@ -249,6 +269,12 @@ describe("Dashboards e painel inicial", () => {
     expect(await screen.findByText(/Carteira de Imóveis/i)).toBeInTheDocument();
     expect(screen.getByText(/Carga Operacional Aberta/i)).toBeInTheDocument();
     expect(screen.getByText(/Cadastros Pendentes/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Proprietários" }));
+    expect(await screen.findByText(/Imóveis por Proprietário/i)).toBeInTheDocument();
+    expect(screen.getByText(/Atualização Bimestral/i)).toBeInTheDocument();
+    expect(screen.getByText(/Top 10 Proprietários/i)).toBeInTheDocument();
+    expect(screen.getByText(/Qualidade do Cadastro/i)).toBeInTheDocument();
   });
 
   it("omite cards e aba Financeiro/Operações quando fin/adm desligados e exibe Página não encontrada em URL direta desligada", async () => {

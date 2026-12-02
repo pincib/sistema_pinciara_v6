@@ -3,28 +3,34 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErroApiCliente, moduloAtivoSessao, type RespostaSessao } from "../api/cliente.js";
 import { BarraAbas, CartaoKpi, EstadoTela } from "../design/index.js";
 import {
+  GraficoAtualizacaoBimestral,
   GraficoCadastrosPendentes,
   GraficoCargaOperacional,
   GraficoCarteiraImoveis,
   GraficoComposicaoFinanceira,
   GraficoDesfechoComercial,
   GraficoFunilComercial,
+  GraficoImoveisPorProprietario,
   GraficoPrevistoAtrasado,
+  GraficoQualidadeContato,
   GraficoSlaComercial,
   GraficoTaxasFinanceiras,
+  GraficoTopProprietarios,
 } from "../graficos/index.js";
 import {
   type FiltroPeriodoIndicadores,
   type IndicadorAdministrativoResposta,
   type IndicadorComercialResposta,
   type IndicadorFinanceiroResposta,
+  type IndicadorProprietariosResposta,
   obterIndicadoresAdministrativoApi,
   obterIndicadoresComercialApi,
   obterIndicadoresFinanceiroApi,
+  obterIndicadoresProprietariosApi,
 } from "./indicadoresApi.js";
 import { PeriodoSeletor } from "./PeriodoSeletor.js";
 
-type AbaDashboard = "financeiro" | "comercial" | "administrativo";
+type AbaDashboard = "financeiro" | "comercial" | "administrativo" | "proprietarios";
 
 export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
   const ehGestor = sessao.usuario.perfil === "gestor";
@@ -45,6 +51,7 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
             },
           ]
         : []),
+      { id: "proprietarios", rotulo: "Proprietários" },
     ],
     [contratosAtivo, ehGestor, financeiroAtivo, operacoesAtivo],
   );
@@ -66,6 +73,7 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
   const [fin, setFin] = useState<IndicadorFinanceiroResposta | null>(null);
   const [com, setCom] = useState<IndicadorComercialResposta | null>(null);
   const [adm, setAdm] = useState<IndicadorAdministrativoResposta | null>(null);
+  const [prop, setProp] = useState<IndicadorProprietariosResposta | null>(null);
   const [carregando, setCarregando] = useState(podeVer);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -80,6 +88,8 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
         setFin(await obterIndicadoresFinanceiroApi(filtro));
       } else if (aba === "comercial") {
         setCom(await obterIndicadoresComercialApi(filtro));
+      } else if (aba === "proprietarios") {
+        setProp(await obterIndicadoresProprietariosApi());
       } else {
         setAdm(await obterIndicadoresAdministrativoApi(filtro));
       }
@@ -125,12 +135,14 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
         idPrefixo="tab-dash"
       />
 
-      <PeriodoSeletor
-        filtro={filtro}
-        suportaComparar={aba !== "administrativo"}
-        onAlterar={setFiltro}
-        onAtualizar={() => void carregar()}
-      />
+      {aba !== "proprietarios" ? (
+        <PeriodoSeletor
+          filtro={filtro}
+          suportaComparar={aba !== "administrativo"}
+          onAlterar={setFiltro}
+          onAtualizar={() => void carregar()}
+        />
+      ) : null}
 
       {erro ? (
         <EstadoTela estado="erro" mensagem={erro} onTentarNovamente={() => void carregar()} />
@@ -218,6 +230,36 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
                 carregando={carregando}
               />
             </div>
+          </>
+        ) : null
+      ) : aba === "proprietarios" ? (
+        carregando && !prop ? (
+          <EstadoTela estado="carregando" titulo="Carregando painel de Proprietários..." />
+        ) : prop ? (
+          <>
+            <div className="kpi-grade">
+              <CartaoKpi titulo="Proprietários" valor={String(prop.total.proprietarios_total)} />
+              <CartaoKpi titulo="Com imóvel ativo" valor={String(prop.total.com_imovel)} />
+              <CartaoKpi titulo="Sem imóvel" valor={String(prop.total.sem_imovel)} />
+              <CartaoKpi titulo="Cadastros pendentes" valor={String(prop.total.pendentes)} />
+            </div>
+
+            <div className="grade-dashboard">
+              <GraficoImoveisPorProprietario dados={prop} carregando={carregando} />
+              <GraficoQualidadeContato dados={prop} carregando={carregando} />
+            </div>
+
+            {prop.bimestral ? (
+              <GraficoAtualizacaoBimestral bimestral={prop.bimestral} carregando={carregando} />
+            ) : (
+              <EstadoTela
+                estado="vazio"
+                titulo="Nenhum ciclo de atualização bimestral aberto"
+                descricao="Abra um ciclo em Negócios para acompanhar os contatos aqui."
+              />
+            )}
+
+            <GraficoTopProprietarios dados={prop} carregando={carregando} />
           </>
         ) : null
       ) : carregando && !adm ? (
