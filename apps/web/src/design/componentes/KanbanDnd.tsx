@@ -19,6 +19,8 @@ export interface CardKanbanDnd {
   responsavel?: string;
   prazo?: string;
   rotulo?: { texto: string; tom: TomStatus };
+  /** Faixa colorida no topo do card (etiqueta estilo Trello). */
+  faixa?: { cor: string; texto: string; rotuloAcessivel: string };
   somenteLeitura?: boolean;
 }
 
@@ -97,6 +99,26 @@ function CartaoArrastavel<T extends CardKanbanDnd>({
           : undefined
       }
     >
+      {card.faixa ? (
+        <span
+          title={card.faixa.rotuloAcessivel}
+          style={{
+            alignSelf: "flex-start",
+            minWidth: 40,
+            minHeight: 8,
+            padding: card.faixa.texto ? "1px 8px" : 0,
+            borderRadius: 4,
+            background: card.faixa.cor,
+            color: "#fff",
+            fontSize: 11,
+            fontWeight: 600,
+            lineHeight: "16px",
+          }}
+        >
+          <span aria-hidden="true">{card.faixa.texto}</span>
+          <span className="sr-only">{card.faixa.rotuloAcessivel}</span>
+        </span>
+      ) : null}
       <div className="kanban-card-topo">
         {!bloqueado ? (
           <button

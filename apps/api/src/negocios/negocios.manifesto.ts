@@ -49,6 +49,12 @@ export const MANIFESTO_NEGOCIOS: ModuleManifest = {
       acao: "escrever",
     },
     {
+      metodo: "PUT",
+      caminho: "/api/v1/negocios/atualizacao/proprietarios/:id/etiqueta",
+      modulo: "negocios",
+      acao: "escrever",
+    },
+    {
       metodo: "POST",
       caminho: "/api/v1/negocios/atualizacao/proprietarios/:id/reativar-imoveis",
       modulo: "negocios",

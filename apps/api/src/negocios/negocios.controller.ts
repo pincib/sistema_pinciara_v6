@@ -20,6 +20,8 @@ import {
   AtualizarCicloBimestralSchema,
   type AtualizarModeloMensagemInput,
   AtualizarModeloMensagemSchema,
+  type DefinirEtiquetaProprietarioInput,
+  DefinirEtiquetaProprietarioSchema,
   type MoverCartaoBimestralInput,
   MoverCartaoBimestralSchema,
   type MoverPlacaInput,
@@ -93,6 +95,17 @@ export class NegociosController {
     @Req() req: RequisicaoAutenticada,
   ) {
     return this.atualizacao.moverCartao(id, corpo, atorDe(req));
+  }
+
+  @Put("atualizacao/proprietarios/:id/etiqueta")
+  @Permite("negocios", "escrever")
+  async definirEtiqueta(
+    @Param("id", ParseIntPipe) proprietarioPessoaId: number,
+    @Body(new ZodValidationPipe(DefinirEtiquetaProprietarioSchema))
+    corpo: DefinirEtiquetaProprietarioInput,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    return this.atualizacao.definirEtiquetaProprietario(proprietarioPessoaId, corpo, atorDe(req));
   }
 
   @Post("atualizacao/proprietarios/:id/reativar-imoveis")

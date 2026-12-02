@@ -30,6 +30,25 @@ export const MoverCartaoBimestralSchema = z.object({
 
 export type MoverCartaoBimestralInput = z.infer<typeof MoverCartaoBimestralSchema>;
 
+export const CORES_ETIQUETA_NEGOCIO = [
+  "verde",
+  "amarelo",
+  "laranja",
+  "vermelho",
+  "roxo",
+  "azul",
+] as const;
+
+export type CorEtiquetaNegocio = (typeof CORES_ETIQUETA_NEGOCIO)[number];
+
+// cor null remove a etiqueta.
+export const DefinirEtiquetaProprietarioSchema = z.object({
+  cor: z.enum(CORES_ETIQUETA_NEGOCIO).nullable(),
+  texto: z.string().trim().max(20).default(""),
+});
+
+export type DefinirEtiquetaProprietarioInput = z.infer<typeof DefinirEtiquetaProprietarioSchema>;
+
 export const ReativarImovelProprietarioSchema = z.object({
   imovel_id: z.coerce.number().int().positive(),
 });

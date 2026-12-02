@@ -212,6 +212,28 @@ describe("9.1 — Atualização bimestral de proprietários (ciclos, quadro, ret
       );
       expect(cartaoA).toBeDefined();
       expect(cartaoB).toBeDefined();
+      expect(cartaoA.etiqueta).toBeNull();
+
+      // Etiqueta visual por proprietário: grava, aparece no quadro, valida e remove
+      const urlEtiqueta = `/api/v1/negocios/atualizacao/proprietarios/${propA.body.id}/etiqueta`;
+      const etq = await ag
+        .put(urlEtiqueta)
+        .set("X-CSRF-Token", csrf)
+        .send({ cor: "vermelho", texto: "Ligar" });
+      expect(etq.status).toBe(200);
+      const qEtq = await ag.get("/api/v1/negocios/atualizacao/quadro");
+      expect(
+        qEtq.body.colunas.atualizar.find(
+          (c: { proprietario_pessoa_id: number }) => c.proprietario_pessoa_id === propA.body.id,
+        ).etiqueta,
+      ).toEqual({ cor: "vermelho", texto: "Ligar" });
+      const etqInvalida = await ag
+        .put(urlEtiqueta)
+        .set("X-CSRF-Token", csrf)
+        .send({ cor: "rosa", texto: "x" });
+      expect(etqInvalida.status).toBe(400);
+      const etqRemovida = await ag.put(urlEtiqueta).set("X-CSRF-Token", csrf).send({ cor: null });
+      expect(etqRemovida.body.etiqueta).toBeNull();
 
       // Mover A -> contatado -> conflito 409 com versão antiga
       const movACont = await ag

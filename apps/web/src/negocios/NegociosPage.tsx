@@ -1,9 +1,11 @@
 import {
+  CORES_ETIQUETA_NEGOCIO,
   type ColunaAtualizacaoBimestral,
+  type CorEtiquetaNegocio,
   formatarPontosBase,
   formatarTelefoneBr,
 } from "@pinciara/shared";
-import { RefreshCw, UserCheck } from "lucide-react";
+import { RefreshCw, Tag, UserCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ErroApiCliente, type RespostaSessao, temPermissaoSessao } from "../api/cliente.js";
@@ -26,6 +28,7 @@ import {
   abrirCicloBimestralApi,
   atualizarDuracaoCicloApi,
   type CartaoBimestralDto,
+  definirEtiquetaProprietarioApi,
   type ModeloMensagemDto,
   moverCartaoBimestralApi,
   obterModeloAtualizacaoApi,
@@ -41,6 +44,16 @@ const COLUNAS_META: Array<{ chave: ColunaAtualizacaoBimestral; titulo: string }>
   { chave: "retirado", titulo: "Retirado" },
   { chave: "invalido", titulo: "Inválido" },
 ];
+
+// Paleta no estilo Trello; contraste com texto branco >= 4.5:1.
+const CORES_ETIQUETA: Record<CorEtiquetaNegocio, { hex: string; nome: string }> = {
+  verde: { hex: "#1f7a3a", nome: "Verde" },
+  amarelo: { hex: "#8a6a00", nome: "Amarelo" },
+  laranja: { hex: "#b04a00", nome: "Laranja" },
+  vermelho: { hex: "#b3261e", nome: "Vermelho" },
+  roxo: { hex: "#6b3fa0", nome: "Roxo" },
+  azul: { hex: "#1d5fa8", nome: "Azul" },
+};
 
 type FiltroSituacao = "todos" | "com_telefone" | "sem_telefone" | "com_inativos" | "pendentes";
 
@@ -71,6 +84,10 @@ export function NegociosPage({ sessao }: { sessao: RespostaSessao }) {
     null,
   );
   const [confirmarNovoCiclo, setConfirmarNovoCiclo] = useState(false);
+  const [cartaoEtiqueta, setCartaoEtiqueta] = useState<CartaoBimestralDto | null>(null);
+  const [corEtiqueta, setCorEtiqueta] = useState<CorEtiquetaNegocio>("vermelho");
+  const [textoEtiqueta, setTextoEtiqueta] = useState("");
+  const [salvandoEtiqueta, setSalvandoEtiqueta] = useState(false);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -128,6 +145,33 @@ export function NegociosPage({ sessao }: { sessao: RespostaSessao }) {
         setAvisoConflito(msg);
         notificar("erro", msg);
       }
+    }
+  }
+
+  function abrirEtiqueta(cartao: CartaoBimestralDto) {
+    setCorEtiqueta(cartao.etiqueta?.cor ?? "vermelho");
+    setTextoEtiqueta(cartao.etiqueta?.texto ?? "");
+    setCartaoEtiqueta(cartao);
+  }
+
+  async function salvarEtiqueta(cor: CorEtiquetaNegocio | null) {
+    if (!cartaoEtiqueta) return;
+    setSalvandoEtiqueta(true);
+    try {
+      await definirEtiquetaProprietarioApi(cartaoEtiqueta.proprietario_pessoa_id, {
+        cor,
+        texto: textoEtiqueta,
+      });
+      notificar("sucesso", cor ? "Etiqueta salva." : "Etiqueta removida.");
+      setCartaoEtiqueta(null);
+      await carregar();
+    } catch (causa) {
+      notificar(
+        "erro",
+        causa instanceof ErroApiCliente ? causa.message : "Erro ao salvar etiqueta.",
+      );
+    } finally {
+      setSalvandoEtiqueta(false);
     }
   }
 
@@ -244,6 +288,17 @@ export function NegociosPage({ sessao }: { sessao: RespostaSessao }) {
       cards: lista.map((c) => ({
         id: c.id,
         titulo: c.proprietario_nome,
+        ...(c.etiqueta
+          ? {
+              faixa: {
+                cor: CORES_ETIQUETA[c.etiqueta.cor].hex,
+                texto: c.etiqueta.texto,
+                rotuloAcessivel: `Etiqueta ${CORES_ETIQUETA[c.etiqueta.cor].nome}${
+                  c.etiqueta.texto ? `: ${c.etiqueta.texto}` : ""
+                }`,
+              },
+            }
+          : {}),
         subtitulo: `${c.proprietario_codigo} | ${c.total_imoveis_ativos} ativo(s)${
           c.imoveis_inativos.length > 0 ? ` | ${c.imoveis_inativos.length} inativo(s)` : ""
         }`,
@@ -460,6 +515,17 @@ export function NegociosPage({ sessao }: { sessao: RespostaSessao }) {
                   >
                     Página
                   </Link>
+                  {podeEscrever ? (
+                    <Botao
+                      tamanho="sm"
+                      variante="fantasma"
+                      icone={<Tag size={13} aria-hidden="true" />}
+                      aria-label={`Etiqueta de ${card.cartao.proprietario_nome}`}
+                      onClick={() => abrirEtiqueta(card.cartao)}
+                    >
+                      Etiqueta
+                    </Botao>
+                  ) : null}
                 </>
               )}
             />
@@ -490,6 +556,64 @@ export function NegociosPage({ sessao }: { sessao: RespostaSessao }) {
             aoAtualizar={carregar}
           />
         ) : null}
+      </Drawer>
+
+      <Drawer
+        aberto={cartaoEtiqueta !== null}
+        titulo={cartaoEtiqueta ? `Etiqueta: ${cartaoEtiqueta.proprietario_nome}` : "Etiqueta"}
+        onFechar={() => setCartaoEtiqueta(null)}
+        rodape={
+          <>
+            {cartaoEtiqueta?.etiqueta ? (
+              <Botao
+                variante="fantasma"
+                disabled={salvandoEtiqueta}
+                onClick={() => void salvarEtiqueta(null)}
+              >
+                Remover
+              </Botao>
+            ) : null}
+            <Botao disabled={salvandoEtiqueta} onClick={() => void salvarEtiqueta(corEtiqueta)}>
+              Salvar
+            </Botao>
+          </>
+        }
+      >
+        <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend className="texto-apoio">Cor</legend>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+            {CORES_ETIQUETA_NEGOCIO.map((cor) => (
+              <button
+                key={cor}
+                type="button"
+                aria-pressed={corEtiqueta === cor}
+                aria-label={CORES_ETIQUETA[cor].nome}
+                title={CORES_ETIQUETA[cor].nome}
+                onClick={() => setCorEtiqueta(cor)}
+                style={{
+                  width: 44,
+                  height: 32,
+                  borderRadius: 6,
+                  background: CORES_ETIQUETA[cor].hex,
+                  border: "none",
+                  outline: corEtiqueta === cor ? "3px solid var(--cor-texto, #111)" : "none",
+                  outlineOffset: 2,
+                  cursor: "pointer",
+                }}
+              />
+            ))}
+          </div>
+        </fieldset>
+        <label style={{ display: "grid", gap: 4, marginTop: 16 }}>
+          <span className="texto-apoio">Texto (opcional)</span>
+          <input
+            className="campo-input"
+            maxLength={20}
+            value={textoEtiqueta}
+            placeholder="Ex.: Ligar"
+            onChange={(e) => setTextoEtiqueta(e.target.value)}
+          />
+        </label>
       </Drawer>
 
       <ConfirmacaoDialog

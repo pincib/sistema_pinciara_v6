@@ -1,6 +1,7 @@
 import type {
   CategoriaAnexo,
   ColunaAtualizacaoBimestral,
+  CorEtiquetaNegocio,
   EntidadeAnexo,
   EntidadeImportacao,
   EstadoPlaca,
@@ -1148,6 +1149,13 @@ export interface NegociosCartoesTabela {
   atualizado_em: Generated<Date>;
 }
 
+export interface NegociosEtiquetasTabela {
+  proprietario_pessoa_id: number;
+  cor: CorEtiquetaNegocio;
+  texto: Generated<string>;
+  atualizado_em: Generated<Date>;
+}
+
 export interface NegociosContatosTabela {
   id: Generated<number>;
   cartao_id: number;
@@ -1274,6 +1282,7 @@ export interface BancoDados {
   negocios_ciclos: NegociosCiclosTabela;
   negocios_cartoes: NegociosCartoesTabela;
   negocios_contatos: NegociosContatosTabela;
+  negocios_etiquetas: NegociosEtiquetasTabela;
   jobs_execucoes: JobsExecucoesTabela;
   avisos: AvisosTabela;
   preferencias_avisos: PreferenciasAvisosTabela;

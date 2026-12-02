@@ -4,6 +4,7 @@ import {
   type AtualizarCicloBimestralInput,
   COLUNAS_ATUALIZACAO_BIMESTRAL,
   type ColunaAtualizacaoBimestral,
+  type DefinirEtiquetaProprietarioInput,
   DominioErro,
   dataHojeSaoPaulo,
   diferencaDias,
@@ -225,7 +226,10 @@ export class AtualizacaoBimestralService {
     const cartoes = await db
       .selectFrom("negocios_cartoes as c")
       .innerJoin("pessoas as p", "p.id", "c.proprietario_pessoa_id")
+      .leftJoin("negocios_etiquetas as e", "e.proprietario_pessoa_id", "c.proprietario_pessoa_id")
       .select([
+        "e.cor as etiqueta_cor",
+        "e.texto as etiqueta_texto",
         "c.id",
         "c.ciclo_id",
         "c.proprietario_pessoa_id",
@@ -300,6 +304,7 @@ export class AtualizacaoBimestralService {
         proprietario_codigo: c.proprietario_codigo,
         proprietario_nome: c.proprietario_nome,
         proprietario_telefone: c.proprietario_telefone,
+        etiqueta: c.etiqueta_cor ? { cor: c.etiqueta_cor, texto: c.etiqueta_texto ?? "" } : null,
         coluna: c.coluna,
         ultimo_contato_em: c.ultimo_contato_em ? c.ultimo_contato_em.toISOString() : null,
         ultimo_atualizado_em: c.ultimo_atualizado_em ? c.ultimo_atualizado_em.toISOString() : null,
@@ -590,6 +595,61 @@ export class AtualizacaoBimestralService {
         versao: atualizado.versao,
         imoveis_inativados: imoveisInativados,
       };
+    });
+  }
+
+  async definirEtiquetaProprietario(
+    proprietarioPessoaId: number,
+    input: DefinirEtiquetaProprietarioInput,
+    ator: AtorAuditoria = {},
+  ) {
+    const db = this.exigirBanco();
+    return db.transaction().execute(async (tx) => {
+      const pessoa = await tx
+        .selectFrom("pessoas")
+        .select("id")
+        .where("id", "=", proprietarioPessoaId)
+        .where("deletado_em", "is", null)
+        .executeTakeFirst();
+      if (!pessoa) {
+        throw new DominioErro("NAO_ENCONTRADO", "Proprietário não encontrado");
+      }
+
+      const antes = await tx
+        .selectFrom("negocios_etiquetas")
+        .select(["cor", "texto"])
+        .where("proprietario_pessoa_id", "=", proprietarioPessoaId)
+        .executeTakeFirst();
+
+      const depois = input.cor ? { cor: input.cor, texto: input.texto } : null;
+      if (depois) {
+        await tx
+          .insertInto("negocios_etiquetas")
+          .values({ proprietario_pessoa_id: proprietarioPessoaId, ...depois })
+          .onConflict((oc) =>
+            oc
+              .column("proprietario_pessoa_id")
+              .doUpdateSet({ ...depois, atualizado_em: this.relogio.agora() }),
+          )
+          .execute();
+      } else {
+        await tx
+          .deleteFrom("negocios_etiquetas")
+          .where("proprietario_pessoa_id", "=", proprietarioPessoaId)
+          .execute();
+      }
+
+      await this.auditoria.registrar(tx, {
+        usuarioId: ator.usuarioId ?? null,
+        ip: ator.ip ?? null,
+        acao: "alterar",
+        entidade: "negocios_etiquetas",
+        entidadeId: String(proprietarioPessoaId),
+        antes: antes ?? null,
+        depois,
+      });
+
+      return { proprietario_pessoa_id: proprietarioPessoaId, etiqueta: depois };
     });
   }
 

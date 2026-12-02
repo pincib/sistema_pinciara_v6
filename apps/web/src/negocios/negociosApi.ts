@@ -1,4 +1,4 @@
-import type { ColunaAtualizacaoBimestral } from "@pinciara/shared";
+import type { ColunaAtualizacaoBimestral, CorEtiquetaNegocio } from "@pinciara/shared";
 import { requisitarApi } from "../api/cliente.js";
 import type { ModeloMensagemDto } from "../comercial/comercialApi.js";
 
@@ -31,6 +31,7 @@ export interface CartaoBimestralDto {
   proprietario_codigo: string;
   proprietario_nome: string;
   proprietario_telefone: string | null;
+  etiqueta?: EtiquetaProprietarioDto | null;
   coluna: ColunaAtualizacaoBimestral;
   ultimo_contato_em: string | null;
   ultimo_atualizado_em: string | null;
@@ -86,6 +87,25 @@ export function atualizarDuracaoCicloApi(duracao_dias: number) {
   return requisitarApi<CicloBimestralDto>("/negocios/atualizacao/ciclo", {
     metodo: "PATCH",
     corpo: { duracao_dias },
+  });
+}
+
+export interface EtiquetaProprietarioDto {
+  cor: CorEtiquetaNegocio;
+  texto: string;
+}
+
+/** cor null remove a etiqueta. */
+export function definirEtiquetaProprietarioApi(
+  proprietarioPessoaId: number,
+  dados: { cor: CorEtiquetaNegocio | null; texto?: string },
+) {
+  return requisitarApi<{
+    proprietario_pessoa_id: number;
+    etiqueta: EtiquetaProprietarioDto | null;
+  }>(`/negocios/atualizacao/proprietarios/${proprietarioPessoaId}/etiqueta`, {
+    metodo: "PUT",
+    corpo: dados,
   });
 }
 
