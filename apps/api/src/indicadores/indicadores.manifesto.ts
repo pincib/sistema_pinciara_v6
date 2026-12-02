@@ -24,5 +24,11 @@ export const MANIFESTO_INDICADORES: ModuleManifest = {
       modulo: "indicador_comercial",
       acao: "ler",
     },
+    {
+      metodo: "GET",
+      caminho: "/api/v1/indicadores/proprietarios",
+      modulo: "indicador_comercial",
+      acao: "ler",
+    },
   ],
 };
