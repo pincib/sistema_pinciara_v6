@@ -290,6 +290,8 @@ export class AtualizacaoBimestralService {
     };
 
     for (const c of cartoes) {
+      // Coluna criada por migração mais nova que este código (janela de deploy): ignora o cartão.
+      if (!Object.hasOwn(colunas, c.coluna)) continue;
       const infoIm = mapaImoveis.get(c.proprietario_pessoa_id) ?? { ativos: [], inativos: [] };
       const item = {
         id: c.id,
@@ -310,7 +312,7 @@ export class AtualizacaoBimestralService {
       contadores[c.coluna] += 1;
     }
 
-    const total = cartoes.length;
+    const total = Object.values(contadores).reduce((a, b) => a + b, 0);
     const concluidos = contadores.atualizado;
     const percentualPb =
       total > 0
