@@ -71,7 +71,16 @@ export function validarCpfCnpjPorTipo(tipo: "PF" | "PJ", valor: string): string 
 }
 
 /**
- * Normaliza telefone brasileiro para o padrão DDI 55 + DDD (11..99) + 8 ou 9 dígitos.
+ * Lista oficial de DDDs válidos no plano de numeração da ANATEL.
+ */
+const DDDS_BR_VALIDOS = new Set([
+  11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 24, 27, 28, 31, 32, 33, 34, 35, 37, 38, 41, 42, 43,
+  44, 45, 46, 47, 48, 49, 51, 53, 54, 55, 61, 62, 63, 64, 65, 66, 67, 68, 69, 71, 73, 74, 75, 77,
+  79, 81, 82, 83, 84, 85, 86, 87, 88, 89, 91, 92, 93, 94, 95, 96, 97, 98, 99,
+]);
+
+/**
+ * Normaliza telefone brasileiro para o padrão DDI 55 + DDD (ANATEL) + 8 (fixo) ou 9 (celular) dígitos.
  */
 export function normalizarTelefoneBr(valor: string): string {
   let digitos = somenteDigitos(valor);
@@ -84,10 +93,61 @@ export function normalizarTelefoneBr(valor: string): string {
     });
   }
   const ddd = Number.parseInt(digitos.slice(2, 4), 10);
-  if (ddd < 11 || ddd > 99) {
+  if (!DDDS_BR_VALIDOS.has(ddd)) {
     throw new DominioErro("VALIDACAO", "DDD inválido", {
       campos: { telefone: "DDD inválido" },
     });
   }
+  const numeroLocal = digitos.slice(4);
+  if (todosDigitosIguais(numeroLocal)) {
+    throw new DominioErro("VALIDACAO", "Telefone inválido (sequência repetida)", {
+      campos: { telefone: "Telefone inválido" },
+    });
+  }
+  if (numeroLocal.length === 9) {
+    if (!/^9[1-9]\d{7}$/.test(numeroLocal)) {
+      if (ddd === 55 && DDDS_BR_VALIDOS.has(Number.parseInt(numeroLocal.slice(0, 2), 10))) {
+        throw new DominioErro(
+          "VALIDACAO",
+          "Telefone incompleto: DDI 55 informado no lugar do DDD (verifique os dígitos finais)",
+          {
+            campos: { telefone: "DDI 55 informado no lugar do DDD" },
+          },
+        );
+      }
+      throw new DominioErro("VALIDACAO", "Celular inválido (9 dígitos deve iniciar com 9)", {
+        campos: { telefone: "Celular inválido (deve iniciar com 9)" },
+      });
+    }
+  } else if (!/^[2-5]\d{7}$/.test(numeroLocal)) {
+    const msg =
+      numeroLocal[0] === "9"
+        ? "Celular incompleto (adicione o 9º dígito)"
+        : "Telefone fixo inválido (8 dígitos deve iniciar com 2 a 5)";
+    throw new DominioErro("VALIDACAO", msg, {
+      campos: { telefone: msg },
+    });
+  }
   return digitos;
+}
+
+/**
+ * Formata telefone brasileiro normalizado (55 + DDD + 8/9 dígitos) para exibição legível.
+ */
+export function formatarTelefoneBr(valor: string | null | undefined): string {
+  if (!valor) {
+    return "";
+  }
+  const digitos = somenteDigitos(valor);
+  const local =
+    digitos.startsWith("55") && (digitos.length === 12 || digitos.length === 13)
+      ? digitos.slice(2)
+      : digitos;
+  if (local.length === 11) {
+    return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;
+  }
+  if (local.length === 10) {
+    return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
+  }
+  return valor;
 }

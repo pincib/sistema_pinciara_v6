@@ -1,4 +1,8 @@
-import { type ColunaAtualizacaoBimestral, formatarPontosBase } from "@pinciara/shared";
+import {
+  type ColunaAtualizacaoBimestral,
+  formatarPontosBase,
+  formatarTelefoneBr,
+} from "@pinciara/shared";
 import { RefreshCw, UserCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -35,6 +39,7 @@ const COLUNAS_META: Array<{ chave: ColunaAtualizacaoBimestral; titulo: string }>
   { chave: "contatado", titulo: "Contatado" },
   { chave: "atualizado", titulo: "Atualizado" },
   { chave: "retirado", titulo: "Retirado" },
+  { chave: "invalido", titulo: "Inválido" },
 ];
 
 type FiltroSituacao = "todos" | "com_telefone" | "sem_telefone" | "com_inativos" | "pendentes";
@@ -135,6 +140,7 @@ export function NegociosPage({ sessao }: { sessao: RespostaSessao }) {
       ...quadro.colunas.contatado,
       ...quadro.colunas.atualizado,
       ...quadro.colunas.retirado,
+      ...(quadro.colunas.invalido ?? []),
     ];
     const cartao = todos.find((c) => String(c.id) === String(cardId));
     if (!cartao || cartao.coluna === paraColuna) {
@@ -196,6 +202,7 @@ export function NegociosPage({ sessao }: { sessao: RespostaSessao }) {
     ...quadro.colunas.contatado,
     ...quadro.colunas.atualizado,
     ...quadro.colunas.retirado,
+    ...(quadro.colunas.invalido ?? []),
   ];
   const proprietarioDrawer =
     proprietarioSelecionadoId !== null
@@ -230,10 +237,10 @@ export function NegociosPage({ sessao }: { sessao: RespostaSessao }) {
   const colunasDnd: ColunaKanbanDnd<CardBimestralDnd>[] = COLUNAS_META.filter(
     (col) => !filtroColuna || col.chave === filtroColuna,
   ).map((col) => {
-    const lista = filtrarCartoes(quadro.colunas[col.chave]);
+    const lista = filtrarCartoes(quadro.colunas[col.chave] ?? []);
     return {
       chave: col.chave,
-      titulo: `${col.titulo} (${quadro.contadores[col.chave]})`,
+      titulo: `${col.titulo} (${quadro.contadores[col.chave] ?? 0})`,
       cards: lista.map((c) => ({
         id: c.id,
         titulo: c.proprietario_nome,
@@ -241,10 +248,12 @@ export function NegociosPage({ sessao }: { sessao: RespostaSessao }) {
           c.imoveis_inativos.length > 0 ? ` | ${c.imoveis_inativos.length} inativo(s)` : ""
         }`,
         rotulo: !c.proprietario_telefone
-          ? { texto: "Sem telefone", tom: "aviso" as const }
+          ? c.coluna === "invalido"
+            ? { texto: "Telefone inválido", tom: "erro" as const }
+            : { texto: "Sem telefone", tom: "aviso" as const }
           : c.imoveis_inativos.length > 0
             ? { texto: `${c.imoveis_inativos.length} inativo(s)`, tom: "info" as const }
-            : { texto: c.proprietario_telefone, tom: "neutro" as const },
+            : { texto: formatarTelefoneBr(c.proprietario_telefone), tom: "neutro" as const },
         somenteLeitura: !podeEscrever,
         cartao: c,
       })),
@@ -458,7 +467,7 @@ export function NegociosPage({ sessao }: { sessao: RespostaSessao }) {
             <EstadoTela
               estado="vazio"
               titulo="Sem ciclo bimestral ativo"
-              descricao="Quando um ciclo estiver aberto, os proprietários aparecerão nas 4 colunas."
+              descricao="Quando um ciclo estiver aberto, os proprietários aparecerão nas 5 colunas."
             />
           )}
         </div>

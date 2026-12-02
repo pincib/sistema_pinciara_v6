@@ -5,6 +5,7 @@ export const COLUNAS_ATUALIZACAO_BIMESTRAL = [
   "contatado",
   "atualizado",
   "retirado",
+  "invalido",
 ] as const;
 
 export type ColunaAtualizacaoBimestral = (typeof COLUNAS_ATUALIZACAO_BIMESTRAL)[number];

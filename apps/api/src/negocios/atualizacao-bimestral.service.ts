@@ -114,7 +114,7 @@ export class AtualizacaoBimestralService {
       .innerJoin("pessoa_papeis as pp", "pp.pessoa_id", "p.id")
       .innerJoin("imovel_proprietarios as ip", "ip.pessoa_id", "p.id")
       .innerJoin("imoveis as im", "im.id", "ip.imovel_id")
-      .select("p.id")
+      .select(["p.id", "p.telefone"])
       .where("pp.papel", "=", "proprietario")
       .where("p.pendente", "=", false)
       .where("p.deletado_em", "is", null)
@@ -129,6 +129,9 @@ export class AtualizacaoBimestralService {
     let cartoesCriados = 0;
     if (proprietariosElegiveis.length > 0) {
       const propIds = proprietariosElegiveis.map((p) => p.id);
+      const mapaTelefone = new Map<number, string | null>(
+        proprietariosElegiveis.map((p) => [p.id, p.telefone]),
+      );
       const historicoRecente = await tx
         .selectFrom("negocios_cartoes")
         .select(["proprietario_pessoa_id", "ultimo_contato_em", "ultimo_atualizado_em"])
@@ -154,10 +157,11 @@ export class AtualizacaoBimestralService {
         .values(
           propIds.map((pid) => {
             const anterior = mapaDatas.get(pid);
+            const temTelefone = Boolean(mapaTelefone.get(pid)?.trim());
             return {
               ciclo_id: novoCiclo.id,
               proprietario_pessoa_id: pid,
-              coluna: "atualizar" as const,
+              coluna: (temTelefone ? "atualizar" : "invalido") as ColunaAtualizacaoBimestral,
               ultimo_contato_em: anterior?.ultimoContato ?? null,
               ultimo_atualizado_em: anterior?.ultimoAtualizado ?? null,
               criado_em: agora,
@@ -209,8 +213,8 @@ export class AtualizacaoBimestralService {
 
     const vazio = () => ({
       ciclo: null,
-      colunas: { atualizar: [], contatado: [], atualizado: [], retirado: [] },
-      contadores: { atualizar: 0, contatado: 0, atualizado: 0, retirado: 0 },
+      colunas: { atualizar: [], contatado: [], atualizado: [], retirado: [], invalido: [] },
+      contadores: { atualizar: 0, contatado: 0, atualizado: 0, retirado: 0, invalido: 0 },
       progresso: { concluidos: 0, total: 0, percentual_pb: 0 },
     });
 
@@ -234,6 +238,7 @@ export class AtualizacaoBimestralService {
         "p.telefone as proprietario_telefone",
       ])
       .where("c.ciclo_id", "=", cicloAberto.id)
+      .where("p.deletado_em", "is", null)
       .orderBy("p.nome", "asc")
       .execute();
 
@@ -274,12 +279,14 @@ export class AtualizacaoBimestralService {
       contatado: [],
       atualizado: [],
       retirado: [],
+      invalido: [],
     };
     const contadores: Record<ColunaAtualizacaoBimestral, number> = {
       atualizar: 0,
       contatado: 0,
       atualizado: 0,
       retirado: 0,
+      invalido: 0,
     };
 
     for (const c of cartoes) {

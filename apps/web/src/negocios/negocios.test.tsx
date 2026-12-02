@@ -91,8 +91,9 @@ const quadroMockBase = {
       },
     ],
     retirado: [],
+    invalido: [],
   },
-  contadores: { atualizar: 1, contatado: 1, atualizado: 1, retirado: 0 },
+  contadores: { atualizar: 1, contatado: 1, atualizado: 1, retirado: 0, invalido: 0 },
   progresso: { concluidos: 1, total: 3, percentual_pb: 3333 },
 };
 
@@ -218,6 +219,7 @@ describe("Negócios: atualização bimestral e quadro de placas", () => {
     expect(await screen.findByText(/1 de 3 atualizados \(33,33%\)/i)).toBeInTheDocument();
     expect(screen.getByText("Carlos Silva")).toBeInTheDocument();
     expect(screen.getByText("Ana Souza")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /Coluna Inválido \(0\)/i })).toBeInTheDocument();
 
     const cargasAntes = quadrosBuscados;
     fireEvent.change(screen.getByLabelText(/Mover cartão Carlos Silva/i), {

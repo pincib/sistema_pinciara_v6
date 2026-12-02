@@ -1,3 +1,4 @@
+import { formatarTelefoneBr } from "@pinciara/shared";
 import { ArrowLeft, Copy, ExternalLink, MessageSquare } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -174,8 +175,11 @@ export function ProprietarioNegociosPainel({
           <strong>Proprietário:</strong> {cartao.proprietario_nome} ({cartao.proprietario_codigo})
         </div>
         <div>
-          <strong>Telefone:</strong> {cartao.proprietario_telefone ?? "Não cadastrado"} |{" "}
-          <strong>Coluna atual:</strong> {cartao.coluna} | <strong>Imóveis ativos:</strong>{" "}
+          <strong>Telefone:</strong>{" "}
+          {cartao.proprietario_telefone
+            ? formatarTelefoneBr(cartao.proprietario_telefone)
+            : "Não cadastrado"}{" "}
+          | <strong>Coluna atual:</strong> {cartao.coluna} | <strong>Imóveis ativos:</strong>{" "}
           {cartao.total_imoveis_ativos}
         </div>
         <div>
@@ -265,7 +269,10 @@ export function ProprietarioNegociosPainel({
       >
         <h2 style={{ margin: 0, fontSize: 14 }}>Mensagem pronta e link WhatsApp</h2>
         <div style={{ fontSize: 13 }}>
-          <strong>Enviar para:</strong> {cartao.proprietario_telefone ?? "Telefone não cadastrado"}
+          <strong>Enviar para:</strong>{" "}
+          {cartao.proprietario_telefone
+            ? formatarTelefoneBr(cartao.proprietario_telefone)
+            : "Telefone não cadastrado"}
         </div>
         <CampoForm
           rotulo="1ª mensagem (sem link) — enviada pelo botão abaixo"
@@ -388,6 +395,7 @@ export function ProprietarioNegociosPage({ sessao }: { sessao: RespostaSessao })
         ...q.colunas.contatado,
         ...q.colunas.atualizado,
         ...q.colunas.retirado,
+        ...(q.colunas.invalido ?? []),
       ];
       const encontrado = todos.find((c) => c.proprietario_pessoa_id === propId) ?? null;
       if (!encontrado) {
