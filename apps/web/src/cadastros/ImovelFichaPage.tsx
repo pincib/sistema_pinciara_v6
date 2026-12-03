@@ -19,12 +19,12 @@ import {
   useToast,
 } from "../design/index.js";
 import { NotasVinculadasSecao } from "../produtividade/NotasVinculadasSecao.js";
+import { AnexosImovelAba } from "./AnexosImovelAba.js";
 import {
   apagarImovelApi,
   buscarImovelApi,
   concluirImovelApi,
   type ImovelDto,
-  listarAnexosEntidadeApi,
   listarHistoricoCodigoImovelApi,
   listarPlacasImovelApi,
   listarRelacionadosImovelApi,
@@ -115,7 +115,12 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
       setDadosAba([]);
       return;
     }
-    if (aba === "proprietarios" || aba === "timeline" || aba === "oportunidades") {
+    if (
+      aba === "proprietarios" ||
+      aba === "timeline" ||
+      aba === "anexos" ||
+      aba === "oportunidades"
+    ) {
       return;
     }
 
@@ -124,11 +129,6 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
     const carregarRelacionado = async () => {
       if (aba === "placas") {
         return (await listarPlacasImovelApi(imovel.id)) as unknown as Array<
-          Record<string, unknown>
-        >;
-      }
-      if (aba === "anexos") {
-        return (await listarAnexosEntidadeApi("imovel", imovel.id)) as unknown as Array<
           Record<string, unknown>
         >;
       }
@@ -300,6 +300,8 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
             </p>
           )}
         </div>
+      ) : aba === "anexos" ? (
+        <AnexosImovelAba imovelId={imovel.id} podeEscrever={podeEscrever} />
       ) : aba === "oportunidades" ? (
         <OportunidadesImovelAba
           imovelId={imovel.id}
@@ -319,7 +321,7 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
             {
               chave: "codigo",
               titulo: "Identificação",
-              renderizar: (r) => String(r.codigo ?? r.nome_arquivo ?? r.id ?? "-"),
+              renderizar: (r) => String(r.codigo ?? r.id ?? "-"),
             },
             {
               chave: "status",

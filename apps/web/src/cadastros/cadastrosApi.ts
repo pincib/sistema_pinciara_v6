@@ -284,11 +284,49 @@ export async function listarRelacionadosImovelApi(
 export async function listarAnexosEntidadeApi(
   entidadeTipo: string,
   entidadeId: number,
-): Promise<Array<{ id: number; nome_arquivo: string; categoria: string; status: string }>> {
-  const r = await requisitarApi<{
-    dados: Array<{ id: number; nome_arquivo: string; categoria: string; status: string }>;
-  }>(`/anexos?entidade_tipo=${encodeURIComponent(entidadeTipo)}&entidade_id=${entidadeId}`);
+): Promise<AnexoResumo[]> {
+  const r = await requisitarApi<{ dados: AnexoResumo[] }>(
+    `/anexos?entidade_tipo=${encodeURIComponent(entidadeTipo)}&entidade_id=${entidadeId}`,
+  );
   return r.dados ?? [];
+}
+
+export interface AnexoResumo {
+  id: number;
+  nome_original: string;
+  categoria: string;
+  status: string;
+}
+
+/** Sessão na API → bytes direto para o Google Drive (sem passar pelo limite da Vercel) → confirmação. */
+export async function enviarAnexoApi(
+  entidadeTipo: string,
+  entidadeId: number,
+  arquivo: File,
+): Promise<AnexoResumo> {
+  const { anexo, uploadUrl } = await requisitarApi<{ anexo: AnexoResumo; uploadUrl: string }>(
+    "/anexos/sessoes",
+    {
+      metodo: "POST",
+      corpo: {
+        entidade_tipo: entidadeTipo,
+        entidade_id: entidadeId,
+        categoria: arquivo.type.startsWith("image/") ? "foto" : "documento",
+        nome_original: arquivo.name,
+        mime_declarado: arquivo.type || "application/octet-stream",
+        tamanho_bytes: arquivo.size,
+      },
+    },
+  );
+  const envio = await fetch(uploadUrl, { method: "PUT", body: arquivo });
+  if (!envio.ok) {
+    throw new Error(`Falha ao enviar ${arquivo.name} para o Google Drive`);
+  }
+  return requisitarApi(`/anexos/${anexo.id}/confirmar`, { metodo: "POST" });
+}
+
+export async function baixarAnexoApi(anexo: AnexoResumo): Promise<void> {
+  await baixarArquivoApi(`/anexos/${anexo.id}/download`, anexo.nome_original);
 }
 
 export async function listarPessoasApi(filtros: {
