@@ -19,6 +19,11 @@ export const TIPOS_IMOVEL = [
 
 export type TipoImovel = (typeof TIPOS_IMOVEL)[number];
 
+// Oportunidade imóvel → leads vale para qualquer tipo, desde que o cadastro esteja completo.
+export function imovelAptoOportunidade(i: { pendente: boolean }): boolean {
+  return !i.pendente;
+}
+
 export const PREFIXO_POR_TIPO_IMOVEL: Record<TipoImovel, string> = {
   loja: "LO",
   andar_corporativo: "AC",
@@ -143,49 +148,49 @@ const EstadoUfSchema = z
   .regex(/^[A-Za-z]{2}$/, "Estado deve conter 2 letras (UF)")
   .transform((v) => v.toUpperCase());
 
-export const CriarImovelSchema = z.object({
-  codigo: z.string().trim().min(2, "Código inválido").max(20, "Código muito longo").optional(),
-  tipo_imovel: z.enum(TIPOS_IMOVEL, { error: "Tipo de imóvel inválido" }),
-  edificio_id: z.number().int().positive().nullable().optional(),
-  logradouro: z
-    .string({ error: "Logradouro obrigatório" })
-    .trim()
-    .min(2, "Logradouro obrigatório")
-    .max(200),
-  numero: z.string({ error: "Número obrigatório" }).trim().min(1, "Número obrigatório").max(30),
-  complemento: z.string().trim().max(100).nullable().optional(),
-  bairro: z.string().trim().max(100).nullable().optional(),
-  cidade: z.string({ error: "Cidade obrigatória" }).trim().min(2, "Cidade obrigatória").max(120),
-  estado: EstadoUfSchema,
-  cep: CepSchema,
-  pretensao: z.enum(PRETENSOES_IMOVEL, { error: "Pretensão inválida" }),
-  finalidade: z.enum(FINALIDADES_IMOVEL, { error: "Finalidade inválida" }),
-  locado: z.boolean().default(false),
-  local_chaves: z
-    .string({ error: "Local das chaves obrigatório" })
-    .trim()
-    .min(1, "Local das chaves obrigatório")
-    .max(180),
-  iptu_inscricao: z.string().trim().max(80).nullable().optional(),
-  funesbom_inscricao: z.string().trim().max(80).nullable().optional(),
-  observacoes: z.string().trim().max(3000).nullable().optional(),
-  condicoes_comerciais: z.string().trim().max(2000).nullable().optional(),
-  pendente: z.boolean().default(false),
-  campos: z.record(z.string(), z.unknown()).default({}),
-  detalhes: DetalhesImovelSchema.optional(),
-  tipos_piso_ids: z.array(z.number().int().positive()).default([]),
-  proprietarios: z
-    .array(ItemProprietarioImovelSchema)
-    .default([]),
-}).superRefine((dados, ctx) => {
-  if (!dados.pendente && dados.proprietarios.length === 0) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["proprietarios"],
-      message: "Imóvel deve ter ao menos um proprietário",
-    });
-  }
-});
+export const CriarImovelSchema = z
+  .object({
+    codigo: z.string().trim().min(2, "Código inválido").max(20, "Código muito longo").optional(),
+    tipo_imovel: z.enum(TIPOS_IMOVEL, { error: "Tipo de imóvel inválido" }),
+    edificio_id: z.number().int().positive().nullable().optional(),
+    logradouro: z
+      .string({ error: "Logradouro obrigatório" })
+      .trim()
+      .min(2, "Logradouro obrigatório")
+      .max(200),
+    numero: z.string({ error: "Número obrigatório" }).trim().min(1, "Número obrigatório").max(30),
+    complemento: z.string().trim().max(100).nullable().optional(),
+    bairro: z.string().trim().max(100).nullable().optional(),
+    cidade: z.string({ error: "Cidade obrigatória" }).trim().min(2, "Cidade obrigatória").max(120),
+    estado: EstadoUfSchema,
+    cep: CepSchema,
+    pretensao: z.enum(PRETENSOES_IMOVEL, { error: "Pretensão inválida" }),
+    finalidade: z.enum(FINALIDADES_IMOVEL, { error: "Finalidade inválida" }),
+    locado: z.boolean().default(false),
+    local_chaves: z
+      .string({ error: "Local das chaves obrigatório" })
+      .trim()
+      .min(1, "Local das chaves obrigatório")
+      .max(180),
+    iptu_inscricao: z.string().trim().max(80).nullable().optional(),
+    funesbom_inscricao: z.string().trim().max(80).nullable().optional(),
+    observacoes: z.string().trim().max(3000).nullable().optional(),
+    condicoes_comerciais: z.string().trim().max(2000).nullable().optional(),
+    pendente: z.boolean().default(false),
+    campos: z.record(z.string(), z.unknown()).default({}),
+    detalhes: DetalhesImovelSchema.optional(),
+    tipos_piso_ids: z.array(z.number().int().positive()).default([]),
+    proprietarios: z.array(ItemProprietarioImovelSchema).default([]),
+  })
+  .superRefine((dados, ctx) => {
+    if (!dados.pendente && dados.proprietarios.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["proprietarios"],
+        message: "Imóvel deve ter ao menos um proprietário",
+      });
+    }
+  });
 
 export type CriarImovelInput = z.infer<typeof CriarImovelSchema>;
 

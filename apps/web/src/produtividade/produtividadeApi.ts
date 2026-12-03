@@ -240,6 +240,9 @@ export function criarAgendaEventoApi(dados: {
   regra_recorrencia?: RegraRecorrenciaAgenda | null;
   recorrencia_n?: number | null;
   usuario_id?: number;
+  descricao?: string | null;
+  imovel_id?: number | null;
+  lead_id?: number | null;
 }) {
   return requisitarApi<{ evento: AgendaEventoDto }>("/agenda/eventos", {
     metodo: "POST",

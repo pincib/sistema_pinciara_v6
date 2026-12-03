@@ -323,6 +323,28 @@ export function sugerirImoveisSemelhantesApi(leadId: number) {
   );
 }
 
+export interface LeadInteressadoDto {
+  lead_id: number;
+  codigo: string;
+  nome: string;
+  etapa: string;
+  motivo_perda: string | null;
+  motivo: string;
+}
+
+export function listarLeadsInteressadosApi(imovelId: number) {
+  return requisitarApi<{ leads: LeadInteressadoDto[]; via_ia: boolean; apto: boolean }>(
+    `/leads/por-imovel/${imovelId}`,
+  );
+}
+
+export function notificarOportunidadeApi(leadId: number, imovelId: number) {
+  return requisitarApi<{ criado: boolean }>(`/leads/${leadId}/notificar-oportunidade`, {
+    metodo: "POST",
+    corpo: { imovel_id: imovelId },
+  });
+}
+
 export function gerarWhatsappLeadApi(
   id: number,
   params?: { ddd?: string; ddi?: string; texto?: string },

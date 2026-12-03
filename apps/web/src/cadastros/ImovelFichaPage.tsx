@@ -1,3 +1,4 @@
+import { imovelAptoOportunidade } from "@pinciara/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
@@ -29,6 +30,7 @@ import {
   listarRelacionadosImovelApi,
   pbParaTextoPercentual,
 } from "./cadastrosApi.js";
+import { OportunidadesImovelAba } from "./OportunidadesImovelAba.js";
 
 const ABAS_HUB = [
   { id: "proprietarios", rotulo: "Proprietários", modulo: null },
@@ -36,6 +38,7 @@ const ABAS_HUB = [
   { id: "placas", rotulo: "Placas", modulo: "placas" },
   { id: "cobrancas", rotulo: "Cobranças", modulo: "financeiro" },
   { id: "anexos", rotulo: "Anexos", modulo: "anexos" },
+  { id: "oportunidades", rotulo: "Oportunidades", modulo: "comercial" },
   { id: "manutencoes", rotulo: "Manutenções", modulo: "operacoes" },
   { id: "vistorias", rotulo: "Vistorias", modulo: "operacoes" },
   { id: "seguros", rotulo: "Seguros", modulo: "operacoes" },
@@ -59,8 +62,13 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
   const [confirmarExcluir, setConfirmarExcluir] = useState(false);
 
   const abasVisiveis = useMemo(
-    () => ABAS_HUB.filter((a) => !a.modulo || moduloAtivoSessao(sessao, a.modulo)),
-    [sessao],
+    () =>
+      ABAS_HUB.filter(
+        (a) =>
+          (!a.modulo || moduloAtivoSessao(sessao, a.modulo)) &&
+          (a.id !== "oportunidades" || (imovel !== null && imovelAptoOportunidade(imovel))),
+      ),
+    [sessao, imovel],
   );
 
   useEffect(() => {
@@ -107,7 +115,7 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
       setDadosAba([]);
       return;
     }
-    if (aba === "proprietarios" || aba === "timeline") {
+    if (aba === "proprietarios" || aba === "timeline" || aba === "oportunidades") {
       return;
     }
 
@@ -292,6 +300,12 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
             </p>
           )}
         </div>
+      ) : aba === "oportunidades" ? (
+        <OportunidadesImovelAba
+          imovelId={imovel.id}
+          imovelCodigo={imovel.codigo}
+          podeEscrever={temPermissaoSessao(sessao, "comercial", "escrever")}
+        />
       ) : carregandoAba ? (
         <EstadoTela estado="carregando" titulo="Carregando registros vinculados..." />
       ) : dadosAba.length === 0 ? (

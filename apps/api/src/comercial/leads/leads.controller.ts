@@ -25,6 +25,7 @@ import {
   CriarFollowUpLeadSchema,
   type CriarLeadInput,
   CriarLeadSchema,
+  DominioErro,
   type FiltroLeadsInput,
   FiltroLeadsSchema,
   type PerderLeadInput,
@@ -43,12 +44,15 @@ import {
   RegistrarWhatsappLeadSchema,
 } from "@pinciara/shared";
 import type { Response } from "express";
+import { z } from "zod";
 import type { RequisicaoAutenticada } from "../../nucleo/auth/sessao.guard.js";
 import { Modulo, Permite } from "../../nucleo/modulos.registry.js";
 import { ZodValidationPipe } from "../../shared-kernel/zod-validacao.pipe.js";
 import { atorComercialDe } from "../lead.policy.js";
 import { ImoveisSemelhantesService } from "./imoveis-semelhantes.service.js";
 import { LeadsService } from "./leads.service.js";
+
+const NotificarOportunidadeSchema = z.object({ imovel_id: z.number().int().positive() });
 
 function atorDe(req: RequisicaoAutenticada) {
   return atorComercialDe(req);
@@ -203,6 +207,26 @@ export class LeadsController {
   @Header("Cache-Control", "no-store")
   async imoveisSemelhantes(@Param("id", ParseIntPipe) id: number) {
     return this.semelhantes.sugerir(id);
+  }
+
+  @Get("por-imovel/:imovelId")
+  @Permite("comercial", "ler")
+  @Header("Cache-Control", "no-store")
+  async leadsPorImovel(@Param("imovelId", ParseIntPipe) imovelId: number) {
+    return this.semelhantes.leadsInteressados(imovelId);
+  }
+
+  @Post(":id/notificar-oportunidade")
+  @Permite("comercial", "escrever")
+  async notificarOportunidade(
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(NotificarOportunidadeSchema)) corpo: { imovel_id: number },
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    if (!req.usuario?.id) {
+      throw new DominioErro("NAO_AUTENTICADO", "Sessão não autenticada");
+    }
+    return this.semelhantes.notificarOportunidade(req.usuario.id, id, corpo.imovel_id);
   }
 
   @Get(":id/whatsapp")
