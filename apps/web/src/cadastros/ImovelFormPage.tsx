@@ -649,10 +649,12 @@ export function ImovelFormPage() {
           <CampoForm
             rotulo="Descrição do imóvel"
             linhaCheia
-            renderControle={({ id: cid }) => (
+            ajuda={`Aparece na aba Descrição da ficha. Descreva como o imóvel é, sem dados confidenciais. ${descricao.length}/5000 caracteres.`}
+            renderControle={({ id: cid, ariaDescribedBy }) => (
               <textarea
                 id={cid}
-                rows={5}
+                aria-describedby={ariaDescribedBy}
+                rows={6}
                 maxLength={5000}
                 className="campo-input"
                 style={{ height: "auto", padding: "8px 10px" }}

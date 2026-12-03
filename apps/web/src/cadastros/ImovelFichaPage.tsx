@@ -303,16 +303,27 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
           )}
         </div>
       ) : aba === "descricao" ? (
-        <div className="cartao">
-          <h2 className="titulo-pagina">Descrição do imóvel</h2>
-          {imovel.descricao ? (
-            <p style={{ whiteSpace: "pre-wrap", marginTop: 8 }}>{imovel.descricao}</p>
-          ) : (
-            <p className="texto-apoio" style={{ marginTop: 8 }}>
-              Nenhuma descrição cadastrada. Edite o imóvel para adicionar.
+        imovel.descricao ? (
+          <div className="cartao">
+            <h2 className="titulo-pagina">Descrição do imóvel</h2>
+            <p style={{ whiteSpace: "pre-wrap", maxWidth: "72ch", lineHeight: 1.6, marginTop: 12 }}>
+              {imovel.descricao}
             </p>
-          )}
-        </div>
+          </div>
+        ) : (
+          <EstadoTela
+            estado="vazio"
+            titulo="Nenhuma descrição cadastrada"
+            descricao="Descreva como o imóvel é para consultar aqui sem abrir dados confidenciais."
+            acao={
+              podeEscrever ? (
+                <Botao onClick={() => navigate(`/cadastros/imoveis/${imovel.id}/editar`)}>
+                  Adicionar descrição
+                </Botao>
+              ) : undefined
+            }
+          />
+        )
       ) : aba === "anexos" ? (
         <AnexosImovelAba imovelId={imovel.id} podeEscrever={podeEscrever} />
       ) : aba === "oportunidades" ? (

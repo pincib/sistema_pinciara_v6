@@ -299,7 +299,7 @@ export interface AnexoResumo {
   status: string;
 }
 
-/** Sessão na API → bytes direto para o Google Drive (sem passar pelo limite da Vercel) → confirmação. */
+/** Sessão na API, depois bytes direto para o Google Drive (sem passar pelo limite da Vercel), depois confirmação. */
 export async function enviarAnexoApi(
   entidadeTipo: string,
   entidadeId: number,
