@@ -188,19 +188,32 @@ export function podeEditarLead(
   return meuCorretorIds.includes(leadCorretorId);
 }
 
-export function listarLeadsApi(filtros?: { q?: string; corretor_id?: number; limite?: number }) {
-  const sp = new URLSearchParams({ pagina: "1", limite: String(filtros?.limite ?? 100) });
+// Kanban: busca todos os leads completos, página a página (a API limita 100 por página).
+export async function listarLeadsApi(filtros?: { q?: string; corretor_id?: number }) {
+  type Pagina = {
+    dados: LeadDto[];
+    total: number;
+    metricas: { total_leads: number; por_etapa: Record<EtapaFunil, number> };
+  };
+  const sp = new URLSearchParams({ limite: "100", tipo_registro: "lead" });
   if (filtros?.q) {
     sp.set("q", filtros.q);
   }
   if (filtros?.corretor_id) {
     sp.set("corretor_id", String(filtros.corretor_id));
   }
-  return requisitarApi<{
-    dados: LeadDto[];
-    total: number;
-    metricas: { total_leads: number; por_etapa: Record<EtapaFunil, number> };
-  }>(`/leads?${sp.toString()}`);
+  let primeira: Pagina | null = null;
+  const dados: LeadDto[] = [];
+  for (let pagina = 1; ; pagina++) {
+    sp.set("pagina", String(pagina));
+    const res = await requisitarApi<Pagina>(`/leads?${sp.toString()}`);
+    primeira ??= res;
+    dados.push(...res.dados);
+    if (res.dados.length < 100 || dados.length >= res.total) {
+      break;
+    }
+  }
+  return { ...primeira!, dados };
 }
 
 export function buscarLeadApi(id: number) {
