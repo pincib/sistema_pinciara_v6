@@ -72,16 +72,34 @@ export class IndicadorComercialService {
       .where("p.deletado_em", "is", null)
       .where("f.status", "=", "pendente");
 
+    let qPortais = db
+      .selectFrom("leads as l")
+      .innerJoin("pessoa_corretor as pc", "pc.pessoa_id", "l.corretor_id")
+      .innerJoin("pessoas as p", "p.id", "pc.pessoa_id")
+      .leftJoin("listas_sistema as pt", "pt.id", "l.portal_origem_id")
+      .select([
+        sql<string>`coalesce(pt.nome, 'Sem portal')`.as("nome"),
+        sql<number>`count(*)::int`.as("quantidade"),
+      ])
+      .where("l.tipo_registro", "=", "lead")
+      .where("l.deletado_em", "is", null)
+      .where("p.pendente", "=", false)
+      .where("p.deletado_em", "is", null)
+      .where("l.criado_em", ">=", inicioTs)
+      .where("l.criado_em", "<=", fimTs);
+
     if (corretorId !== undefined && corretorId !== null) {
       qEtapas = qEtapas.where("l.corretor_id", "=", corretorId);
       qSla = qSla.where("l.corretor_id", "=", corretorId);
       qFup = qFup.where("l.corretor_id", "=", corretorId);
+      qPortais = qPortais.where("l.corretor_id", "=", corretorId);
     }
 
-    const [etapasRows, slaRes, fupRes] = await Promise.all([
+    const [etapasRows, slaRes, fupRes, portais] = await Promise.all([
       qEtapas.groupBy("l.etapa").execute(),
       qSla.executeTakeFirst(),
       qFup.executeTakeFirst(),
+      qPortais.groupBy(sql`1`).orderBy("quantidade", "desc").execute(),
     ]);
 
     const porEtapa = new Map(etapasRows.map((r) => [r.etapa, r.qtd]));
@@ -111,6 +129,7 @@ export class IndicadorComercialService {
       total,
       categorias,
       series: [{ nome: "Leads por etapa", dados: valoresEtapas }],
+      portais,
     };
   }
 
@@ -127,6 +146,7 @@ export class IndicadorComercialService {
       series: atual.series,
       categorias: atual.categorias,
       total: atual.total,
+      portais: atual.portais,
       periodo: {
         tipo: periodo.tipo,
         inicio: periodo.inicio,

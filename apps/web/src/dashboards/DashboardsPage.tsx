@@ -10,6 +10,7 @@ import {
   GraficoComposicaoFinanceira,
   GraficoDesfechoComercial,
   GraficoFunilComercial,
+  GraficoPortaisComercial,
   GraficoImoveisPorProprietario,
   GraficoPrevistoAtrasado,
   GraficoQualidadeContato,
@@ -229,6 +230,7 @@ export function DashboardsPage({ sessao }: { sessao: RespostaSessao }) {
                 {...(com.comparacao ? { comparacao: com.comparacao.total } : {})}
                 carregando={carregando}
               />
+              <GraficoPortaisComercial portais={com.portais ?? []} carregando={carregando} />
             </div>
           </>
         ) : null

@@ -451,6 +451,59 @@ export function GraficoDesfechoComercial({
   );
 }
 
+const CORES_PORTAIS = [
+  "var(--s1)",
+  "var(--s2)",
+  "var(--s3)",
+  "var(--s4)",
+  "var(--s5)",
+  "var(--muted)",
+];
+
+export function GraficoPortaisComercial({
+  portais,
+  carregando = false,
+}: {
+  portais: Array<{ nome: string; quantidade: number }>;
+  carregando?: boolean;
+}) {
+  return (
+    <GraficoCartao
+      titulo="Leads por portal de origem"
+      subtitulo={`${portais.length} origem(ns) no período`}
+      carregando={carregando}
+      dados={portais}
+      csvNomeArquivo="leads-por-portal"
+      colunasTabela={[
+        { chave: "nome", titulo: "Portal" },
+        { chave: "quantidade", titulo: "Leads", numerica: true },
+      ]}
+    >
+      <PieChart>
+        <Pie
+          data={portais}
+          dataKey="quantidade"
+          nameKey="nome"
+          cx="50%"
+          cy="50%"
+          outerRadius="78%"
+          stroke="var(--surface)"
+          strokeWidth={2}
+        >
+          {portais.map((entry, i) => (
+            <Cell
+              key={entry.nome}
+              fill={CORES_PORTAIS[i % CORES_PORTAIS.length] ?? "var(--muted)"}
+            />
+          ))}
+        </Pie>
+        <Tooltip contentStyle={ESTILO_TOOLTIP} />
+        <Legend />
+      </PieChart>
+    </GraficoCartao>
+  );
+}
+
 export function GraficoCarteiraImoveis({
   total,
   carregando = false,

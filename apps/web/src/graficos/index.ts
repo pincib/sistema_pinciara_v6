@@ -6,6 +6,7 @@ export {
   GraficoCarteiraImoveis,
   GraficoComposicaoFinanceira,
   GraficoDesfechoComercial,
+  GraficoPortaisComercial,
   GraficoFunilComercial,
   GraficoImoveisPorProprietario,
   GraficoPrevistoAtrasado,

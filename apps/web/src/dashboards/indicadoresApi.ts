@@ -72,6 +72,7 @@ export interface IndicadorComercialResposta {
   series: SerieNumeroDto[];
   categorias: string[];
   total: TotaisComercialDto;
+  portais?: Array<{ nome: string; quantidade: number }>;
   periodo: PeriodoResumoDto;
   comparacao?: { total: TotaisComercialDto; periodo: PeriodoResumoDto };
 }
