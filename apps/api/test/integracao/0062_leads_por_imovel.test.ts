@@ -59,7 +59,13 @@ describe("Oportunidades: leads por imóvel", () => {
 
   async function inserirImovel(
     propId: number,
-    d: { codigo: string; tipo_imovel: TipoImovel; bairro?: string; pendente?: boolean },
+    d: {
+      codigo: string;
+      tipo_imovel: TipoImovel;
+      bairro?: string;
+      pendente?: boolean;
+      finalidade?: "comercial" | "residencial" | "ambos";
+    },
   ) {
     return db.transaction().execute(async (trx) => {
       const res = await trx
@@ -67,7 +73,7 @@ describe("Oportunidades: leads por imóvel", () => {
         .values({
           codigo: d.codigo,
           tipo_imovel: d.tipo_imovel,
-          finalidade: "comercial",
+          finalidade: d.finalidade ?? "comercial",
           cidade: "Rio de Janeiro",
           bairro: d.bairro ?? "Centro",
           estado: "RJ",
@@ -85,7 +91,12 @@ describe("Oportunidades: leads por imóvel", () => {
         .executeTakeFirstOrThrow();
       await trx
         .insertInto("imovel_proprietarios")
-        .values({ imovel_id: res.id, pessoa_id: propId, cota_pb: 10000, ativo: true })
+        .values({
+          imovel_id: res.id,
+          pessoa_id: propId,
+          cota_pb: 10000,
+          ativo: true,
+        })
         .execute();
       return res.id;
     });
@@ -127,7 +138,12 @@ describe("Oportunidades: leads por imóvel", () => {
       for (const [i, imovelId] of d.imoveis.entries()) {
         await trx
           .insertInto("lead_imoveis")
-          .values({ lead_id: lead.id, imovel_id: imovelId, prioridade: i + 1, interesse: "alto" })
+          .values({
+            lead_id: lead.id,
+            imovel_id: imovelId,
+            prioridade: i + 1,
+            interesse: "alto",
+          })
           .execute();
       }
       return lead.id;
@@ -175,14 +191,23 @@ describe("Oportunidades: leads por imóvel", () => {
     const listas = await ag.get("/api/v1/listas/portais_origem").expect(200);
     const portalId = listas.body.dados[0].id as number;
 
-    const novo = await inserirImovel(prop.id, { codigo: "LJ-NOVA", tipo_imovel: "loja" });
+    const novo = await inserirImovel(prop.id, {
+      codigo: "LJ-NOVA",
+      tipo_imovel: "loja",
+    });
     const pendente = await inserirImovel(prop.id, {
       codigo: "LJ-PEND",
       tipo_imovel: "loja",
       pendente: true,
     });
-    const casa = await inserirImovel(prop.id, { codigo: "CS-01", tipo_imovel: "casa" });
-    const salaCentro = await inserirImovel(prop.id, { codigo: "SL-01", tipo_imovel: "sala" });
+    const casa = await inserirImovel(prop.id, {
+      codigo: "CS-01",
+      tipo_imovel: "casa",
+    });
+    const salaCentro = await inserirImovel(prop.id, {
+      codigo: "SL-01",
+      tipo_imovel: "sala",
+    });
     const salaLonge = await inserirImovel(prop.id, {
       codigo: "SL-02",
       tipo_imovel: "sala",
@@ -244,7 +269,10 @@ describe("Oportunidades: leads por imóvel", () => {
               message: {
                 content: JSON.stringify([
                   { id: 999999, motivo: "inventado" },
-                  { id: lPerdido, motivo: "Perdido por preço; imóvel novo é mais barato" },
+                  {
+                    id: lPerdido,
+                    motivo: "Perdido por preço; imóvel novo é mais barato",
+                  },
                 ]),
               },
             },
@@ -310,5 +338,61 @@ describe("Oportunidades: leads por imóvel", () => {
     const codigos = (r.body.sugestoes as Array<{ codigo: string }>).map((s) => s.codigo);
     expect(codigos).toContain("LJ-NOVA");
     expect(codigos).not.toContain("LJ-PEND");
+  });
+
+  it("separa residencial de comercial nos dois sentidos", async () => {
+    const ag = request.agent(app.getHttpServer());
+    await ag
+      .post("/api/v1/auth/login")
+      .send({ email: "gestor@oportunidades.local", senha: "SenhaGestor!2026" })
+      .expect(200);
+    delete process.env.NVIDIA_API_KEY;
+    const prop = await db
+      .selectFrom("pessoas")
+      .select("id")
+      .where("codigo", "=", "PR-01")
+      .executeTakeFirstOrThrow();
+    const portal = (await ag.get("/api/v1/listas/portais_origem").expect(200)).body.dados[0].id;
+
+    const apto = await inserirImovel(prop.id, {
+      codigo: "AP-RES",
+      tipo_imovel: "apartamento",
+      finalidade: "residencial",
+    });
+    const apto2 = await inserirImovel(prop.id, {
+      codigo: "AP-RES2",
+      tipo_imovel: "apartamento",
+      finalidade: "residencial",
+    });
+    const loja = await inserirImovel(prop.id, {
+      codigo: "LJ-COM",
+      tipo_imovel: "loja",
+    });
+    const leadRes = await inserirLead(portal, {
+      codigo: "LE00091",
+      etapa: "novo",
+      imoveis: [apto2],
+    });
+    const leadCom = await inserirLead(portal, {
+      codigo: "LE00092",
+      etapa: "novo",
+      imoveis: [loja],
+    });
+
+    const interessados = await ag.get(`/api/v1/leads/por-imovel/${apto}`).expect(200);
+    const codigosLeads = (interessados.body.leads as Array<{ codigo: string }>).map(
+      (l) => l.codigo,
+    );
+    expect(codigosLeads).toContain("LE00091");
+    expect(codigosLeads).not.toContain("LE00092");
+
+    const sugRes = await ag.get(`/api/v1/leads/${leadRes}/imoveis-semelhantes`).expect(200);
+    const codRes = (sugRes.body.sugestoes as Array<{ codigo: string }>).map((x) => x.codigo);
+    expect(codRes).toContain("AP-RES");
+    expect(codRes).not.toContain("LJ-COM");
+
+    const sugCom = await ag.get(`/api/v1/leads/${leadCom}/imoveis-semelhantes`).expect(200);
+    const codCom = (sugCom.body.sugestoes as Array<{ codigo: string }>).map((x) => x.codigo);
+    expect(codCom).not.toContain("AP-RES");
   });
 });

@@ -102,6 +102,7 @@ export class ImoveisSemelhantesService {
         "i.cidade",
         "i.bairro",
         "i.pretensao",
+        "i.finalidade",
         "i.condicoes_comerciais",
         "d.quartos",
         "d.metragem_m2",
@@ -139,6 +140,12 @@ export class ImoveisSemelhantesService {
       .where("i.pendente", "=", false)
       .where((eb) =>
         eb.or([eb("i.pretensao", "=", origem.pretensao), eb("i.pretensao", "=", "ambos")]),
+      )
+      // Residencial só cruza com residencial e comercial com comercial ("ambos" cruza com os dois).
+      .where((eb) =>
+        origem.finalidade === "ambos"
+          ? eb.val(true)
+          : eb.or([eb("i.finalidade", "=", origem.finalidade), eb("i.finalidade", "=", "ambos")]),
       )
       .where(
         "i.id",
@@ -221,6 +228,7 @@ export class ImoveisSemelhantesService {
         "i.cidade",
         "i.bairro",
         "i.pretensao",
+        "i.finalidade",
         "i.condicoes_comerciais",
         "d.metragem_m2",
       ])
@@ -261,6 +269,11 @@ export class ImoveisSemelhantesService {
         imovel.pretensao === "ambos"
           ? eb.val(true)
           : eb.or([eb("i.pretensao", "=", imovel.pretensao), eb("i.pretensao", "=", "ambos")]),
+      )
+      .where((eb) =>
+        imovel.finalidade === "ambos"
+          ? eb.val(true)
+          : eb.or([eb("i.finalidade", "=", imovel.finalidade), eb("i.finalidade", "=", "ambos")]),
       )
       .orderBy(sql`(i.bairro is not distinct from ${imovel.bairro})`, "desc")
       .orderBy(sql`(i.cidade = ${imovel.cidade})`, "desc")
@@ -404,7 +417,10 @@ export class ImoveisSemelhantesService {
     try {
       const res = await globalThis.fetch(`${base}/chat/completions`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${chave}` },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${chave}`,
+        },
         signal: AbortSignal.timeout(15_000),
         body: JSON.stringify({
           model: modelo,
@@ -430,7 +446,9 @@ export class ImoveisSemelhantesService {
         );
         return null;
       }
-      const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+      const json = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
       const texto = json.choices?.[0]?.message?.content ?? "";
       const trecho = texto.match(/\[[\s\S]*\]/)?.[0];
       if (!trecho) {
