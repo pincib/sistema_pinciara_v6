@@ -255,6 +255,7 @@ export interface ImoveisTabela {
   iptu_inscricao: string | null;
   funesbom_inscricao: string | null;
   observacoes: string | null;
+  descricao: string | null;
   condicoes_comerciais: string | null;
   pendente: boolean;
   ativo: Generated<boolean>;

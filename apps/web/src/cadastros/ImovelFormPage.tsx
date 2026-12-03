@@ -70,6 +70,7 @@ export function ImovelFormPage() {
   const [iptu, setIptu] = useState("");
   const [funesbom, setFunesbom] = useState("");
   const [observacoes, setObservacoes] = useState("");
+  const [descricao, setDescricao] = useState("");
 
   const [linhasProp, setLinhasProp] = useState<LinhaProprietarioForm[]>([
     {
@@ -124,6 +125,7 @@ export function ImovelFormPage() {
         setIptu(im.iptu_inscricao ?? "");
         setFunesbom(im.funesbom_inscricao ?? "");
         setObservacoes(im.observacoes ?? "");
+        setDescricao(im.descricao ?? "");
         if (im.proprietarios.length > 0) {
           setLinhasProp(
             im.proprietarios.map((p, idx) => ({
@@ -221,6 +223,7 @@ export function ImovelFormPage() {
         iptu_inscricao: iptu.trim() || null,
         funesbom_inscricao: funesbom.trim() || null,
         observacoes: observacoes.trim() || null,
+        descricao: descricao.trim() || null,
         pendente,
         detalhes: {
           metragem_m2: metragem.trim()
@@ -281,6 +284,7 @@ export function ImovelFormPage() {
         iptu_inscricao: iptu.trim() || null,
         funesbom_inscricao: funesbom.trim() || null,
         observacoes: observacoes.trim() || null,
+        descricao: descricao.trim() || null,
         detalhes: {
           metragem_m2: metragem.trim()
             ? Number.parseInt(metragem.split(/[.,]/)[0] || "0", 10)
@@ -639,6 +643,22 @@ export function ImovelFormPage() {
                 style={{ height: "auto", padding: "8px 10px" }}
                 value={observacoes}
                 onChange={(e) => setObservacoes(e.target.value)}
+              />
+            )}
+          />
+          <CampoForm
+            rotulo="Descrição do imóvel"
+            linhaCheia
+            renderControle={({ id: cid }) => (
+              <textarea
+                id={cid}
+                rows={5}
+                maxLength={5000}
+                className="campo-input"
+                style={{ height: "auto", padding: "8px 10px" }}
+                placeholder="Ex.: Apartamento de 3 quartos (1 suíte), sala ampla com varanda gourmet, cozinha planejada, andar alto, sol da manhã, prédio com piscina e academia..."
+                value={descricao}
+                onChange={(e) => setDescricao(e.target.value)}
               />
             )}
           />

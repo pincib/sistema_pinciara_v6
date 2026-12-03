@@ -44,6 +44,7 @@ const ABAS_HUB = [
   { id: "seguros", rotulo: "Seguros", modulo: "operacoes" },
   { id: "tributos", rotulo: "Tributos", modulo: "operacoes" },
   { id: "timeline", rotulo: "Linha do tempo", modulo: null },
+  { id: "descricao", rotulo: "Descrição", modulo: null },
 ] as const;
 
 type AbaHubId = (typeof ABAS_HUB)[number]["id"];
@@ -118,6 +119,7 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
     if (
       aba === "proprietarios" ||
       aba === "timeline" ||
+      aba === "descricao" ||
       aba === "anexos" ||
       aba === "oportunidades"
     ) {
@@ -297,6 +299,17 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
           ) : (
             <p className="texto-apoio" style={{ marginTop: 8 }}>
               Sem alterações anteriores de código.
+            </p>
+          )}
+        </div>
+      ) : aba === "descricao" ? (
+        <div className="cartao">
+          <h2 className="titulo-pagina">Descrição do imóvel</h2>
+          {imovel.descricao ? (
+            <p style={{ whiteSpace: "pre-wrap", marginTop: 8 }}>{imovel.descricao}</p>
+          ) : (
+            <p className="texto-apoio" style={{ marginTop: 8 }}>
+              Nenhuma descrição cadastrada. Edite o imóvel para adicionar.
             </p>
           )}
         </div>

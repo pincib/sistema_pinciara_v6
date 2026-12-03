@@ -57,6 +57,7 @@ export interface ImovelDto {
   iptu_inscricao: string | null;
   funesbom_inscricao: string | null;
   observacoes: string | null;
+  descricao: string | null;
   condicoes_comerciais: string | null;
   pendente: boolean;
   ativo: boolean;
@@ -201,6 +202,7 @@ export class ImoveisRepository {
         iptu_inscricao: base.iptu_inscricao,
         funesbom_inscricao: base.funesbom_inscricao,
         observacoes: base.observacoes,
+        descricao: base.descricao,
         condicoes_comerciais: base.condicoes_comerciais,
         pendente: base.pendente,
         ativo: base.ativo,
@@ -427,6 +429,7 @@ export class ImoveisRepository {
         iptu_inscricao: dados.iptu_inscricao ?? null,
         funesbom_inscricao: dados.funesbom_inscricao ?? null,
         observacoes: dados.observacoes ?? null,
+        descricao: dados.descricao ?? null,
         condicoes_comerciais: dados.condicoes_comerciais ?? null,
         pendente: dados.pendente,
         campos: JSON.stringify(camposValidados),
@@ -567,6 +570,7 @@ export class ImoveisRepository {
           ? { funesbom_inscricao: dados.funesbom_inscricao }
           : {}),
         ...(dados.observacoes !== undefined ? { observacoes: dados.observacoes } : {}),
+        ...(dados.descricao !== undefined ? { descricao: dados.descricao } : {}),
         ...(dados.condicoes_comerciais !== undefined
           ? { condicoes_comerciais: dados.condicoes_comerciais }
           : {}),
