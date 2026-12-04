@@ -130,6 +130,8 @@ describe("0010_edificios_imoveis — edifícios, imóveis, troca de tipo, histó
             banheiros: 2,
             vagas_cobertas: 0,
             vagas_descobertas: 0,
+            lazer: { piscina: true },
+            caracteristicas: { area_util: "90", numero_matricula: "12.345" },
           },
           tipos_piso_ids: [piso.id],
           proprietarios: [{ pessoa_id: proprietarioId, cota_pb: 10000 }],
@@ -149,6 +151,11 @@ describe("0010_edificios_imoveis — edifícios, imóveis, troca de tipo, histó
       expect(resFicha.status).toBe(200);
       expect(resFicha.body.detalhes.vagas_cobertas).toBeUndefined();
       expect(resFicha.body.detalhes.vagas_descobertas).toBeUndefined();
+      expect(resFicha.body.detalhes.lazer).toEqual({ piscina: true });
+      expect(resFicha.body.detalhes.caracteristicas).toEqual({
+        area_util: "90",
+        numero_matricula: "12.345",
+      });
 
       // 4. Troca de tipo apartamento -> cobertura gera novo código CO0001 e preserva AP0001 no histórico e busca
       const resTroca = await agGestor
