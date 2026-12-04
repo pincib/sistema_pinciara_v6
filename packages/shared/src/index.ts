@@ -10,6 +10,7 @@ export * from "./documentos.js";
 export * from "./erros.js";
 export * from "./exportacoes.schemas.js";
 export * from "./financeiro.schemas.js";
+export * from "./imoveis.caracteristicas.js";
 export * from "./imoveis.comodidades.js";
 export * from "./imoveis.schemas.js";
 export * from "./importacoes.schemas.js";

@@ -182,7 +182,9 @@ describe("Cadastros: imóveis, pessoas, edifícios, importação e pendentes", (
     fireEvent.change(screen.getByLabelText(/^Logradouro/i), {
       target: { value: "Av. Amaral Peixoto" },
     });
-    fireEvent.change(screen.getByLabelText(/^Número/i), { target: { value: "50" } });
+    fireEvent.change(screen.getAllByLabelText(/^Número/i)[0] as HTMLElement, {
+      target: { value: "50" },
+    });
     fireEvent.change(screen.getByLabelText(/^Cidade/i), { target: { value: "Niterói" } });
     fireEvent.change(screen.getByLabelText(/^Estado/i), { target: { value: "RJ" } });
     fireEvent.change(screen.getByLabelText(/^CEP/i), { target: { value: "24020070" } });
@@ -499,6 +501,7 @@ describe("Cadastros: imóveis, pessoas, edifícios, importação e pendentes", (
       lazer: { piscina: true },
       social: { varanda: true },
       intima: { suite: true },
+      caracteristicas: {},
     });
     unmount();
 
@@ -512,10 +515,12 @@ describe("Cadastros: imóveis, pessoas, edifícios, importação e pendentes", (
     fireEvent.change(screen.getByLabelText(/^Logradouro/i), {
       target: { value: "Rua Presidente Backer" },
     });
-    fireEvent.change(screen.getByLabelText(/^Número/i), { target: { value: "88" } });
+    fireEvent.change(screen.getAllByLabelText(/^Número/i)[0] as HTMLElement, {
+      target: { value: "88" },
+    });
     fireEvent.change(screen.getByLabelText(/^CEP/i), { target: { value: "24220041" } });
     fireEvent.change(screen.getByLabelText(/Local das chaves/i), { target: { value: "Matriz" } });
-    fireEvent.change(screen.getByLabelText(/Metragem/i), { target: { value: "85,5" } });
+    fireEvent.change(screen.getByLabelText(/^Metragem \(m²\)/i), { target: { value: "85,5" } });
     fireEvent.click(screen.getByRole("button", { name: /^Novo proprietário$/i }));
     fireEvent.change(screen.getByLabelText(/Nome do proprietário/i), {
       target: { value: "Helena Rocha" },

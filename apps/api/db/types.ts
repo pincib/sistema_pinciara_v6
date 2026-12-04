@@ -282,6 +282,7 @@ export interface ImovelDetalhesTabela {
   lazer: unknown;
   social: unknown;
   intima: unknown;
+  caracteristicas: unknown;
 }
 
 export interface ImovelPisosTabela {

@@ -1,6 +1,8 @@
 import {
+  type CampoCaracteristica,
   type ColunaComodidade,
   CriarImovelSchema,
+  caracteristicasPara,
   comodidadesPara,
   FINALIDADES_IMOVEL,
   type FinalidadeImovel,
@@ -91,6 +93,16 @@ export function ImovelFormPage() {
   const [quartos, setQuartos] = useState("");
   const [banheiros, setBanheiros] = useState("");
   const [vagasCobertas, setVagasCobertas] = useState("0");
+  const [vagasDescobertas, setVagasDescobertas] = useState("0");
+  const [salas, setSalas] = useState("");
+  const [lavabos, setLavabos] = useState("");
+  const [caracteristicas, setCaracteristicas] = useState<Record<string, string>>({});
+  const camposCaracteristicas = caracteristicasPara(finalidade, tipoImovel);
+  const caracteristicasPreenchidas: Record<string, string> = Object.fromEntries(
+    camposCaracteristicas
+      .map((campo) => [campo.chave, (caracteristicas[campo.chave] ?? "").trim()] as const)
+      .filter(([, v]) => v !== ""),
+  );
   const [detalhesOriginais, setDetalhesOriginais] = useState<ImovelDetalhesDto | null>(null);
   const [comodidades, setComodidades] = useState<Record<ColunaComodidade, Record<string, boolean>>>(
     {
@@ -156,6 +168,10 @@ export function ImovelFormPage() {
         setQuartos(im.detalhes.quartos !== null ? String(im.detalhes.quartos) : "");
         setBanheiros(im.detalhes.banheiros !== null ? String(im.detalhes.banheiros) : "");
         setVagasCobertas(String(im.detalhes.vagas_cobertas ?? 0));
+        setVagasDescobertas(String(im.detalhes.vagas_descobertas ?? 0));
+        setSalas(im.detalhes.salas !== null ? String(im.detalhes.salas) : "");
+        setLavabos(im.detalhes.lavabos !== null ? String(im.detalhes.lavabos) : "");
+        setCaracteristicas(im.detalhes.caracteristicas ?? {});
         setDetalhesOriginais(im.detalhes);
         setComodidades({
           infraestrutura: im.detalhes.infraestrutura,
@@ -278,8 +294,11 @@ export function ImovelFormPage() {
           quartos: quartos ? Number.parseInt(quartos, 10) : null,
           banheiros: banheiros ? Number.parseInt(banheiros, 10) : null,
           vagas_cobertas: Number.parseInt(vagasCobertas || "0", 10) || 0,
-          vagas_descobertas: 0,
+          vagas_descobertas: Number.parseInt(vagasDescobertas || "0", 10) || 0,
+          salas: salas ? Number.parseInt(salas, 10) : null,
+          lavabos: lavabos ? Number.parseInt(lavabos, 10) : null,
           ...comodidades,
+          caracteristicas: caracteristicasPreenchidas,
         },
         proprietarios: proprietariosPayload,
       };
@@ -328,10 +347,15 @@ export function ImovelFormPage() {
         observacoes: observacoes.trim() || null,
         descricao: descricao.trim() || null,
         detalhes: {
-          salas: detalhesOriginais?.salas ?? null,
-          lavabos: detalhesOriginais?.lavabos ?? null,
-          vagas_descobertas: detalhesOriginais?.vagas_descobertas ?? 0,
+          salas: salas ? Number.parseInt(salas, 10) : null,
+          lavabos: lavabos ? Number.parseInt(lavabos, 10) : null,
+          vagas_descobertas: Number.parseInt(vagasDescobertas || "0", 10) || 0,
           ...comodidades,
+          // mantém valores de campos que não aparecem para a finalidade atual
+          caracteristicas: {
+            ...(detalhesOriginais?.caracteristicas ?? {}),
+            ...caracteristicasPreenchidas,
+          },
           metragem_m2: metragemM2,
           quartos: quartos ? Number.parseInt(quartos, 10) : null,
           banheiros: banheiros ? Number.parseInt(banheiros, 10) : null,
@@ -378,7 +402,11 @@ export function ImovelFormPage() {
           { id: "secao-identificacao", titulo: "Identificação" },
           { id: "secao-endereco", titulo: "Endereço" },
           { id: "secao-detalhes", titulo: "Detalhes e inscrições" },
+          { id: "secao-car-caracteristicas", titulo: "Características" },
+          { id: "secao-car-metragem", titulo: "Metragem" },
+          { id: "secao-car-estrutura", titulo: "Estrutura" },
           { id: "secao-comodidades", titulo: "Comodidades" },
+          { id: "secao-car-confidencial", titulo: "Confidencial" },
           ...(ehEdicao ? [] : [{ id: "secao-proprietarios", titulo: "Proprietários (100%)" }]),
         ]}
         textoSalvar="Salvar imóvel"
@@ -611,18 +639,42 @@ export function ImovelFormPage() {
               />
             )}
           />
-          <CampoForm
-            rotulo="Quartos"
-            renderControle={({ id: cid }) => (
-              <input
-                id={cid}
-                type="number"
-                className="campo-input"
-                value={quartos}
-                onChange={(e) => setQuartos(e.target.value)}
-              />
-            )}
-          />
+          {finalidade !== "comercial" ? (
+            <CampoForm
+              rotulo="Quartos"
+              renderControle={({ id: cid }) => (
+                <input
+                  id={cid}
+                  type="number"
+                  className="campo-input"
+                  value={quartos}
+                  onChange={(e) => setQuartos(e.target.value)}
+                />
+              )}
+            />
+          ) : null}
+          {(
+            [
+              ["Nº de salas", salas, setSalas],
+              ["Lavabos", lavabos, setLavabos],
+              ["Vagas descobertas", vagasDescobertas, setVagasDescobertas],
+            ] as const
+          ).map(([rotulo, valor, definir]) => (
+            <CampoForm
+              key={rotulo}
+              rotulo={rotulo}
+              renderControle={({ id: cid }) => (
+                <input
+                  id={cid}
+                  type="number"
+                  min={0}
+                  className="campo-input"
+                  value={valor}
+                  onChange={(e) => definir(e.target.value)}
+                />
+              )}
+            />
+          ))}
           <CampoForm
             rotulo="Banheiros"
             renderControle={({ id: cid }) => (
@@ -704,6 +756,28 @@ export function ImovelFormPage() {
             )}
           />
         </FormSecao>
+
+        {(
+          [
+            ["caracteristicas", "Características"],
+            ["metragem", "Metragem"],
+            ["estrutura", "Estrutura"],
+            ["confidencial", "Confidencial"],
+          ] as const
+        ).map(([secao, titulo]) => (
+          <FormSecao key={secao} id={`secao-car-${secao}`} titulo={titulo} colunas={2}>
+            {camposCaracteristicas
+              .filter((campo) => campo.secao === secao)
+              .map((campo) => (
+                <CampoCaracteristicaForm
+                  key={campo.chave}
+                  campo={campo}
+                  valor={caracteristicas[campo.chave] ?? ""}
+                  onMudar={(v) => setCaracteristicas((atual) => ({ ...atual, [campo.chave]: v }))}
+                />
+              ))}
+          </FormSecao>
+        ))}
 
         <FormSecao
           id="secao-comodidades"
@@ -929,3 +1003,55 @@ type CriarImovelInputPayload =
         campos: Record<string, unknown>;
       };
     };
+
+function CampoCaracteristicaForm({
+  campo,
+  valor,
+  onMudar,
+}: {
+  campo: CampoCaracteristica;
+  valor: string;
+  onMudar: (v: string) => void;
+}) {
+  return (
+    <CampoForm
+      rotulo={campo.rotulo}
+      linhaCheia={campo.tipo === "texto_longo"}
+      renderControle={({ id: cid }) =>
+        campo.tipo === "opcoes" ? (
+          <select
+            id={cid}
+            className="campo-input"
+            value={valor}
+            onChange={(e) => onMudar(e.target.value)}
+          >
+            <option value="">Não informado</option>
+            {campo.opcoes?.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+        ) : campo.tipo === "texto_longo" ? (
+          <textarea
+            id={cid}
+            rows={3}
+            maxLength={2000}
+            className="campo-input"
+            style={{ height: "auto", padding: "8px 10px" }}
+            value={valor}
+            onChange={(e) => onMudar(e.target.value)}
+          />
+        ) : (
+          <input
+            id={cid}
+            type={campo.tipo === "numero" ? "number" : "text"}
+            className="campo-input"
+            value={valor}
+            onChange={(e) => onMudar(e.target.value)}
+          />
+        )
+      }
+    />
+  );
+}

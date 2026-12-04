@@ -94,6 +94,7 @@ export const DetalhesImovelSchema = z.object({
   lazer: z.record(z.string(), z.boolean()).default({}),
   social: z.record(z.string(), z.boolean()).default({}),
   intima: z.record(z.string(), z.boolean()).default({}),
+  caracteristicas: z.record(z.string(), z.string().trim().max(2000)).default({}),
 });
 
 export type DetalhesImovelInput = z.infer<typeof DetalhesImovelSchema>;

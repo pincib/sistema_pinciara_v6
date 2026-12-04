@@ -40,6 +40,7 @@ export interface ImovelDetalhesDto {
   lazer: Record<string, boolean>;
   social: Record<string, boolean>;
   intima: Record<string, boolean>;
+  caracteristicas?: Record<string, string>;
 }
 
 export interface ImovelDto {

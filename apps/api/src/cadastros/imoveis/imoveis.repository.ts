@@ -28,6 +28,7 @@ export interface ImovelDetalhesDto {
   lazer: Record<string, boolean>;
   social: Record<string, boolean>;
   intima: Record<string, boolean>;
+  caracteristicas: Record<string, string>;
 }
 
 export interface ProprietarioCotaDto {
@@ -76,6 +77,12 @@ export interface ImovelDto {
 function asBoolMap(val: unknown): Record<string, boolean> {
   return val && typeof val === "object" && !Array.isArray(val)
     ? (val as Record<string, boolean>)
+    : {};
+}
+
+function asStringMap(val: unknown): Record<string, string> {
+  return val && typeof val === "object" && !Array.isArray(val)
+    ? (val as Record<string, string>)
     : {};
 }
 
@@ -181,6 +188,7 @@ export class ImoveisRepository {
         lazer: asBoolMap(det?.lazer),
         social: asBoolMap(det?.social),
         intima: asBoolMap(det?.intima),
+        caracteristicas: asStringMap(det?.caracteristicas),
       };
 
       dtoPorId.set(base.id, {
@@ -369,6 +377,7 @@ export class ImoveisRepository {
           lazer: JSON.stringify(detalhes.lazer),
           social: JSON.stringify(detalhes.social),
           intima: JSON.stringify(detalhes.intima),
+          caracteristicas: JSON.stringify(detalhes.caracteristicas ?? {}),
         })
         .onConflict((oc) =>
           oc.column("imovel_id").doUpdateSet({
@@ -384,6 +393,7 @@ export class ImoveisRepository {
             lazer: JSON.stringify(detalhes.lazer),
             social: JSON.stringify(detalhes.social),
             intima: JSON.stringify(detalhes.intima),
+            caracteristicas: JSON.stringify(detalhes.caracteristicas ?? {}),
           }),
         )
         .execute();
@@ -448,6 +458,7 @@ export class ImoveisRepository {
         lazer: {},
         social: {},
         intima: {},
+        caracteristicas: {},
       },
       dados.tipos_piso_ids,
       tx,

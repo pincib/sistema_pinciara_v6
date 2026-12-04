@@ -1,4 +1,4 @@
-import { imovelAptoOportunidade } from "@pinciara/shared";
+import { comodidadesPara, imovelAptoOportunidade, ROTULO_CARACTERISTICA } from "@pinciara/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
@@ -45,6 +45,7 @@ const ABAS_HUB = [
   { id: "tributos", rotulo: "Tributos", modulo: "operacoes" },
   { id: "timeline", rotulo: "Linha do tempo", modulo: null },
   { id: "descricao", rotulo: "Descrição", modulo: null },
+  { id: "caracteristicas", rotulo: "Características", modulo: null },
 ] as const;
 
 type AbaHubId = (typeof ABAS_HUB)[number]["id"];
@@ -120,6 +121,7 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
       aba === "proprietarios" ||
       aba === "timeline" ||
       aba === "descricao" ||
+      aba === "caracteristicas" ||
       aba === "anexos" ||
       aba === "oportunidades"
     ) {
@@ -324,6 +326,8 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
             }
           />
         )
+      ) : aba === "caracteristicas" ? (
+        <CaracteristicasImovel imovel={imovel} />
       ) : aba === "anexos" ? (
         <AnexosImovelAba imovelId={imovel.id} podeEscrever={podeEscrever} />
       ) : aba === "oportunidades" ? (
@@ -367,5 +371,53 @@ export function ImovelFichaPage({ sessao }: { sessao: RespostaSessao }) {
         onCancelar={() => setConfirmarExcluir(false)}
       />
     </section>
+  );
+}
+
+function CaracteristicasImovel({ imovel }: { imovel: ImovelDto }) {
+  const det = imovel.detalhes;
+  const valores = Object.entries(det.caracteristicas ?? {}).filter(([, v]) => v);
+  const numeros = (
+    [
+      ["Quartos", det.quartos],
+      ["Banheiros", det.banheiros],
+      ["Salas", det.salas],
+      ["Lavabos", det.lavabos],
+      ["Vagas cobertas", det.vagas_cobertas],
+      ["Vagas descobertas", det.vagas_descobertas],
+    ] as const
+  ).filter(([, v]) => v !== null && v !== undefined && v !== 0);
+  const grupos = comodidadesPara(imovel.finalidade, imovel.tipo_imovel)
+    .map((g) => ({ titulo: g.titulo, marcados: g.itens.filter((i) => det[g.coluna]?.[i.chave]) }))
+    .filter((g) => g.marcados.length > 0);
+
+  if (valores.length === 0 && numeros.length === 0 && grupos.length === 0) {
+    return <EstadoTela estado="vazio" titulo="Nenhuma característica cadastrada" />;
+  }
+  return (
+    <div className="cartao">
+      <dl
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+          gap: 12,
+        }}
+      >
+        {[
+          ...numeros.map(([r, v]) => [r, String(v)] as const),
+          ...valores.map(([k, v]) => [ROTULO_CARACTERISTICA[k] ?? k, v] as const),
+        ].map(([rotulo, v]) => (
+          <div key={rotulo}>
+            <dt className="texto-apoio">{rotulo}</dt>
+            <dd style={{ margin: 0, whiteSpace: "pre-wrap" }}>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {grupos.map((g) => (
+        <p key={g.titulo} style={{ marginTop: 12 }}>
+          <strong>{g.titulo}:</strong> {g.marcados.map((i) => i.rotulo).join(", ")}
+        </p>
+      ))}
+    </div>
   );
 }
