@@ -785,15 +785,21 @@ export function ImovelFormPage() {
           colunas={1}
         >
           {comodidadesPara(finalidade, tipoImovel).map((grupo) => (
-            <fieldset key={grupo.titulo} style={{ border: 0, padding: 0, margin: 0 }}>
-              <legend className="texto-apoio" style={{ fontWeight: 600, marginBottom: 6 }}>
+            <fieldset key={grupo.titulo} style={{ border: 0, padding: 0, margin: "0 0 20px" }}>
+              <legend className="texto-apoio" style={{ fontWeight: 600, marginBottom: 10 }}>
                 {grupo.titulo}
               </legend>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 16px" }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+                  gap: "12px 24px",
+                }}
+              >
                 {grupo.itens.map((item) => (
                   <label
                     key={item.chave}
-                    style={{ display: "inline-flex", gap: 6, alignItems: "center" }}
+                    style={{ display: "inline-flex", gap: 8, alignItems: "center" }}
                   >
                     <input
                       type="checkbox"
