@@ -18,12 +18,34 @@ import {
   buscarImovelApi,
   criarImovelApi,
   type EdificioDto,
+  type ImovelDetalhesDto,
   listarEdificiosApi,
   listarPessoasApi,
   type PessoaDto,
   pbParaTextoPercentual,
   textoPercentualParaPb,
 } from "./cadastrosApi.js";
+
+function parsearMetragemM2(texto: string): number | null | undefined {
+  const limpo = texto.trim().replace(/\s+/g, "");
+  if (!limpo) {
+    return null;
+  }
+  const normalizado = limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo;
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(normalizado);
+  if (!match) {
+    return undefined;
+  }
+  const parteInteira = Number.parseInt(match[1] ?? "0", 10);
+  const parteDecimal = match[2];
+  if (!parteDecimal) {
+    return parteInteira;
+  }
+  const casas = Math.min(parteDecimal.length, 4);
+  const escala = 10 ** casas;
+  const fracao = Number.parseInt(parteDecimal.slice(0, casas), 10);
+  return (parteInteira * escala + fracao) / escala;
+}
 
 interface LinhaProprietarioForm {
   key: string;
@@ -67,6 +89,7 @@ export function ImovelFormPage() {
   const [quartos, setQuartos] = useState("");
   const [banheiros, setBanheiros] = useState("");
   const [vagasCobertas, setVagasCobertas] = useState("0");
+  const [detalhesOriginais, setDetalhesOriginais] = useState<ImovelDetalhesDto | null>(null);
   const [iptu, setIptu] = useState("");
   const [funesbom, setFunesbom] = useState("");
   const [observacoes, setObservacoes] = useState("");
@@ -122,6 +145,7 @@ export function ImovelFormPage() {
         setQuartos(im.detalhes.quartos !== null ? String(im.detalhes.quartos) : "");
         setBanheiros(im.detalhes.banheiros !== null ? String(im.detalhes.banheiros) : "");
         setVagasCobertas(String(im.detalhes.vagas_cobertas ?? 0));
+        setDetalhesOriginais(im.detalhes);
         setIptu(im.iptu_inscricao ?? "");
         setFunesbom(im.funesbom_inscricao ?? "");
         setObservacoes(im.observacoes ?? "");
@@ -164,6 +188,12 @@ export function ImovelFormPage() {
   async function aoSubmeter(evento: FormEvent): Promise<void> {
     evento.preventDefault();
     setErroGeral(null);
+
+    const metragemM2 = parsearMetragemM2(metragem);
+    if (metragemM2 === undefined) {
+      setErroGeral("Informe uma metragem válida (ex.: 85,5).");
+      return;
+    }
 
     if (!ehEdicao) {
       let somaPb = 0;
@@ -226,9 +256,7 @@ export function ImovelFormPage() {
         descricao: descricao.trim() || null,
         pendente,
         detalhes: {
-          metragem_m2: metragem.trim()
-            ? Number.parseInt(metragem.split(/[.,]/)[0] || "0", 10)
-            : null,
+          metragem_m2: metragemM2,
           quartos: quartos ? Number.parseInt(quartos, 10) : null,
           banheiros: banheiros ? Number.parseInt(banheiros, 10) : null,
           vagas_cobertas: Number.parseInt(vagasCobertas || "0", 10) || 0,
@@ -286,18 +314,18 @@ export function ImovelFormPage() {
         observacoes: observacoes.trim() || null,
         descricao: descricao.trim() || null,
         detalhes: {
-          metragem_m2: metragem.trim()
-            ? Number.parseInt(metragem.split(/[.,]/)[0] || "0", 10)
-            : null,
+          salas: detalhesOriginais?.salas ?? null,
+          lavabos: detalhesOriginais?.lavabos ?? null,
+          vagas_descobertas: detalhesOriginais?.vagas_descobertas ?? 0,
+          infraestrutura: detalhesOriginais?.infraestrutura ?? {},
+          servicos: detalhesOriginais?.servicos ?? {},
+          lazer: detalhesOriginais?.lazer ?? {},
+          social: detalhesOriginais?.social ?? {},
+          intima: detalhesOriginais?.intima ?? {},
+          metragem_m2: metragemM2,
           quartos: quartos ? Number.parseInt(quartos, 10) : null,
           banheiros: banheiros ? Number.parseInt(banheiros, 10) : null,
           vagas_cobertas: Number.parseInt(vagasCobertas || "0", 10) || 0,
-          vagas_descobertas: 0,
-          infraestrutura: {},
-          servicos: {},
-          lazer: {},
-          social: {},
-          intima: {},
         },
       });
       notificar("sucesso", "Imóvel atualizado.");

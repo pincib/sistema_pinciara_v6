@@ -386,4 +386,150 @@ describe("Cadastros: imóveis, pessoas, edifícios, importação e pendentes", (
       expect(mutacoes.some((m) => m.url.includes("/gravar"))).toBe(true);
     });
   });
+
+  it("preserva detalhes completos e metragem decimal ao editar e criar imóvel", async () => {
+    const mutacoes: Array<{ metodo: string; url: string; body: Record<string, unknown> }> = [];
+    const imovelDetalhado = {
+      id: 10,
+      codigo: "AP00010",
+      tipo_imovel: "apartamento",
+      edificio_id: null,
+      logradouro: "Rua Moreira César",
+      numero: "120",
+      complemento: "Apto 401",
+      bairro: "Icaraí",
+      cidade: "Niterói",
+      estado: "RJ",
+      cep: "24230060",
+      pretensao: "locacao",
+      finalidade: "residencial",
+      locado: true,
+      local_chaves: "Portaria",
+      iptu_inscricao: "12345",
+      funesbom_inscricao: null,
+      observacoes: "Sol da manhã",
+      descricao: "Descrição inicial",
+      condicoes_comerciais: null,
+      pendente: false,
+      ativo: true,
+      inativado_em: null,
+      campos: {},
+      versao: 3,
+      criado_em: "2026-10-01T10:00:00.000Z",
+      atualizado_em: "2026-10-01T10:00:00.000Z",
+      deletado_em: null,
+      detalhes: {
+        metragem_m2: "85.50",
+        salas: 2,
+        quartos: 3,
+        banheiros: 2,
+        lavabos: 1,
+        vagas_cobertas: 1,
+        vagas_descobertas: 2,
+        infraestrutura: { elevador: true },
+        servicos: { portaria_24h: true },
+        lazer: { piscina: true },
+        social: { varanda: true },
+        intima: { suite: true },
+      },
+      tipos_piso_ids: [],
+      codigos_anteriores: [],
+      proprietarios: [
+        { pessoa_id: 1, codigo: "PO00001", nome: "Carlos Silva", cota_pb: 10000, ativo: true },
+      ],
+    };
+
+    const fetchMock = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      const metodo = init?.method ?? "GET";
+      if (metodo !== "GET" && init?.body && typeof init.body === "string") {
+        mutacoes.push({
+          metodo,
+          url: u,
+          body: JSON.parse(init.body) as Record<string, unknown>,
+        });
+      }
+      if (u.includes("/avisos/contador")) {
+        return respostaJson({ nao_lidos: 0 });
+      }
+      if (u.includes("/imoveis/10") && metodo === "PATCH") {
+        return respostaJson({ ...imovelDetalhado, versao: 4 });
+      }
+      if (u.includes("/imoveis/10") && !u.includes("/imoveis/10/") && metodo === "GET") {
+        return respostaJson(imovelDetalhado);
+      }
+      if (u.endsWith("/imoveis") && metodo === "POST") {
+        return respostaJson({ ...imovelDetalhado, id: 99, codigo: "AP00099" }, 201);
+      }
+      return respostaJson({ dados: [], total: 0 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={["/cadastros/imoveis/10/editar"]}>
+        <RotasApp sessaoInicial={sessaoGestor()} />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { name: /Editar imóvel/i })).toBeInTheDocument();
+    const campoDescricao = await screen.findByLabelText(/Descrição do imóvel/i);
+    expect(campoDescricao).toHaveValue("Descrição inicial");
+
+    fireEvent.change(campoDescricao, { target: { value: "Descrição atualizada" } });
+    fireEvent.click(screen.getByRole("button", { name: /Salvar imóvel/i }));
+
+    await waitFor(() => {
+      expect(mutacoes.some((m) => m.metodo === "PATCH" && m.url.endsWith("/imoveis/10"))).toBe(
+        true,
+      );
+    });
+
+    const patchImovel = mutacoes.find((m) => m.metodo === "PATCH" && m.url.endsWith("/imoveis/10"));
+    expect(patchImovel?.body.descricao).toBe("Descrição atualizada");
+    expect(patchImovel?.body.detalhes).toEqual({
+      metragem_m2: 85.5,
+      salas: 2,
+      quartos: 3,
+      banheiros: 2,
+      lavabos: 1,
+      vagas_cobertas: 1,
+      vagas_descobertas: 2,
+      infraestrutura: { elevador: true },
+      servicos: { portaria_24h: true },
+      lazer: { piscina: true },
+      social: { varanda: true },
+      intima: { suite: true },
+    });
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={["/cadastros/imoveis/novo"]}>
+        <RotasApp sessaoInicial={sessaoGestor()} />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { name: /Novo imóvel/i })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Logradouro/i), {
+      target: { value: "Rua Presidente Backer" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Número/i), { target: { value: "88" } });
+    fireEvent.change(screen.getByLabelText(/^CEP/i), { target: { value: "24220041" } });
+    fireEvent.change(screen.getByLabelText(/Local das chaves/i), { target: { value: "Matriz" } });
+    fireEvent.change(screen.getByLabelText(/Metragem/i), { target: { value: "85,5" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Novo proprietário$/i }));
+    fireEvent.change(screen.getByLabelText(/Nome do proprietário/i), {
+      target: { value: "Helena Rocha" },
+    });
+    fireEvent.click(screen.getByLabelText(/Salvar como pendente/i));
+    fireEvent.click(screen.getByRole("button", { name: /Salvar imóvel/i }));
+
+    await waitFor(() => {
+      expect(mutacoes.some((m) => m.metodo === "POST" && m.url.endsWith("/imoveis"))).toBe(true);
+    });
+
+    const postImovel = mutacoes.find((m) => m.metodo === "POST" && m.url.endsWith("/imoveis"));
+    expect((postImovel?.body.detalhes as Record<string, unknown> | undefined)?.metragem_m2).toBe(
+      85.5,
+    );
+  });
 });

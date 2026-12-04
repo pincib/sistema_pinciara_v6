@@ -281,4 +281,122 @@ describe("0014_importacoes — CSV em etapas, dry-run, hash duplicado, pendentes
       await app.close();
     }
   });
+
+  it("converte valores monetários pt-BR e decimais em centavos sem float e reporta erros em valores inválidos", async () => {
+    const gestorExistente = await db
+      .selectFrom("usuarios")
+      .select("id")
+      .where("email", "=", "gestor@import.local")
+      .executeTakeFirst();
+    if (!gestorExistente) {
+      await criarPrimeiroGestor(db, {
+        nome: "Gestor Import",
+        email: "gestor@import.local",
+        senha: "SenhaGestor!2026",
+      });
+    }
+
+    const modulo = await Test.createTestingModule({
+      imports: [AppModule],
+    })
+      .overrideProvider(BANCO_KYSELY)
+      .useValue(db)
+      .compile();
+
+    const app = modulo.createNestApplication();
+    configurarAplicacaoNest(app);
+    await app.init();
+
+    try {
+      const srv = app.getHttpServer();
+      const agGestor = request.agent(srv);
+      const login = await agGestor
+        .post("/api/v1/auth/login")
+        .send({ email: "gestor@import.local", senha: "SenhaGestor!2026" });
+      const csrf = login.body.csrf as string;
+
+      const csvMonetario = [
+        "Ref;Tipo;Finalidade;Endereco;Bairro;Cidade;Locacao;Venda;Condominio;IPTU",
+        "AP9001;Apartamento;Residencial;Rua dos Testes;Icaraí;Niterói;R$ 2.500,00;2.500;1234,56;250.50",
+        "AP9002;Apartamento;Residencial;Rua Zero e Vazio;Centro;Niterói;0;;0,00;",
+        "AP9003;Apartamento;Residencial;Rua Invalida;Santa Rosa;Niterói;valor_invalido;abc;;",
+      ].join("\n");
+
+      const resLote = await agGestor.post("/api/v1/importacoes").set("X-CSRF-Token", csrf).send({
+        entidade: "imovel",
+        nome_arquivo: "imoveis_monetarios.csv",
+        conteudo_csv: csvMonetario,
+      });
+      expect(resLote.status).toBe(201);
+      const loteUuid = resLote.body.uuid as string;
+
+      const resMap = await agGestor
+        .put(`/api/v1/importacoes/${loteUuid}/mapeamento`)
+        .set("X-CSRF-Token", csrf)
+        .send({
+          mapeamento: {
+            Ref: "codigo",
+            Tipo: "tipo_imovel",
+            Finalidade: "finalidade",
+            Endereco: "logradouro",
+            Bairro: "bairro",
+            Cidade: "cidade",
+            Locacao: "campos.valor_locacao",
+            Venda: "campos.valor_venda",
+            Condominio: "campos.valor_condominio",
+            IPTU: "campos.valor_iptu",
+          },
+        });
+      expect(resMap.status).toBe(200);
+
+      const resVal = await agGestor
+        .post(`/api/v1/importacoes/${loteUuid}/validar`)
+        .set("X-CSRF-Token", csrf);
+      expect(resVal.status).toBe(200);
+      expect(resVal.body.validas).toBe(2);
+      expect(resVal.body.erros).toHaveLength(1);
+      expect(resVal.body.erros[0]).toMatchObject({
+        linha: 4,
+        erros: {
+          valor_locacao: expect.any(String),
+          valor_venda: expect.any(String),
+        },
+      });
+
+      const resGravar = await agGestor
+        .post(`/api/v1/importacoes/${loteUuid}/gravar`)
+        .set("X-CSRF-Token", csrf);
+      expect(resGravar.status).toBe(200);
+      expect(resGravar.body.criados).toBe(2);
+
+      const imovelValido = await db
+        .selectFrom("imoveis")
+        .select(["codigo", "pretensao", "campos"])
+        .where("codigo", "=", "AP9001")
+        .executeTakeFirstOrThrow();
+      expect(imovelValido.pretensao).toBe("ambos");
+      expect(imovelValido.campos).toEqual({
+        valor_locacao: "250000",
+        valor_venda: "250000",
+        valor_condominio: "123456",
+        valor_iptu: "25050",
+      });
+
+      const imovelZeros = await db
+        .selectFrom("imoveis")
+        .select(["codigo", "campos"])
+        .where("codigo", "=", "AP9002")
+        .executeTakeFirstOrThrow();
+      expect(imovelZeros.campos).toEqual({});
+
+      const imovelInvalido = await db
+        .selectFrom("imoveis")
+        .select("id")
+        .where("codigo", "=", "AP9003")
+        .executeTakeFirst();
+      expect(imovelInvalido).toBeUndefined();
+    } finally {
+      await app.close();
+    }
+  });
 });

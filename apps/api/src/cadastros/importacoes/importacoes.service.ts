@@ -6,6 +6,7 @@ import {
   type CriarLoteImportacaoInput,
   type CriarPessoaInput,
   CriarPessoaSchema,
+  converterReaisParaCentavos,
   DominioErro,
   type EntidadeImportacao,
   type MapeamentoImportacaoInput,
@@ -95,6 +96,37 @@ function converterInteiroCsv(valor: string): number | undefined {
   if (!limpo) return undefined;
   const parsed = Number.parseInt(limpo, 10);
   return Number.isFinite(parsed) && String(parsed) === limpo ? parsed : undefined;
+}
+
+function converterValorMonetarioCsv(
+  valor: unknown,
+): { centavos: bigint } | { vazio: true } | { erro: string } {
+  if (valor === undefined || valor === null) {
+    return { vazio: true };
+  }
+  if (typeof valor !== "string") {
+    return { erro: "Valor monetário inválido" };
+  }
+  const limpo = valor.trim();
+  if (!limpo) {
+    return { vazio: true };
+  }
+
+  const semPrefixo = limpo.replace(/^R\$\s*/i, "").replace(/\s+/g, "");
+  if (!semPrefixo) {
+    return { erro: "Valor monetário inválido" };
+  }
+
+  // Aceita decimal com ponto de 1-2 casas (ex.: "250.50") sem confundir com milhar pt-BR ("2.500")
+  const textoNormalizado = /^-?\d+\.\d{1,2}$/.test(semPrefixo)
+    ? semPrefixo.replace(".", ",")
+    : limpo;
+
+  try {
+    return { centavos: converterReaisParaCentavos(textoNormalizado) };
+  } catch {
+    return { erro: "Valor monetário inválido" };
+  }
 }
 
 function formatarErrosZod(issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>) {
@@ -563,16 +595,6 @@ export class ImportacoesService {
         .replace(/[\u0300-\u036f]/g, "");
     };
 
-    const parseNumeroValor = (valor: unknown): number | undefined => {
-      if (typeof valor === "number") return Number.isFinite(valor) ? valor : undefined;
-      if (typeof valor !== "string") return undefined;
-      const limpo = valor.trim().replace(/\s+/g, "");
-      if (!limpo) return undefined;
-      const normalizado = limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo;
-      const parsed = Number.parseFloat(normalizado);
-      return Number.isFinite(parsed) ? parsed : undefined;
-    };
-
     const entrada: Record<string, unknown> = {
       ...bruto,
       pendente: true,
@@ -603,18 +625,25 @@ export class ImportacoesService {
       entrada.pretensao = normalizarTextoEnum(entrada.pretensao);
     }
 
+    const errosMonetarios: Record<string, string> = {};
     if (entrada.campos && typeof entrada.campos === "object" && !Array.isArray(entrada.campos)) {
       const camposLimpos: Record<string, unknown> = {
         ...(entrada.campos as Record<string, unknown>),
       };
       for (const chave of ["valor_venda", "valor_locacao", "valor_condominio", "valor_iptu"]) {
         if (chave in camposLimpos) {
-          const num = parseNumeroValor(camposLimpos[chave]);
-          if (num === undefined || num <= 0) {
+          const convertido = converterValorMonetarioCsv(camposLimpos[chave]);
+          if ("erro" in convertido) {
+            errosMonetarios[chave] = convertido.erro;
+            delete camposLimpos[chave];
+          } else if ("vazio" in convertido || convertido.centavos === 0n) {
+            delete camposLimpos[chave];
+          } else if (convertido.centavos < 0n) {
+            errosMonetarios[chave] = "Valor monetário não pode ser negativo";
             delete camposLimpos[chave];
           } else {
             // campo tipo "dinheiro" é string de centavos
-            camposLimpos[chave] = String(Math.round(num * 100));
+            camposLimpos[chave] = convertido.centavos.toString();
           }
         }
       }
@@ -667,8 +696,13 @@ export class ImportacoesService {
     }
 
     const parsed = CriarImovelSchema.safeParse(entrada);
-    if (!parsed.success) {
-      return { erros: formatarErrosZod(parsed.error.issues) };
+    if (!parsed.success || Object.keys(errosMonetarios).length > 0) {
+      return {
+        erros: {
+          ...(parsed.success ? {} : formatarErrosZod(parsed.error.issues)),
+          ...errosMonetarios,
+        },
+      };
     }
 
     if (parsed.data.edificio_id !== undefined && parsed.data.edificio_id !== null) {
