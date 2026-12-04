@@ -1,5 +1,7 @@
 import {
+  type ColunaComodidade,
   CriarImovelSchema,
+  comodidadesPara,
   FINALIDADES_IMOVEL,
   type FinalidadeImovel,
   PRETENSOES_IMOVEL,
@@ -90,6 +92,15 @@ export function ImovelFormPage() {
   const [banheiros, setBanheiros] = useState("");
   const [vagasCobertas, setVagasCobertas] = useState("0");
   const [detalhesOriginais, setDetalhesOriginais] = useState<ImovelDetalhesDto | null>(null);
+  const [comodidades, setComodidades] = useState<Record<ColunaComodidade, Record<string, boolean>>>(
+    {
+      infraestrutura: {},
+      servicos: {},
+      lazer: {},
+      social: {},
+      intima: {},
+    },
+  );
   const [iptu, setIptu] = useState("");
   const [funesbom, setFunesbom] = useState("");
   const [observacoes, setObservacoes] = useState("");
@@ -146,6 +157,13 @@ export function ImovelFormPage() {
         setBanheiros(im.detalhes.banheiros !== null ? String(im.detalhes.banheiros) : "");
         setVagasCobertas(String(im.detalhes.vagas_cobertas ?? 0));
         setDetalhesOriginais(im.detalhes);
+        setComodidades({
+          infraestrutura: im.detalhes.infraestrutura,
+          servicos: im.detalhes.servicos,
+          lazer: im.detalhes.lazer,
+          social: im.detalhes.social,
+          intima: im.detalhes.intima,
+        });
         setIptu(im.iptu_inscricao ?? "");
         setFunesbom(im.funesbom_inscricao ?? "");
         setObservacoes(im.observacoes ?? "");
@@ -261,11 +279,7 @@ export function ImovelFormPage() {
           banheiros: banheiros ? Number.parseInt(banheiros, 10) : null,
           vagas_cobertas: Number.parseInt(vagasCobertas || "0", 10) || 0,
           vagas_descobertas: 0,
-          infraestrutura: {},
-          servicos: {},
-          lazer: {},
-          social: {},
-          intima: {},
+          ...comodidades,
         },
         proprietarios: proprietariosPayload,
       };
@@ -317,11 +331,7 @@ export function ImovelFormPage() {
           salas: detalhesOriginais?.salas ?? null,
           lavabos: detalhesOriginais?.lavabos ?? null,
           vagas_descobertas: detalhesOriginais?.vagas_descobertas ?? 0,
-          infraestrutura: detalhesOriginais?.infraestrutura ?? {},
-          servicos: detalhesOriginais?.servicos ?? {},
-          lazer: detalhesOriginais?.lazer ?? {},
-          social: detalhesOriginais?.social ?? {},
-          intima: detalhesOriginais?.intima ?? {},
+          ...comodidades,
           metragem_m2: metragemM2,
           quartos: quartos ? Number.parseInt(quartos, 10) : null,
           banheiros: banheiros ? Number.parseInt(banheiros, 10) : null,
@@ -368,6 +378,7 @@ export function ImovelFormPage() {
           { id: "secao-identificacao", titulo: "Identificação" },
           { id: "secao-endereco", titulo: "Endereço" },
           { id: "secao-detalhes", titulo: "Detalhes e inscrições" },
+          { id: "secao-comodidades", titulo: "Comodidades" },
           ...(ehEdicao ? [] : [{ id: "secao-proprietarios", titulo: "Proprietários (100%)" }]),
         ]}
         textoSalvar="Salvar imóvel"
@@ -692,6 +703,43 @@ export function ImovelFormPage() {
               />
             )}
           />
+        </FormSecao>
+
+        <FormSecao
+          id="secao-comodidades"
+          titulo={`Comodidades (${finalidade === "comercial" ? "comercial" : "residencial"})`}
+          colunas={1}
+        >
+          {comodidadesPara(finalidade, tipoImovel).map((grupo) => (
+            <fieldset key={grupo.titulo} style={{ border: 0, padding: 0, margin: 0 }}>
+              <legend className="texto-apoio" style={{ fontWeight: 600, marginBottom: 6 }}>
+                {grupo.titulo}
+              </legend>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 16px" }}>
+                {grupo.itens.map((item) => (
+                  <label
+                    key={item.chave}
+                    style={{ display: "inline-flex", gap: 6, alignItems: "center" }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={comodidades[grupo.coluna][item.chave] === true}
+                      onChange={(e) =>
+                        setComodidades((atual) => ({
+                          ...atual,
+                          [grupo.coluna]: {
+                            ...atual[grupo.coluna],
+                            [item.chave]: e.target.checked,
+                          },
+                        }))
+                      }
+                    />
+                    {item.rotulo}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
         </FormSecao>
 
         {!ehEdicao ? (
