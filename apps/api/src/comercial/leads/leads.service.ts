@@ -139,6 +139,8 @@ export class LeadsService {
         preferencias: dados.preferencias ?? null,
         campos: camposValidados,
         criado_por: ator.usuarioId ?? null,
+        criado_em: agora,
+        atualizado_em: agora,
         imoveis: imoveisNorm,
       });
 

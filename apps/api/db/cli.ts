@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   criarBanco,
+  exigirBancoLocalOuConfirmado,
   fecharPool,
   obterUrlBancoMigracao,
   obterUrlBancoTeste,
@@ -23,6 +24,9 @@ carregarEnv();
 const acao = process.argv[2];
 const alvoTeste = process.argv.includes("--teste");
 const url = alvoTeste ? obterUrlBancoTeste() : obterUrlBancoMigracao();
+if (!alvoTeste) {
+  exigirBancoLocalOuConfirmado(url);
+}
 const { db, pool } = criarBanco(url);
 
 try {

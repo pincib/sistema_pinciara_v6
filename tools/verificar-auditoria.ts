@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { verificarCadeiaAuditoria } from "../apps/api/src/nucleo/auditoria/auditoria.hash.ts";
 import { criarBanco, fecharPool, obterUrlBancoApp } from "../apps/api/src/shared-kernel/banco.ts";
+import { exigirBancoLocalOuConfirmado } from "./db-env.ts";
 
 function carregarEnv(): void {
   const candidatos = [resolve(process.cwd(), ".env"), resolve(process.cwd(), "../../.env")];
@@ -15,7 +16,9 @@ function carregarEnv(): void {
 
 async function main(): Promise<void> {
   carregarEnv();
-  const { db, pool } = criarBanco(obterUrlBancoApp());
+  const url = obterUrlBancoApp();
+  exigirBancoLocalOuConfirmado(url);
+  const { db, pool } = criarBanco(url);
   try {
     const resultado = await verificarCadeiaAuditoria(db);
     if (resultado.integra) {

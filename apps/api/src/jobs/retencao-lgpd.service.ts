@@ -48,8 +48,8 @@ export class RetencaoLgpdService {
       .executeTakeFirst();
 
     return {
-      sessoesRemovidas: Number(resSessoes.numDeletedRows ?? 0n),
-      lotesImportacaoLimpos: Number(resLotes.numUpdatedRows ?? 0n),
+      sessoesRemovidas: Number.parseInt(String(resSessoes.numDeletedRows ?? 0n), 10),
+      lotesImportacaoLimpos: Number.parseInt(String(resLotes.numUpdatedRows ?? 0n), 10),
     };
   }
 }

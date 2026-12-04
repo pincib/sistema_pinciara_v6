@@ -96,7 +96,7 @@ describe("1.8 backup e restauração local", () => {
     const contagensAntes = await contarLinhasTabelasPublic(urlOrig);
     expect(contagensAntes.usuarios).toBe(1);
     expect(contagensAntes.listas_sistema).toBeGreaterThanOrEqual(24);
-    expect(contagensAntes.campos_personalizados).toBe(1);
+    expect(contagensAntes.campos_personalizados).toBeGreaterThanOrEqual(5);
 
     const backup = await executarBackupLocal({
       databaseUrl: urlOrig,

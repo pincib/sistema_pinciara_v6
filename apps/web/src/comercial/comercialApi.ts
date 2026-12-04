@@ -188,6 +188,8 @@ export function podeEditarLead(
   return meuCorretorIds.includes(leadCorretorId);
 }
 
+const MAX_PAGINAS_LEADS = 100;
+
 // Kanban: busca todos os leads completos, página a página (a API limita 100 por página).
 export async function listarLeadsApi(filtros?: { q?: string; corretor_id?: number }) {
   type Pagina = {
@@ -204,7 +206,7 @@ export async function listarLeadsApi(filtros?: { q?: string; corretor_id?: numbe
   }
   let primeira: Pagina | null = null;
   const dados: LeadDto[] = [];
-  for (let pagina = 1; ; pagina++) {
+  for (let pagina = 1; pagina <= MAX_PAGINAS_LEADS; pagina++) {
     sp.set("pagina", String(pagina));
     const res = await requisitarApi<Pagina>(`/leads?${sp.toString()}`);
     primeira ??= res;
@@ -213,7 +215,10 @@ export async function listarLeadsApi(filtros?: { q?: string; corretor_id?: numbe
       break;
     }
   }
-  return { ...primeira!, dados };
+  if (!primeira) {
+    throw new Error("Falha ao carregar leads");
+  }
+  return { ...primeira, dados };
 }
 
 export function buscarLeadApi(id: number) {

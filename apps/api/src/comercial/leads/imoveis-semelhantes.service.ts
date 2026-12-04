@@ -28,7 +28,10 @@ export interface LeadInteressadoDto {
   motivo: string;
 }
 
-const VARIACAO_PRECO = 0.15;
+const VARIACAO_MIN_PCT = 85n;
+const VARIACAO_MAX_PCT = 115n;
+const DIVISOR_MILHAR_CENTAVOS = 10_000_000n;
+const MEIO_DIVISOR_MILHAR_CENTAVOS = 5_000_000n;
 
 // Faixa de ±15% do orçamento, em reais, com os limites arredondados para o milhar mais próximo.
 export function faixaPreco(
@@ -37,11 +40,13 @@ export function faixaPreco(
   if (centavos === null || centavos <= 0n) {
     return null;
   }
-  const reais = Number(centavos) / 100;
-  const arredondar = (v: number) => Math.round(v / 1000) * 1000;
+  const arredondarMilhar = (fatorPct: bigint) => {
+    const milhares = (centavos * fatorPct + MEIO_DIVISOR_MILHAR_CENTAVOS) / DIVISOR_MILHAR_CENTAVOS;
+    return Number.parseInt((milhares * 1000n).toString(), 10);
+  };
   return {
-    min_reais: arredondar(reais * (1 - VARIACAO_PRECO)),
-    max_reais: arredondar(reais * (1 + VARIACAO_PRECO)),
+    min_reais: arredondarMilhar(VARIACAO_MIN_PCT),
+    max_reais: arredondarMilhar(VARIACAO_MAX_PCT),
   };
 }
 
@@ -467,7 +472,7 @@ export class ImoveisSemelhantesService {
           : [],
       );
     } catch (e) {
-      this.logger.warn(`IA ${modelo}: ${e instanceof Error ? e.name + " " + e.message : "erro"}`);
+      this.logger.warn(`IA ${modelo}: ${e instanceof Error ? `${e.name} ${e.message}` : "erro"}`);
       return null;
     }
   }

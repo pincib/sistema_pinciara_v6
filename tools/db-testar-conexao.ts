@@ -1,6 +1,6 @@
 import { Client } from "pg";
 import { garantirBancoTeste } from "./db-criar-teste.ts";
-import { carregarEnvLocal, exigirEnv } from "./db-env.ts";
+import { carregarEnvLocal, exigirBancoLocalOuConfirmado, exigirEnv } from "./db-env.ts";
 
 async function testarUrl(rotulo: string, connectionString: string): Promise<void> {
   const cliente = new Client({ connectionString });
@@ -19,6 +19,8 @@ async function testarUrl(rotulo: string, connectionString: string): Promise<void
 carregarEnvLocal();
 const urlDev = exigirEnv("DATABASE_URL");
 const urlTest = exigirEnv("DATABASE_URL_TEST");
+exigirBancoLocalOuConfirmado(urlDev);
+exigirBancoLocalOuConfirmado(urlTest);
 
 await garantirBancoTeste("pinciara_test");
 await testarUrl("pinciara_dev", urlDev);

@@ -181,6 +181,8 @@ export interface NovoLeadPersistencia {
   preferencias: string | null;
   campos: Record<string, unknown>;
   criado_por: number | null;
+  criado_em: Date;
+  atualizado_em: Date;
   imoveis: Array<{ imovel_id: number; prioridade: number; interesse: NivelInteresseImovel }>;
 }
 
@@ -289,6 +291,8 @@ export class LeadsRepository {
         preferencias: dados.preferencias,
         campos: JSON.stringify(dados.campos) as unknown as Record<string, unknown>,
         criado_por: dados.criado_por,
+        criado_em: dados.criado_em,
+        atualizado_em: dados.atualizado_em,
         deletado_em: null,
       })
       .returning("id")

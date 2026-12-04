@@ -677,7 +677,13 @@ describe("FollowUpsTab e imóveis semelhantes (T23-T38)", () => {
 
     fireEvent.click(await screen.findByRole("tab", { name: "Follow-up" }));
     const botoesSugerir = await screen.findAllByRole("button", { name: "Sugerir imóveis" });
-    fireEvent.click(botoesSugerir[0]!);
+    const [botaoLeadA, botaoLeadB] = botoesSugerir;
+    expect(botaoLeadA).toBeDefined();
+    expect(botaoLeadB).toBeDefined();
+    if (!botaoLeadA || !botaoLeadB) {
+      throw new Error("Botões 'Sugerir imóveis' esperados");
+    }
+    fireEvent.click(botaoLeadA);
 
     const drawer = await screen.findByRole("dialog");
     expect(within(drawer).getByText(/Imóveis para Lead A/i)).toBeInTheDocument();
@@ -697,7 +703,7 @@ describe("FollowUpsTab e imóveis semelhantes (T23-T38)", () => {
     await waitFor(() => {
       expect(patchCalls.some((c) => c.url.endsWith("/leads/1"))).toBe(true);
     });
-    expect(patchCalls[0]!.body).toMatchObject({
+    expect(patchCalls[0]?.body).toMatchObject({
       versao: 1,
       imoveis: [
         { imovel_id: 10, prioridade: 1, interesse: "alto" },
@@ -706,7 +712,7 @@ describe("FollowUpsTab e imóveis semelhantes (T23-T38)", () => {
     });
 
     // T33 + T38: troca para Lead B sem sugestões
-    fireEvent.click(botoesSugerir[1]!);
+    fireEvent.click(botaoLeadB);
     const drawerB = await screen.findByRole("dialog");
     expect(within(drawerB).getByText(/Imóveis para Lead B/i)).toBeInTheDocument();
     expect(await within(drawerB).findByText(/Sem sugestões/i)).toBeInTheDocument();

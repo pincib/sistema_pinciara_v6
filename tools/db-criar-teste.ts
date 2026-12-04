@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Client } from "pg";
-import { carregarEnvLocal, exigirEnv } from "./db-env.ts";
+import { carregarEnvLocal, exigirBancoLocalOuConfirmado, exigirEnv } from "./db-env.ts";
 
 const REGEX_NOME_BANCO = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 
@@ -10,7 +10,16 @@ export async function garantirBancoTeste(nomeBanco: string = "pinciara_test"): P
     throw new Error(`Nome de banco inválido: ${nomeBanco}`);
   }
   carregarEnvLocal();
-  const urlBase = process.env.DATABASE_URL_MIGRACAO?.trim() || exigirEnv("DATABASE_URL");
+  const urlTeste = process.env.DATABASE_URL_TEST?.trim();
+  let urlBase: string;
+  if (urlTeste) {
+    const urlManutencao = new URL(urlTeste);
+    urlManutencao.pathname = "/postgres";
+    urlBase = urlManutencao.toString();
+  } else {
+    urlBase = process.env.DATABASE_URL_MIGRACAO?.trim() || exigirEnv("DATABASE_URL");
+  }
+  exigirBancoLocalOuConfirmado(urlBase);
   const cliente = new Client({ connectionString: urlBase });
   await cliente.connect();
   try {

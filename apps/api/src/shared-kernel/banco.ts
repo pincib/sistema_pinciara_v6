@@ -21,13 +21,45 @@ export interface ConexaoBanco {
   pool: pg.Pool;
 }
 
-function ehHostLocal(connectionString: string): boolean {
+const HOSTS_LOCAIS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+
+export function ehHostLocal(connectionString: string): boolean {
   try {
     const host = new URL(connectionString).hostname.toLowerCase();
-    return host === "localhost" || host === "127.0.0.1" || host === "::1";
+    return HOSTS_LOCAIS.has(host);
   } catch {
     return false;
   }
+}
+
+export function mascararUrlBanco(connectionString: string): string {
+  try {
+    const url = new URL(connectionString);
+    const porta = url.port || "5432";
+    const banco = url.pathname.replace(/^\/+/, "") || "(sem-banco)";
+    return `${url.hostname}:${porta}/${banco}`;
+  } catch {
+    return "(url-invalida)";
+  }
+}
+
+export function exigirBancoLocalOuConfirmado(
+  connectionString: string,
+  opcoes?: { argv?: readonly string[]; env?: NodeJS.ProcessEnv },
+): void {
+  if (ehHostLocal(connectionString)) {
+    return;
+  }
+  const argv = opcoes?.argv ?? process.argv;
+  const env = opcoes?.env ?? process.env;
+  const confirmadoPorFlag = argv.includes("--producao");
+  const confirmadoPorEnv = env.PERMITIR_BANCO_REMOTO?.trim().toLowerCase() === "true";
+  if (confirmadoPorFlag || confirmadoPorEnv) {
+    return;
+  }
+  throw new Error(
+    `Operação bloqueada: banco remoto detectado (${mascararUrlBanco(connectionString)}). Passe --producao ou defina PERMITIR_BANCO_REMOTO=true para confirmar.`,
+  );
 }
 
 export function criarOpcoesPool(
