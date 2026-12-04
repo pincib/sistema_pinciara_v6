@@ -34,12 +34,16 @@ import type { RequisicaoAutenticada } from "../../nucleo/auth/sessao.guard.js";
 import { Modulo, Permite, RestritoAGestor } from "../../nucleo/modulos.registry.js";
 import { ZodValidationPipe } from "../../shared-kernel/zod-validacao.pipe.js";
 import type { AvaliacaoPrestadorDto, PessoaDto } from "./pessoas.repository.js";
-import { PessoasService } from "./pessoas.service.js";
+import { type AtorPessoa, PessoasService } from "./pessoas.service.js";
 
 const PapelParamSchema = z.enum(PAPEIS_PESSOA, { error: "Papel inválido" });
 
-function atorDe(req: RequisicaoAutenticada) {
-  return { usuarioId: req.usuario?.id ?? null, ip: req.ip ?? null };
+function atorDe(req: RequisicaoAutenticada): AtorPessoa {
+  return {
+    usuarioId: req.usuario?.id ?? null,
+    ip: req.ip ?? null,
+    perfil: req.usuario?.perfil,
+  };
 }
 
 @Modulo("cadastros")

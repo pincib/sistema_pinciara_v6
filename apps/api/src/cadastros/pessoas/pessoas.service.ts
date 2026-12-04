@@ -65,7 +65,7 @@ function resumirPessoaParaListagem(p: PessoaDto): PessoaDto {
   return resumo;
 }
 
-function filtrarPessoaPorPerfil(p: PessoaDto, perfil?: PerfilUsuario): PessoaDto {
+function filtrarPessoaPorPerfil(p: PessoaDto, perfil?: PerfilUsuario | null): PessoaDto {
   // Perfil comercial não tem acesso a dados bancários/financeiros de proprietários, inquilinos e fiadores.
   if (perfil !== "comercial") {
     return p;
@@ -82,6 +82,54 @@ function filtrarPessoaPorPerfil(p: PessoaDto, perfil?: PerfilUsuario): PessoaDto
         }
       : {}),
   };
+}
+
+export type AtorPessoa = AtorAuditoria & { perfil?: PerfilUsuario | null | undefined };
+
+function temDadosBancariosProprietario(
+  dados: CriarPessoaInput["dados_proprietario"] | undefined,
+): boolean {
+  if (!dados) {
+    return false;
+  }
+  return (
+    (dados.pix_chave !== undefined && dados.pix_chave !== null && dados.pix_chave !== "") ||
+    (dados.banco !== undefined && dados.banco !== null && dados.banco !== "") ||
+    (dados.agencia !== undefined && dados.agencia !== null && dados.agencia !== "") ||
+    (dados.conta !== undefined && dados.conta !== null && dados.conta !== "") ||
+    (dados.dia_repasse !== undefined && dados.dia_repasse !== null)
+  );
+}
+
+function validarRestricoesComercial(
+  dados: {
+    dados_proprietario?: CriarPessoaInput["dados_proprietario"] | undefined;
+    dados_fiador?: CriarPessoaInput["dados_fiador"] | undefined;
+    dados_inquilino?: CriarPessoaInput["dados_inquilino"] | undefined;
+  },
+  perfil: PerfilUsuario | null | undefined,
+  modo: "criar" | "mutar",
+): void {
+  if (perfil !== "comercial") {
+    return;
+  }
+  const bloqueiaProprietario =
+    modo === "mutar"
+      ? dados.dados_proprietario !== undefined
+      : temDadosBancariosProprietario(dados.dados_proprietario);
+  const bloqueiaFiador = dados.dados_fiador !== undefined;
+  const bloqueiaRendaInquilino =
+    modo === "mutar"
+      ? dados.dados_inquilino?.renda_centavos !== undefined
+      : dados.dados_inquilino?.renda_centavos !== undefined &&
+        dados.dados_inquilino.renda_centavos !== null;
+
+  if (bloqueiaProprietario || bloqueiaFiador || bloqueiaRendaInquilino) {
+    throw new DominioErro(
+      "SEM_PERMISSAO",
+      "Perfil comercial não pode alterar dados bancários ou financeiros da pessoa",
+    );
+  }
 }
 
 function resumoAuditoriaPessoa(
@@ -124,7 +172,7 @@ export class PessoasService {
     return filtrarPessoaPorPerfil(pessoa, perfil);
   }
 
-  async criar(dados: CriarPessoaInput, ator: AtorAuditoria = {}): Promise<PessoaDto> {
+  async criar(dados: CriarPessoaInput, ator: AtorPessoa = {}): Promise<PessoaDto> {
     const db = this.repo.exigirBanco();
     return db.transaction().execute((tx) => this.criarNaTransacao(tx, dados, ator));
   }
@@ -132,8 +180,9 @@ export class PessoasService {
   async criarNaTransacao(
     tx: Transaction<BancoDados>,
     dados: CriarPessoaInput,
-    ator: AtorAuditoria = {},
+    ator: AtorPessoa = {},
   ): Promise<PessoaDto> {
+    validarRestricoesComercial(dados, ator.perfil, "criar");
     const camposValidados = await this.camposService.validarValores("pessoa", dados.campos);
 
     if (dados.cpf_cnpj) {
@@ -182,14 +231,15 @@ export class PessoasService {
       depois: resumoAuditoriaPessoa(criada),
     });
 
-    return criada;
+    return filtrarPessoaPorPerfil(criada, ator.perfil);
   }
 
   async atualizar(
     id: number,
     dados: AtualizarPessoaInput,
-    ator: AtorAuditoria = {},
+    ator: AtorPessoa = {},
   ): Promise<PessoaDto> {
+    validarRestricoesComercial(dados, ator.perfil, "mutar");
     const db = this.repo.exigirBanco();
     const atual = await this.repo.buscarPorId(id);
     if (!atual) {
@@ -252,9 +302,22 @@ export class PessoasService {
         }
       }
 
+      const temCampoBase =
+        dados.nome !== undefined ||
+        cpfNormalizado !== undefined ||
+        telefoneNormalizado !== undefined ||
+        emailNormalizado !== undefined ||
+        dados.emails_extras !== undefined ||
+        dados.nascimento !== undefined ||
+        dados.rg !== undefined ||
+        dados.profissao !== undefined ||
+        dados.endereco !== undefined ||
+        dados.observacoes !== undefined ||
+        camposValidados !== undefined;
+
       const atualizada = await this.repo.atualizarComVersao(
         id,
-        dados,
+        temCampoBase ? dados : { ...dados, observacoes: atual.observacoes },
         {
           ...(cpfNormalizado !== undefined ? { cpf_cnpj: cpfNormalizado } : {}),
           ...(telefoneNormalizado !== undefined ? { telefone: telefoneNormalizado } : {}),
@@ -288,15 +351,16 @@ export class PessoasService {
         depois: resumoAuditoriaPessoa(atualizada, camposAlterados),
       });
 
-      return atualizada;
+      return filtrarPessoaPorPerfil(atualizada, ator.perfil);
     });
   }
 
   async adicionarPapel(
     id: number,
     dados: AdicionarPapelPessoaInput,
-    ator: AtorAuditoria = {},
+    ator: AtorPessoa = {},
   ): Promise<PessoaDto> {
+    validarRestricoesComercial(dados, ator.perfil, "mutar");
     const db = this.repo.exigirBanco();
     return db.transaction().execute(async (tx) => {
       const atual = await this.repo.buscarPorId(id, tx);
@@ -336,11 +400,11 @@ export class PessoasService {
         depois: { papeis: atualizada.papeis, papel_adicionado: dados.papel },
       });
 
-      return atualizada;
+      return filtrarPessoaPorPerfil(atualizada, ator.perfil);
     });
   }
 
-  async removerPapel(id: number, papel: PapelPessoa, ator: AtorAuditoria = {}): Promise<PessoaDto> {
+  async removerPapel(id: number, papel: PapelPessoa, ator: AtorPessoa = {}): Promise<PessoaDto> {
     const db = this.repo.exigirBanco();
     return db.transaction().execute(async (tx) => {
       const atual = await this.repo.buscarPorId(id, tx);
@@ -382,7 +446,7 @@ export class PessoasService {
         depois: { papeis: atualizada.papeis, papel_removido: papel },
       });
 
-      return atualizada;
+      return filtrarPessoaPorPerfil(atualizada, ator.perfil);
     });
   }
 
@@ -431,7 +495,7 @@ export class PessoasService {
   async concluir(
     id: number,
     opcoes: { versao?: number | undefined } = {},
-    ator: AtorAuditoria = {},
+    ator: AtorPessoa = {},
   ): Promise<PessoaDto> {
     const db = this.repo.exigirBanco();
     return db.transaction().execute(async (tx) => {
@@ -461,7 +525,7 @@ export class PessoasService {
       await this.camposService.validarValores("pessoa", atual.campos);
 
       if (!atual.pendente) {
-        return atual;
+        return filtrarPessoaPorPerfil(atual, ator.perfil);
       }
 
       const concluida = await this.repo.concluirPessoa(id, atual.versao, tx);
@@ -482,7 +546,7 @@ export class PessoasService {
         depois: { pendente: false, versao: concluida.versao },
       });
 
-      return concluida;
+      return filtrarPessoaPorPerfil(concluida, ator.perfil);
     });
   }
 

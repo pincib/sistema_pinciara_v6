@@ -436,4 +436,306 @@ describe("0100 — nenhum dado sensível vaza da API para o frontend", () => {
     expect(res.status).toBe(413);
     expect(res.body.erro?.codigo).toBe("VALIDACAO");
   });
+
+  it("SEG-01: perfil comercial não lê nem altera dados bancários/financeiros em mutações de pessoas; gestor mantém acesso total", async () => {
+    const srv = app.getHttpServer();
+
+    // Garante cadastros.ler e cadastros.escrever para o perfil comercial
+    const grantRes = await agGestor
+      .put("/api/v1/perfis/matriz")
+      .set("X-CSRF-Token", csrfGestor)
+      .send({
+        itens: [
+          { perfil: "comercial", modulo: "cadastros", acao: "ler", permitido: true },
+          { perfil: "comercial", modulo: "cadastros", acao: "escrever", permitido: true },
+        ],
+      });
+    expect(grantRes.status).toBe(200);
+
+    // Cria usuário comercial dedicado para testar mutações
+    const usrRes = await agGestor.post("/api/v1/usuarios").set("X-CSRF-Token", csrfGestor).send({
+      nome: "Comercial Mutacoes SEG01",
+      email: "comercial.seg01@vazamento.local",
+      perfil: "comercial",
+    });
+    expect(usrRes.status).toBe(201);
+    const senhaTemp = usrRes.body.senhaTemporaria as string;
+
+    const agCom = request.agent(srv);
+    const loginCom = await agCom
+      .post("/api/v1/auth/login")
+      .send({ email: "comercial.seg01@vazamento.local", senha: senhaTemp });
+    expect(loginCom.status).toBe(200);
+    const trocaCom = await agCom
+      .post("/api/v1/auth/trocar-senha")
+      .set("X-CSRF-Token", loginCom.body.csrf)
+      .send({ senhaAtual: senhaTemp, senhaNova: "SenhaSeg01!2026" });
+    expect(trocaCom.status).toBe(200);
+    const csrfCom = trocaCom.body.csrf as string;
+
+    // Semeia imóvel de referência e portal para papel inquilino
+    const portal = await db
+      .selectFrom("listas_sistema")
+      .select("id")
+      .where("lista", "=", "portais_origem")
+      .executeTakeFirstOrThrow();
+
+    const donoImovelRes = await agGestor
+      .post("/api/v1/pessoas")
+      .set("X-CSRF-Token", csrfGestor)
+      .send({
+        tipo_pessoa: "PF",
+        nome: "Dono Imovel Ref SEG01",
+        cpf_cnpj: "11144477735",
+        telefone: "(21) 99911-0001",
+        papel_principal: "proprietario",
+      });
+    expect(donoImovelRes.status).toBe(201);
+
+    const imovelRes = await agGestor
+      .post("/api/v1/imoveis")
+      .set("X-CSRF-Token", csrfGestor)
+      .send({
+        tipo_imovel: "apartamento",
+        logradouro: "Rua Seguranca SEG01",
+        numero: "10",
+        cidade: "Niterói",
+        estado: "RJ",
+        cep: "24220000",
+        pretensao: "locacao",
+        finalidade: "residencial",
+        local_chaves: "Imobiliária",
+        proprietarios: [{ pessoa_id: donoImovelRes.body.id, cota_pb: 10000 }],
+      });
+    expect(imovelRes.status).toBe(201);
+    const imovelRefId = imovelRes.body.id as number;
+
+    // Semeia pessoa completa com dados bancários de proprietário, fiador e renda de inquilino (pendente=true para testar /concluir)
+    const pessoaRes = await agGestor
+      .post("/api/v1/pessoas")
+      .set("X-CSRF-Token", csrfGestor)
+      .send({
+        tipo_pessoa: "PF",
+        nome: "Pessoa Sensivel SEG01",
+        cpf_cnpj: "39053344705",
+        telefone: "(21) 98877-6655",
+        email: "sensivel.seg01@vazamento.local",
+        papel_principal: "proprietario",
+        papeis: ["proprietario", "fiador", "inquilino"],
+        pendente: true,
+        dados_proprietario: {
+          pix_chave: "pix-sigiloso-seg01@banco.local",
+          banco: "341",
+          agencia: "4321",
+          conta: "55443-2",
+          dia_repasse: 15,
+        },
+        dados_fiador: {
+          renda_centavos: "1500000",
+          patrimonio_centavos: "90000000",
+        },
+        dados_inquilino: {
+          imovel_referencia_id: imovelRefId,
+          portal_origem_id: portal.id,
+          renda_centavos: "750000",
+          garantia_observacao: "Seguro fiança",
+        },
+      });
+    expect(pessoaRes.status).toBe(201);
+    const pessoaId = pessoaRes.body.id as number;
+    let versaoAtual = pessoaRes.body.versao as number;
+
+    const assertSemVazamento = (corpo: Record<string, unknown>) => {
+      expect(corpo.dados_proprietario).toBeUndefined();
+      expect(corpo.dados_fiador).toBeUndefined();
+      const inq = corpo.dados_inquilino as { renda_centavos?: unknown } | undefined;
+      expect(inq?.renda_centavos).toBeNull();
+      const texto = JSON.stringify(corpo);
+      expect(texto).not.toContain("pix-sigiloso-seg01@banco.local");
+      expect(texto).not.toContain("55443-2");
+      expect(texto).not.toContain("4321");
+      expect(texto).not.toContain("1500000");
+      expect(texto).not.toContain("90000000");
+      expect(texto).not.toContain("750000");
+    };
+
+    // 1. PATCH benigno por comercial (observacoes + no-op) NÃO vaza dados bancários/financeiros
+    const patchBenigno = await agCom
+      .patch(`/api/v1/pessoas/${pessoaId}`)
+      .set("X-CSRF-Token", csrfCom)
+      .send({ versao: versaoAtual, observacoes: "Contato atualizado pelo comercial" });
+    expect(patchBenigno.status).toBe(200);
+    assertSemVazamento(patchBenigno.body);
+    versaoAtual = patchBenigno.body.versao as number;
+
+    const patchNoOp = await agCom
+      .patch(`/api/v1/pessoas/${pessoaId}`)
+      .set("X-CSRF-Token", csrfCom)
+      .send({ versao: versaoAtual });
+    expect(patchNoOp.status).toBe(200);
+    assertSemVazamento(patchNoOp.body);
+    versaoAtual = patchNoOp.body.versao as number;
+
+    // 2. PATCH por comercial tentando alterar ou zerar dados_proprietario, dados_fiador ou renda_centavos -> 403 SEM_PERMISSAO
+    const tentativasPatch = [
+      {
+        versao: versaoAtual,
+        dados_proprietario: { pix_chave: "pix-atacante@evil.local", banco: "001" },
+      },
+      {
+        versao: versaoAtual,
+        dados_proprietario: { pix_chave: null },
+      },
+      {
+        versao: versaoAtual,
+        dados_fiador: { renda_centavos: "1", patrimonio_centavos: "2" },
+      },
+      {
+        versao: versaoAtual,
+        dados_inquilino: {
+          imovel_referencia_id: imovelRefId,
+          portal_origem_id: portal.id,
+          renda_centavos: "1",
+        },
+      },
+      {
+        versao: versaoAtual,
+        dados_inquilino: {
+          imovel_referencia_id: imovelRefId,
+          portal_origem_id: portal.id,
+          renda_centavos: null,
+        },
+      },
+    ];
+    for (const payload of tentativasPatch) {
+      const res = await agCom
+        .patch(`/api/v1/pessoas/${pessoaId}`)
+        .set("X-CSRF-Token", csrfCom)
+        .send(payload);
+      expect(res.status, `payload=${JSON.stringify(payload)}`).toBe(403);
+      expect(res.body.erro?.codigo).toBe("SEM_PERMISSAO");
+    }
+
+    // 3. POST /papeis, DELETE /papeis/:papel e POST /concluir aplicam filtro na resposta e bloqueiam escrita sensível
+    const addPapelOk = await agCom
+      .post(`/api/v1/pessoas/${pessoaId}/papeis`)
+      .set("X-CSRF-Token", csrfCom)
+      .send({ papel: "prestador", dados_prestador: { servico_prestado: "Pintura" } });
+    expect(addPapelOk.status).toBe(200);
+    assertSemVazamento(addPapelOk.body);
+
+    const tentativasAddPapel = [
+      {
+        papel: "proprietario",
+        dados_proprietario: { pix_chave: "hack-papel@evil.local" },
+      },
+      {
+        papel: "fiador",
+        dados_fiador: { renda_centavos: "999", patrimonio_centavos: "888" },
+      },
+      {
+        papel: "inquilino",
+        dados_inquilino: {
+          imovel_referencia_id: imovelRefId,
+          portal_origem_id: portal.id,
+          renda_centavos: "999",
+        },
+      },
+    ];
+    for (const payload of tentativasAddPapel) {
+      const res = await agCom
+        .post(`/api/v1/pessoas/${pessoaId}/papeis`)
+        .set("X-CSRF-Token", csrfCom)
+        .send(payload);
+      expect(res.status, `addPapel=${JSON.stringify(payload)}`).toBe(403);
+      expect(res.body.erro?.codigo).toBe("SEM_PERMISSAO");
+    }
+
+    const delPapelOk = await agCom
+      .delete(`/api/v1/pessoas/${pessoaId}/papeis/prestador`)
+      .set("X-CSRF-Token", csrfCom);
+    expect(delPapelOk.status).toBe(200);
+    assertSemVazamento(delPapelOk.body);
+
+    const concluir1 = await agCom
+      .post(`/api/v1/pessoas/${pessoaId}/concluir`)
+      .set("X-CSRF-Token", csrfCom)
+      .send({ versao: delPapelOk.body.versao });
+    expect(concluir1.status).toBe(200);
+    expect(concluir1.body.pendente).toBe(false);
+    assertSemVazamento(concluir1.body);
+
+    // Segunda chamada de /concluir (caminho !atual.pendente) também não vaza
+    const concluir2 = await agCom
+      .post(`/api/v1/pessoas/${pessoaId}/concluir`)
+      .set("X-CSRF-Token", csrfCom)
+      .send({ versao: concluir1.body.versao });
+    expect(concluir2.status).toBe(200);
+    assertSemVazamento(concluir2.body);
+
+    // POST /pessoas como comercial: rejeita dados bancários/fiador/renda, permite criação básica sem dados bancários
+    const criarSensivel = await agCom
+      .post("/api/v1/pessoas")
+      .set("X-CSRF-Token", csrfCom)
+      .send({
+        tipo_pessoa: "PF",
+        nome: "Prop Bloqueado Com",
+        cpf_cnpj: "98765432100",
+        telefone: "(21) 99999-1234",
+        papel_principal: "proprietario",
+        dados_proprietario: { pix_chave: "nao-pode@banco.local" },
+      });
+    expect(criarSensivel.status).toBe(403);
+    expect(criarSensivel.body.erro?.codigo).toBe("SEM_PERMISSAO");
+
+    const criarBasicoOk = await agCom
+      .post("/api/v1/pessoas")
+      .set("X-CSRF-Token", csrfCom)
+      .send({
+        tipo_pessoa: "PF",
+        nome: "Prop Basico Com",
+        cpf_cnpj: "52998224725",
+        telefone: "(21) 99999-4321",
+        papel_principal: "proprietario",
+        dados_proprietario: { pix_chave: null },
+      });
+    expect(criarBasicoOk.status).toBe(201);
+    expect(criarBasicoOk.body.dados_proprietario).toBeUndefined();
+
+    // 4. Confirma via gestor que todos os dados bancários/financeiros originais permanecem intactos no banco
+    const fichaIntacta = await agGestor.get(`/api/v1/pessoas/${pessoaId}`);
+    expect(fichaIntacta.status).toBe(200);
+    expect(fichaIntacta.body.dados_proprietario).toEqual({
+      pix_chave: "pix-sigiloso-seg01@banco.local",
+      banco: "341",
+      agencia: "4321",
+      conta: "55443-2",
+      dia_repasse: 15,
+    });
+    expect(fichaIntacta.body.dados_fiador).toEqual({
+      renda_centavos: "1500000",
+      patrimonio_centavos: "90000000",
+    });
+    expect(fichaIntacta.body.dados_inquilino?.renda_centavos).toBe("750000");
+
+    // 5. Perfil gestor continua atualizando esses campos normalmente
+    const patchGestor = await agGestor
+      .patch(`/api/v1/pessoas/${pessoaId}`)
+      .set("X-CSRF-Token", csrfGestor)
+      .send({
+        versao: fichaIntacta.body.versao,
+        dados_proprietario: { pix_chave: "pix-novo-gestor@banco.local", dia_repasse: 20 },
+        dados_fiador: { renda_centavos: "2000000" },
+        dados_inquilino: {
+          imovel_referencia_id: imovelRefId,
+          portal_origem_id: portal.id,
+          renda_centavos: "900000",
+        },
+      });
+    expect(patchGestor.status).toBe(200);
+    expect(patchGestor.body.dados_proprietario?.pix_chave).toBe("pix-novo-gestor@banco.local");
+    expect(patchGestor.body.dados_proprietario?.dia_repasse).toBe(20);
+    expect(patchGestor.body.dados_fiador?.renda_centavos).toBe("2000000");
+    expect(patchGestor.body.dados_inquilino?.renda_centavos).toBe("900000");
+  });
 });
